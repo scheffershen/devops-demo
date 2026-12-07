@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 -44 1000 444" width="1000" height="444" role="img" aria-label="Several copies, and who spreads the work">
+<title>Several copies, and who spreads the work</title>
+<defs>
+<marker id="arrow-default" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4B5563"/></marker>
+<marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D0342C"/></marker>
+<marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1A8F4C"/></marker>
+<marker id="arrow-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6E49CB"/></marker>
+</defs>
+<rect x="0" y="-44" width="1000" height="444" fill="#FFFFFF"/>
+<style>@media (prefers-reduced-motion: reduce){.dot{display:none}}</style>
+<text x="500.0" y="-13.0" font-size="21" fill="#20262E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">Several copies, and who spreads the work</text>
+<rect x="380" y="16" width="400" height="300" rx="12" fill="#FAFAFC" stroke="#E2E2EA"/>
+<text x="394.0" y="38.0" font-size="12.5" fill="#5A5A6A" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="start" font-weight="600">LAB demo · app-prod-demo</text>
+<path id="flow-0" d="M150.0,188.0 L180.0,188.0" fill="none" stroke="#4B5563" stroke-width="1.8" marker-end="url(#arrow-default)"/>
+<circle class="dot" r="4.2" fill="#2F6FDB" opacity="0"><animateMotion dur="5s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.2;1" keyPoints="0;1;1"><mpath href="#flow-0" xlink:href="#flow-0"/></animateMotion><animate attributeName="opacity" dur="5s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.2;1" values="1;0;0"/></circle>
+<path id="flow-1" d="M350.0,188.0 L365.0,188.0 L365.0,83.0 L400.0,83.0" fill="none" stroke="#4B5563" stroke-width="1.8" marker-end="url(#arrow-default)"/>
+<circle class="dot" r="4.2" fill="#2F6FDB" opacity="0"><animateMotion dur="5s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.2;0.4;1" keyPoints="0;0;1;1"><mpath href="#flow-1" xlink:href="#flow-1"/></animateMotion><animate attributeName="opacity" dur="5s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.2;0.4;1" values="0;1;0;0"/></circle>
+<path id="flow-2" d="M350.0,188.0 L365.0,188.0 L365.0,149.0 L400.0,149.0" fill="none" stroke="#4B5563" stroke-width="1.8" marker-end="url(#arrow-default)"/>
+<circle class="dot" r="4.2" fill="#2F6FDB" opacity="0"><animateMotion dur="5s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.2;0.4;1" keyPoints="0;0;1;1"><mpath href="#flow-2" xlink:href="#flow-2"/></animateMotion><animate attributeName="opacity" dur="5s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.2;0.4;1" values="0;1;0;0"/></circle>
+<path id="flow-3" d="M350.0,188.0 L365.0,188.0 L365.0,215.0 L400.0,215.0" fill="none" stroke="#4B5563" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#arrow-default)"/>
+<circle class="dot" r="4.2" fill="#2F6FDB" opacity="0"><animateMotion dur="5s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.2;0.4;1" keyPoints="0;0;1;1"><mpath href="#flow-3" xlink:href="#flow-3"/></animateMotion><animate attributeName="opacity" dur="5s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.2;0.4;1" values="0;1;0;0"/></circle>
+<path id="flow-4" d="M570.0,83.0 L590.0,83.0" fill="none" stroke="#4B5563" stroke-width="1.8" marker-end="url(#arrow-default)"/>
+<circle class="dot" r="4.2" fill="#2F6FDB" opacity="0"><animateMotion dur="5s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.4;0.6;1" keyPoints="0;0;1;1"><mpath href="#flow-4" xlink:href="#flow-4"/></animateMotion><animate attributeName="opacity" dur="5s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.4;0.6;1" values="0;1;0;0"/></circle>
+<path id="flow-5" d="M570.0,149.0 L590.0,149.0" fill="none" stroke="#4B5563" stroke-width="1.8" marker-end="url(#arrow-default)"/>
+<circle class="dot" r="4.2" fill="#2F6FDB" opacity="0"><animateMotion dur="5s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.4;0.6;1" keyPoints="0;0;1;1"><mpath href="#flow-5" xlink:href="#flow-5"/></animateMotion><animate attributeName="opacity" dur="5s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.4;0.6;1" values="0;1;0;0"/></circle>
+<path id="flow-6" d="M570.0,215.0 L590.0,215.0" fill="none" stroke="#4B5563" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#arrow-default)"/>
+<circle class="dot" r="4.2" fill="#2F6FDB" opacity="0"><animateMotion dur="5s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.6;0.8;1" keyPoints="0;0;1;1"><mpath href="#flow-6" xlink:href="#flow-6"/></animateMotion><animate attributeName="opacity" dur="5s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.6;0.8;1" values="0;1;0;0"/></circle>
+<path id="flow-7" d="M760.0,83.0 L790.0,83.0 L790.0,94.0 L820.0,94.0" fill="none" stroke="#1A8F4C" stroke-width="1.8" marker-end="url(#arrow-green)"/>
+<circle class="dot" r="4.2" fill="#1A8F4C" opacity="0"><animateMotion dur="5s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.6;0.8;1" keyPoints="0;0;1;1"><mpath href="#flow-7" xlink:href="#flow-7"/></animateMotion><animate attributeName="opacity" dur="5s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.6;0.8;1" values="0;1;0;0"/></circle>
+<path id="flow-8" d="M760.0,149.0 L800.0,149.0 L800.0,194.0 L820.0,194.0" fill="none" stroke="#1A8F4C" stroke-width="1.8" marker-end="url(#arrow-green)"/>
+<circle class="dot" r="4.2" fill="#1A8F4C" opacity="0"><animateMotion dur="5s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.6;0.8;1" keyPoints="0;0;1;1"><mpath href="#flow-8" xlink:href="#flow-8"/></animateMotion><animate attributeName="opacity" dur="5s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.6;0.8;1" values="0;1;0;0"/></circle>
+<path id="flow-9" d="M265.0,246.0 L265.0,300.0" fill="none" stroke="#6E49CB" stroke-width="1.8" marker-end="url(#arrow-purple)"/>
+<circle class="dot" r="4.2" fill="#6E49CB" opacity="0"><animateMotion dur="5s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.2;0.4;1" keyPoints="0;0;1;1"><mpath href="#flow-9" xlink:href="#flow-9"/></animateMotion><animate attributeName="opacity" dur="5s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.2;0.4;1" values="0;1;0;0"/></circle>
+<text x="300.0" y="280.0" font-size="12" fill="#6E49CB" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-style="italic" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round" paint-order="stroke">req_tot</text>
+<path id="flow-10" d="M350.0,340.0 L485.0,340.0 L485.0,242.0" fill="none" stroke="#6E49CB" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#arrow-purple)"/>
+<circle class="dot" r="4.2" fill="#6E49CB" opacity="0"><animateMotion dur="5s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.4;0.6;1" keyPoints="0;0;1;1"><mpath href="#flow-10" xlink:href="#flow-10"/></animateMotion><animate attributeName="opacity" dur="5s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.4;0.6;1" values="0;1;0;0"/></circle>
+<text x="560.0" y="362.0" font-size="12" fill="#6E49CB" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-style="italic" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round" paint-order="stroke">SSH: compose --scale</text>
+<rect x="20" y="150" width="130" height="76" rx="9" fill="#FFF4D6" stroke="#D49A0F" stroke-width="1.6"/>
+<text x="85.0" y="185.0" font-size="14.5" fill="#4A3500" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">visitors</text>
+<text x="85.0" y="201.9" font-size="11.5" fill="#4A3500" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">loadtest.py</text>
+<rect x="180" y="130" width="170" height="116" rx="9" fill="#EEF0F3" stroke="#5B6573" stroke-width="1.6"/>
+<text x="265.0" y="169.5" font-size="14.5" fill="#20262E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">app-gateway</text>
+<text x="265.0" y="186.4" font-size="11.5" fill="#20262E" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">server-template</text>
+<text x="265.0" y="201.9" font-size="11.5" fill="#20262E" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">front1 … front8</text>
+<text x="265.0" y="217.5" font-size="11.5" fill="#20262E" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">round robin</text>
+<rect x="400" y="56" width="170" height="54" rx="9" fill="#E7F0FD" stroke="#2F6FDB" stroke-width="1.6"/>
+<text x="485.0" y="80.0" font-size="14.5" fill="#0F2C5C" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">front-1</text>
+<text x="485.0" y="96.9" font-size="11.5" fill="#0F2C5C" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">:3000</text>
+<rect x="400" y="122" width="170" height="54" rx="9" fill="#E7F0FD" stroke="#2F6FDB" stroke-width="1.6"/>
+<text x="485.0" y="146.0" font-size="14.5" fill="#0F2C5C" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">front-2</text>
+<text x="485.0" y="162.9" font-size="11.5" fill="#0F2C5C" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">:3000</text>
+<rect x="400" y="188" width="170" height="54" rx="9" fill="#F6F6F7" stroke="#B4B4BB" stroke-width="1.6" stroke-dasharray="5 4"/>
+<text x="485.0" y="212.0" font-size="14.5" fill="#8A8A92" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">front-3</text>
+<text x="485.0" y="228.9" font-size="11.5" fill="#8A8A92" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">added under load</text>
+<rect x="590" y="56" width="170" height="54" rx="9" fill="#E7F0FD" stroke="#2F6FDB" stroke-width="1.6"/>
+<text x="675.0" y="80.0" font-size="14.5" fill="#0F2C5C" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">back-1</text>
+<text x="675.0" y="96.9" font-size="11.5" fill="#0F2C5C" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">:80</text>
+<rect x="590" y="122" width="170" height="54" rx="9" fill="#E7F0FD" stroke="#2F6FDB" stroke-width="1.6"/>
+<text x="675.0" y="146.0" font-size="14.5" fill="#0F2C5C" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">back-2</text>
+<text x="675.0" y="162.9" font-size="11.5" fill="#0F2C5C" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">:80</text>
+<rect x="590" y="188" width="170" height="54" rx="9" fill="#F6F6F7" stroke="#B4B4BB" stroke-width="1.6" stroke-dasharray="5 4"/>
+<text x="675.0" y="212.0" font-size="14.5" fill="#8A8A92" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">back-3</text>
+<text x="675.0" y="228.9" font-size="11.5" fill="#8A8A92" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">added under load</text>
+<rect x="820" y="70" width="160" height="80" rx="9" fill="#E8F5EE" stroke="#2E8B57" stroke-width="1.6"/>
+<text x="900.0" y="99.3" font-size="14.5" fill="#103B24" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">applab-mysql</text>
+<text x="900.0" y="116.2" font-size="11.5" fill="#103B24" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">app_demo</text>
+<text x="900.0" y="131.7" font-size="11.5" fill="#103B24" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">(one server)</text>
+<rect x="820" y="170" width="160" height="80" rx="9" fill="#E8F5EE" stroke="#2E8B57" stroke-width="1.6"/>
+<text x="900.0" y="207.0" font-size="14.5" fill="#103B24" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">applab-minio</text>
+<text x="900.0" y="223.9" font-size="11.5" fill="#103B24" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">app-demo-media</text>
+<rect x="180" y="300" width="170" height="80" rx="9" fill="#F0EAFD" stroke="#6E49CB" stroke-width="1.6"/>
+<text x="265.0" y="329.3" font-size="14.5" fill="#2C1A5E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">autoscale.py</text>
+<text x="265.0" y="346.2" font-size="11.5" fill="#2C1A5E" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">reads gateway stats</text>
+<text x="265.0" y="361.7" font-size="11.5" fill="#2C1A5E" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">adds / removes copies</text>
+<text x="400.0" y="272.0" font-size="12.5" fill="#555" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="start" font-style="italic">The name "back" leads to every back:</text>
+<text x="400.0" y="292.0" font-size="12.5" fill="#555" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="start" font-style="italic">Docker's DNS spreads the calls.</text>
+<text x="820.0" y="300.0" font-size="12.5" fill="#555" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="start" font-style="italic">Copies of a front or a back keep</text>
+<text x="820.0" y="320.0" font-size="12.5" fill="#555" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="start" font-style="italic">nothing: any copy answers any</text>
+<text x="820.0" y="340.0" font-size="12.5" fill="#555" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="start" font-style="italic">request. The database is one.</text>
+</svg>

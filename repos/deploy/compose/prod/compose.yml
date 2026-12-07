@@ -1,0 +1,59 @@
+# Stack of ONE lab, copied to /opt/app on the lab's VM by ansible/deployer.yml.
+# Values come from /opt/app/.env, written by the same playbook (ansible/templates/env.j2).
+# The lab's data lives outside this stack, like at a cloud provider: its database app_<lab> on the shared MySQL and its
+# bucket in MinIO, both created by <lab>:infra (Terraform).
+#
+# Several copies of the front and of the back can run side by side (FRONT_REPLICAS / BACK_REPLICAS, from the key
+# `replicas` of clients/<lab>/instance.yml). Nothing is kept inside a container, so any copy can answer any request:
+# the gateway spreads the visitors over the fronts, and Docker's DNS spreads the fronts' calls over the backs.
+# devops-lab/autoscale.py changes the number of copies while the lab runs; the next deployment sets it back.
+services:
+  back:
+    image: localhost:5050/app-lab/back:${BACK_TAG:?BACK_TAG required}
+    init: true
+    restart: unless-stopped
+    deploy:
+      replicas: ${BACK_REPLICAS:-1}
+    environment:
+      APP_ENV: production
+      BRAND_NAME: ${BRAND_NAME:?BRAND_NAME required}
+      # The lab's own database and user on the shared MySQL, reached as "mysql" on the network app-db.
+      DATABASE_URL: mysql://${DB_NAME:?DB_NAME required}:${DB_PASSWORD:?DB_PASSWORD required}@mysql:3306/${DB_NAME}
+      # This lab's own bucket and key (created by <lab>:infra); the storage is reached by its address.
+      S3_ENDPOINT: ${S3_ENDPOINT:?S3_ENDPOINT required}
+      S3_BUCKET: ${S3_BUCKET:?S3_BUCKET required}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?S3_ACCESS_KEY required}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?S3_SECRET_KEY required}
+    networks: [internal, s3, db]
+
+  front:
+    image: localhost:5050/app-lab/front:${FRONT_TAG:?FRONT_TAG required}
+    restart: unless-stopped
+    deploy:
+      replicas: ${FRONT_REPLICAS:-1}
+    environment:
+      API_BASE: http://back/api/v1/
+      APP_ENV: production
+      BRAND_NAME: ${BRAND_NAME:?BRAND_NAME required}
+    depends_on: [back]
+    # No published port: the fronts are reached through the gateway only, on the network app-edge, under the name the
+    # gateway looks for (app-prod-<lab>-front). Every copy carries that name: the gateway finds them all.
+    networks:
+      internal:
+      edge:
+        aliases: ["${COMPOSE_PROJECT_NAME:?COMPOSE_PROJECT_NAME required}-front"]
+
+networks:
+  internal:
+  # Created by the job gateway:apply, shared with the gateway and the other sites.
+  edge:
+    name: app-edge
+    external: true
+  # The private network of the S3 storage, created with the storage itself (devops-lab/compose.yml).
+  s3:
+    name: app-s3
+    external: true
+  # The private network of the shared MySQL, created with the database itself (devops-lab/compose.yml).
+  db:
+    name: app-db
+    external: true

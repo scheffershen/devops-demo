@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 -44 1000 374" width="1000" height="374" role="img" aria-label="GitLab HTTPS with Let’s Encrypt or a company certificate">
+<title>GitLab HTTPS with Let’s Encrypt or a company certificate</title>
+<defs>
+<marker id="arrow-default" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4B5563"/></marker>
+<marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D0342C"/></marker>
+<marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1A8F4C"/></marker>
+<marker id="arrow-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6E49CB"/></marker>
+</defs>
+<rect x="0" y="-44" width="1000" height="374" fill="#FFFFFF"/>
+<style>@media (prefers-reduced-motion: reduce){.dot{display:none}}</style>
+<text x="500.0" y="-13.0" font-size="21" fill="#20262E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">GitLab HTTPS with Let’s Encrypt or a company certificate</text>
+<path id="flow-0" d="M304.0,90.0 L354.0,90.0" fill="none" stroke="#4B5563" stroke-width="1.8" marker-end="url(#arrow-default)"/>
+<circle class="dot" r="4.2" fill="#2F6FDB" opacity="0"><animateMotion dur="3s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.3333;1" keyPoints="0;1;1"><mpath href="#flow-0" xlink:href="#flow-0"/></animateMotion><animate attributeName="opacity" dur="3s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.3333;1" values="1;0;0"/></circle>
+<path id="flow-1" d="M634.0,90.0 L684.0,90.0" fill="none" stroke="#4B5563" stroke-width="1.8" marker-end="url(#arrow-default)"/>
+<circle class="dot" r="4.2" fill="#2F6FDB" opacity="0"><animateMotion dur="3s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.3333;0.6667;1" keyPoints="0;0;1;1"><mpath href="#flow-1" xlink:href="#flow-1"/></animateMotion><animate attributeName="opacity" dur="3s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.3333;0.6667;1" values="0;1;0;0"/></circle>
+<path id="flow-2" d="M304.0,230.0 L354.0,230.0" fill="none" stroke="#4B5563" stroke-width="1.8" marker-end="url(#arrow-default)"/>
+<circle class="dot" r="4.2" fill="#2F6FDB" opacity="0"><animateMotion dur="3s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.3333;1" keyPoints="0;1;1"><mpath href="#flow-2" xlink:href="#flow-2"/></animateMotion><animate attributeName="opacity" dur="3s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.3333;1" values="1;0;0"/></circle>
+<path id="flow-3" d="M634.0,230.0 L684.0,230.0" fill="none" stroke="#4B5563" stroke-width="1.8" marker-end="url(#arrow-default)"/>
+<circle class="dot" r="4.2" fill="#2F6FDB" opacity="0"><animateMotion dur="3s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.3333;0.6667;1" keyPoints="0;0;1;1"><mpath href="#flow-3" xlink:href="#flow-3"/></animateMotion><animate attributeName="opacity" dur="3s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.3333;0.6667;1" values="0;1;0;0"/></circle>
+<rect x="24" y="50" width="280" height="80" rx="9" fill="#EEF0F3" stroke="#5B6573" stroke-width="1.6"/>
+<text x="164.0" y="87.0" font-size="14.5" fill="#20262E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">external_url 'https://…'</text>
+<text x="164.0" y="103.9" font-size="11.5" fill="#20262E" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">in EXTERNAL_URL or gitlab.rb</text>
+<rect x="354" y="50" width="280" height="80" rx="9" fill="#E7F0FD" stroke="#2F6FDB" stroke-width="1.6"/>
+<text x="494.0" y="79.3" font-size="14.5" fill="#0F2C5C" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">Let's Encrypt</text>
+<text x="494.0" y="96.2" font-size="11.5" fill="#0F2C5C" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">checks http://gitlab.example.com</text>
+<text x="494.0" y="111.7" font-size="11.5" fill="#0F2C5C" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">on port 80</text>
+<rect x="684" y="50" width="280" height="80" rx="9" fill="#DFF5E6" stroke="#1A8F4C" stroke-width="1.6"/>
+<text x="824.0" y="79.3" font-size="14.5" fill="#0C3D20" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">certificate</text>
+<text x="824.0" y="96.2" font-size="11.5" fill="#0C3D20" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">installed and renewed</text>
+<text x="824.0" y="111.7" font-size="11.5" fill="#0C3D20" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">by GitLab itself</text>
+<rect x="24" y="190" width="280" height="80" rx="9" fill="#FFF4D6" stroke="#D49A0F" stroke-width="1.6"/>
+<text x="164.0" y="219.3" font-size="14.5" fill="#4A3500" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">company certificate</text>
+<text x="164.0" y="236.2" font-size="11.5" fill="#4A3500" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">gitlab.example.com.crt</text>
+<text x="164.0" y="251.7" font-size="11.5" fill="#4A3500" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">+ .key</text>
+<rect x="354" y="190" width="280" height="80" rx="9" fill="#EEF0F3" stroke="#5B6573" stroke-width="1.6"/>
+<text x="494.0" y="227.0" font-size="14.5" fill="#20262E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">/etc/gitlab/ssl/</text>
+<text x="494.0" y="243.9" font-size="11.5" fill="#20262E" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">letsencrypt['enable'] = false</text>
+<rect x="684" y="190" width="280" height="80" rx="9" fill="#FDECEC" stroke="#D0342C" stroke-width="1.6"/>
+<text x="824.0" y="219.3" font-size="14.5" fill="#6B110C" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">certificate</text>
+<text x="824.0" y="236.2" font-size="11.5" fill="#6B110C" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">renew it yourself,</text>
+<text x="824.0" y="251.7" font-size="11.5" fill="#6B110C" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">before it expires</text>
+<text x="24.0" y="36.0" font-size="12.5" fill="#555" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="start" font-weight="600">The VM is reachable from the internet on port 80</text>
+<text x="24.0" y="176.0" font-size="12.5" fill="#555" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="start" font-weight="600">The VM is private: only the company's VPN reaches it</text>
+<text x="24.0" y="312.0" font-size="12.5" fill="#555" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="start" font-style="italic">Either way, the registry on gitlab.example.com:5050 uses the same certificate. Then: sudo gitlab-ctl reconfigure.</text>
+</svg>

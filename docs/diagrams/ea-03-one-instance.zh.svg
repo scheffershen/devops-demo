@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 -44 1000 464" width="1000" height="464" role="img" aria-label="一个实验室 = 一台 VM：四个容器、一个数据库、一个存储桶">
+<title>一个实验室 = 一台 VM：四个容器、一个数据库、一个存储桶</title>
+<defs>
+<marker id="arrow-default" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4B5563"/></marker>
+<marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D0342C"/></marker>
+<marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1A8F4C"/></marker>
+<marker id="arrow-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6E49CB"/></marker>
+</defs>
+<rect x="0" y="-44" width="1000" height="464" fill="#FFFFFF"/>
+<style>@media (prefers-reduced-motion: reduce){.dot{display:none}}</style>
+<text x="500.0" y="-13.0" font-size="21" fill="#20262E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">一个实验室 = 一台 VM：四个容器、一个数据库、一个存储桶</text>
+<rect x="390" y="14" width="420" height="360" rx="12" fill="#FAFAFC" stroke="#E2E2EA"/>
+<text x="404.0" y="36.0" font-size="12.5" fill="#5A5A6A" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="start" font-weight="600">一个实验室的 VM</text>
+<path id="flow-0" d="M156.0,92.0 L190.0,92.0" fill="none" stroke="#4B5563" stroke-width="1.8" marker-end="url(#arrow-default)"/>
+<circle class="dot" r="4.2" fill="#2F6FDB" opacity="0"><animateMotion dur="5s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.2;1" keyPoints="0;1;1"><mpath href="#flow-0" xlink:href="#flow-0"/></animateMotion><animate attributeName="opacity" dur="5s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.2;1" values="1;0;0"/></circle>
+<path id="flow-1" d="M360.0,92.0 L410.0,92.0" fill="none" stroke="#4B5563" stroke-width="1.8" marker-end="url(#arrow-default)"/>
+<circle class="dot" r="4.2" fill="#2F6FDB" opacity="0"><animateMotion dur="5s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.2;1" keyPoints="0;1;1"><mpath href="#flow-1" xlink:href="#flow-1"/></animateMotion><animate attributeName="opacity" dur="5s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.2;1" values="1;0;0"/></circle>
+<path id="flow-2" d="M580.0,92.0 L620.0,92.0" fill="none" stroke="#4B5563" stroke-width="1.8" marker-end="url(#arrow-default)"/>
+<circle class="dot" r="4.2" fill="#2F6FDB" opacity="0"><animateMotion dur="5s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.2;0.4;1" keyPoints="0;0;1;1"><mpath href="#flow-2" xlink:href="#flow-2"/></animateMotion><animate attributeName="opacity" dur="5s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.2;0.4;1" values="0;1;0;0"/></circle>
+<path id="flow-3" d="M688.0,124.0 L688.0,270.0" fill="none" stroke="#4B5563" stroke-width="1.8" marker-end="url(#arrow-default)"/>
+<circle class="dot" r="4.2" fill="#2F6FDB" opacity="0"><animateMotion dur="5s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.4;0.6;1" keyPoints="0;0;1;1"><mpath href="#flow-3" xlink:href="#flow-3"/></animateMotion><animate attributeName="opacity" dur="5s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.4;0.6;1" values="0;1;0;0"/></circle>
+<path id="flow-4" d="M790.0,92.0 L910.0,92.0 L910.0,160.0" fill="none" stroke="#4B5563" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#arrow-default)"/>
+<circle class="dot" r="4.2" fill="#2F6FDB" opacity="0"><animateMotion dur="5s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.4;0.6;1" keyPoints="0;0;1;1"><mpath href="#flow-4" xlink:href="#flow-4"/></animateMotion><animate attributeName="opacity" dur="5s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.4;0.6;1" values="0;1;0;0"/></circle>
+<text x="905.0" y="120.0" font-size="12" fill="#4B5563" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-style="italic" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round" paint-order="stroke">文件</text>
+<path id="flow-5" d="M580.0,302.0 L620.0,302.0" fill="none" stroke="#6E49CB" stroke-width="1.8" marker-end="url(#arrow-purple)"/>
+<circle class="dot" r="4.2" fill="#6E49CB" opacity="0"><animateMotion dur="5s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.6;0.8;1" keyPoints="0;0;1;1"><mpath href="#flow-5" xlink:href="#flow-5"/></animateMotion><animate attributeName="opacity" dur="5s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.6;0.8;1" values="0;1;0;0"/></circle>
+<path id="flow-6" d="M495.0,334.0 L495.0,355.0 L910.0,355.0 L910.0,224.0" fill="none" stroke="#6E49CB" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#arrow-purple)"/>
+<circle class="dot" r="4.2" fill="#6E49CB" opacity="0"><animateMotion dur="5s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.6;0.8;1" keyPoints="0;0;1;1"><mpath href="#flow-6" xlink:href="#flow-6"/></animateMotion><animate attributeName="opacity" dur="5s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.6;0.8;1" values="0;1;0;0"/></circle>
+<rect x="16" y="60" width="140" height="64" rx="9" fill="#FFF4D6" stroke="#D49A0F" stroke-width="1.6"/>
+<text x="86.0" y="89.0" font-size="14.5" fill="#4A3500" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">一个用户</text>
+<text x="86.0" y="105.9" font-size="11.5" fill="#4A3500" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">https://&lt;lab&gt;…</text>
+<rect x="190" y="60" width="170" height="64" rx="9" fill="#EEF0F3" stroke="#5B6573" stroke-width="1.6"/>
+<text x="275.0" y="89.0" font-size="14.5" fill="#20262E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">pfSense · HAProxy</text>
+<text x="275.0" y="105.9" font-size="11.5" fill="#20262E" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">HTTPS 在这里结束</text>
+<rect x="410" y="60" width="170" height="64" rx="9" fill="#E7F0FD" stroke="#2F6FDB" stroke-width="1.6"/>
+<text x="495.0" y="89.0" font-size="14.5" fill="#0F2C5C" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">front</text>
+<text x="495.0" y="105.9" font-size="11.5" fill="#0F2C5C" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">80 端口 · 唯一的门</text>
+<rect x="620" y="60" width="170" height="64" rx="9" fill="#E7F0FD" stroke="#2F6FDB" stroke-width="1.6"/>
+<text x="705.0" y="89.0" font-size="14.5" fill="#0F2C5C" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">back</text>
+<text x="705.0" y="105.9" font-size="11.5" fill="#0F2C5C" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">/api/v1</text>
+<rect x="410" y="270" width="170" height="64" rx="9" fill="#F0EAFD" stroke="#6E49CB" stroke-width="1.6"/>
+<text x="495.0" y="299.0" font-size="14.5" fill="#2C1A5E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">cron</text>
+<text x="495.0" y="315.9" font-size="11.5" fill="#2C1A5E" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">后端的镜像</text>
+<rect x="620" y="270" width="170" height="64" rx="9" fill="#E8F5EE" stroke="#2E8B57" stroke-width="1.6"/>
+<text x="705.0" y="299.0" font-size="14.5" fill="#103B24" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">db</text>
+<text x="705.0" y="315.9" font-size="11.5" fill="#103B24" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">mysql:8.4.13</text>
+<rect x="840" y="160" width="140" height="64" rx="9" fill="#E8F5EE" stroke="#2E8B57" stroke-width="1.6"/>
+<text x="910.0" y="189.0" font-size="14.5" fill="#103B24" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">S3</text>
+<text x="910.0" y="205.9" font-size="11.5" fill="#103B24" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">ea-&lt;lab&gt;-media</text>
+<text x="20.0" y="405.0" font-size="12.5" fill="#555" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="start" font-style="italic">紫色：定时任务和邮件，只在实验室开启邮件后才启动。虚线：S3 里的文件。</text>
+</svg>

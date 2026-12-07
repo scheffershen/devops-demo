@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 -44 1000 344" width="1000" height="344" role="img" aria-label="一个 PromQL 查询，从里往外读">
+<title>一个 PromQL 查询，从里往外读</title>
+<defs>
+<marker id="arrow-default" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4B5563"/></marker>
+<marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D0342C"/></marker>
+<marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1A8F4C"/></marker>
+<marker id="arrow-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6E49CB"/></marker>
+</defs>
+<rect x="0" y="-44" width="1000" height="344" fill="#FFFFFF"/>
+<style>@media (prefers-reduced-motion: reduce){.dot{display:none}}</style>
+<text x="500.0" y="-13.0" font-size="21" fill="#20262E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">一个 PromQL 查询，从里往外读</text>
+<path id="flow-0" d="M190.0,96.0 L220.0,96.0" fill="none" stroke="#4B5563" stroke-width="1.8" marker-end="url(#arrow-default)"/>
+<circle class="dot" r="4.2" fill="#2F6FDB" opacity="0"><animateMotion dur="5s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.2;1" keyPoints="0;1;1"><mpath href="#flow-0" xlink:href="#flow-0"/></animateMotion><animate attributeName="opacity" dur="5s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.2;1" values="1;0;0"/></circle>
+<path id="flow-1" d="M390.0,96.0 L420.0,96.0" fill="none" stroke="#4B5563" stroke-width="1.8" marker-end="url(#arrow-default)"/>
+<circle class="dot" r="4.2" fill="#2F6FDB" opacity="0"><animateMotion dur="5s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.2;0.4;1" keyPoints="0;0;1;1"><mpath href="#flow-1" xlink:href="#flow-1"/></animateMotion><animate attributeName="opacity" dur="5s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.2;0.4;1" values="0;1;0;0"/></circle>
+<path id="flow-2" d="M590.0,96.0 L620.0,96.0" fill="none" stroke="#4B5563" stroke-width="1.8" marker-end="url(#arrow-default)"/>
+<circle class="dot" r="4.2" fill="#2F6FDB" opacity="0"><animateMotion dur="5s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.4;0.6;1" keyPoints="0;0;1;1"><mpath href="#flow-2" xlink:href="#flow-2"/></animateMotion><animate attributeName="opacity" dur="5s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.4;0.6;1" values="0;1;0;0"/></circle>
+<path id="flow-3" d="M790.0,96.0 L820.0,96.0" fill="none" stroke="#1A8F4C" stroke-width="1.8" marker-end="url(#arrow-green)"/>
+<circle class="dot" r="4.2" fill="#1A8F4C" opacity="0"><animateMotion dur="5s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.6;0.8;1" keyPoints="0;0;1;1"><mpath href="#flow-3" xlink:href="#flow-3"/></animateMotion><animate attributeName="opacity" dur="5s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.6;0.8;1" values="0;1;0;0"/></circle>
+<rect x="20" y="60" width="170" height="72" rx="9" fill="#E8F5EE" stroke="#2E8B57" stroke-width="1.6"/>
+<text x="105.0" y="93.0" font-size="14.5" fill="#103B24" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">选择器</text>
+<text x="105.0" y="109.9" font-size="11.5" fill="#103B24" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">x{job="…"}</text>
+<rect x="220" y="60" width="170" height="72" rx="9" fill="#E7F0FD" stroke="#2F6FDB" stroke-width="1.6"/>
+<text x="305.0" y="85.3" font-size="14.5" fill="#0F2C5C" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">范围</text>
+<text x="305.0" y="102.2" font-size="11.5" fill="#0F2C5C" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">[5m]：5 分钟</text>
+<text x="305.0" y="117.7" font-size="11.5" fill="#0F2C5C" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">内的点</text>
+<rect x="420" y="60" width="170" height="72" rx="9" fill="#E7F0FD" stroke="#2F6FDB" stroke-width="1.6"/>
+<text x="505.0" y="93.0" font-size="14.5" fill="#0F2C5C" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">函数</text>
+<text x="505.0" y="109.9" font-size="11.5" fill="#0F2C5C" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">rate()：每秒</text>
+<rect x="620" y="60" width="170" height="72" rx="9" fill="#E7F0FD" stroke="#2F6FDB" stroke-width="1.6"/>
+<text x="705.0" y="93.0" font-size="14.5" fill="#0F2C5C" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">聚合</text>
+<text x="705.0" y="109.9" font-size="11.5" fill="#0F2C5C" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">sum by (job)</text>
+<rect x="820" y="60" width="170" height="72" rx="9" fill="#DFF5E6" stroke="#1A8F4C" stroke-width="1.6"/>
+<text x="905.0" y="93.0" font-size="14.5" fill="#0C3D20" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">答案</text>
+<text x="905.0" y="109.9" font-size="11.5" fill="#0C3D20" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">Table · Graph</text>
+<text x="20.0" y="190.0" font-size="12.5" fill="#555" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="start">sum by (job) (rate(x{job="…"}[5m]))</text>
+<text x="20.0" y="230.0" font-size="12.5" fill="#555" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="start">单独一个选择器给出每条序列的最新值。[5m] 给出很多点；rate() 把它们变成</text>
+<text x="20.0" y="252.0" font-size="12.5" fill="#555" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="start">每秒一个数字；sum by 把序列加起来，标签的每个值一个结果。</text>
+<text x="20.0" y="284.0" font-size="12.5" fill="#555" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="start" font-style="italic">你从外往里写；Prometheus 从里往外算，就像上面画的那样。</text>
+</svg>

@@ -1,0 +1,12 @@
+.docker-config/
+tags.env
+lancer.env
+inventory.ini
+e2e-results/
+.terraform/
+tfplan
+plan.json
+.terraform.lock.hcl
+!terraform/media/.terraform.lock.hcl
+*.tfstate
+*.tfstate.*

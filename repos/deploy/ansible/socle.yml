@@ -1,0 +1,71 @@
+# Socle: what every lab VM needs before any deployment. Safe to run again: a second run changes nothing.
+- name: Socle of a lab VM
+  hosts: all
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: Wait until the VM accepts SSH
+      ansible.builtin.wait_for_connection:
+        timeout: 60
+
+    - name: Read facts about the VM
+      ansible.builtin.setup:
+        gather_subset: [min]
+
+    # Some networks block or stall plain HTTP to the Ubuntu mirrors: packages come over HTTPS,
+    # and a mirror that does not answer fails after 30 s instead of hanging the job.
+    - name: Fetch packages over HTTPS
+      ansible.builtin.replace:
+        path: /etc/apt/sources.list.d/ubuntu.sources
+        regexp: 'http://'
+        replace: 'https://'
+      register: mirror
+
+    - name: Refresh the package lists after changing the mirror
+      ansible.builtin.apt:
+        update_cache: true
+      when: mirror.changed
+
+    - name: Give up on a silent package mirror after 30 seconds
+      ansible.builtin.copy:
+        dest: /etc/apt/apt.conf.d/80lab-timeouts
+        content: |
+          Acquire::http::Timeout "30";
+          Acquire::https::Timeout "30";
+          Acquire::Retries "2";
+        mode: "0644"
+
+    - name: Install Docker CLI, Compose and tools
+      ansible.builtin.apt:
+        name:
+          - docker.io
+          - docker-compose-v2
+          - curl
+          - ca-certificates
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Create the application folder
+      ansible.builtin.file:
+        path: /opt/app
+        state: directory
+        owner: deploy
+        group: deploy
+        mode: "0750"
+
+    - name: Say what this server is at login
+      ansible.builtin.copy:
+        dest: /etc/motd
+        content: "Lab VM {{ inventory_hostname }} ({{ ansible_distribution }} {{ ansible_distribution_version }}). Managed by Ansible: do not edit by hand.\n"
+        mode: "0644"
+
+    - name: Check Docker Compose answers
+      ansible.builtin.command: docker compose version --short
+      register: compose_version
+      changed_when: false
+
+    - name: Show the Compose version
+      ansible.builtin.debug:
+        msg: "Docker Compose {{ compose_version.stdout }} is ready on {{ inventory_hostname }}"

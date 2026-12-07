@@ -1,0 +1,100 @@
+# Socle: what every VM of a site needs before any deployment: Docker, its own database, its monitoring agent.
+# Run on the staging VM (job infra:staging) and on each lab's VM (job <lab>:socle). Safe to run again: a second run
+# changes nothing.
+# Variables (-e): db_name, ops_ip. Secrets come from the job's environment: MYSQL_ROOT_PASSWORD, DB_PASSWORD.
+- name: Socle of a VM
+  hosts: all
+  become: true
+  gather_facts: false
+
+  tasks:
+    # Terraform has just created the VM: cloud-init may still be at work, and SSH may not answer yet.
+    - name: Wait until the VM accepts SSH
+      ansible.builtin.wait_for_connection:
+        timeout: 300
+
+    - name: Wait until cloud-init has finished its first start
+      ansible.builtin.command: cloud-init status --wait
+      changed_when: false
+      failed_when: false
+
+    - name: Read facts about the VM
+      ansible.builtin.setup:
+        gather_subset: [min]
+
+    # Some networks block or stall plain HTTP to the Ubuntu mirrors: packages come over HTTPS,
+    # and a mirror that does not answer fails after 30 s instead of hanging the job.
+    - name: Fetch packages over HTTPS
+      ansible.builtin.replace:
+        path: /etc/apt/sources.list.d/ubuntu.sources
+        regexp: 'http://'
+        replace: 'https://'
+      register: mirror
+
+    - name: Refresh the package lists after changing the mirror
+      ansible.builtin.apt:
+        update_cache: true
+      when: mirror.changed
+
+    - name: Give up on a silent package mirror after 30 seconds
+      ansible.builtin.copy:
+        dest: /etc/apt/apt.conf.d/80lab-timeouts
+        content: |
+          Acquire::http::Timeout "30";
+          Acquire::https::Timeout "30";
+          Acquire::Retries "2";
+        mode: "0644"
+
+    - name: Install Docker CLI, Compose and tools
+      ansible.builtin.apt:
+        name:
+          - docker.io
+          - docker-compose-v2
+          - curl
+          - ca-certificates
+          - nftables
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Restrict SSH to the runner and the front ports to pfSense
+      ansible.builtin.import_tasks: tasks/site-firewall.yml
+
+    # The job deploy:staging sends its docker commands over SSH as `deploy`: that user must be allowed to use Docker.
+    - name: Let the user deploy use Docker
+      ansible.builtin.user:
+        name: deploy
+        groups: docker
+        append: true
+
+    - name: Create the application folder
+      ansible.builtin.file:
+        path: /opt/app
+        state: directory
+        owner: deploy
+        group: deploy
+        mode: "0750"
+
+    - name: Say what this server is at login
+      ansible.builtin.copy:
+        dest: /etc/motd
+        content: "VM {{ inventory_hostname }} ({{ ansible_distribution }} {{ ansible_distribution_version }}). Created by Terraform, managed by Ansible: do not edit by hand.\n"
+        mode: "0644"
+
+    - name: Check Docker Compose answers
+      ansible.builtin.command: docker compose version --short
+      register: compose_version
+      changed_when: false
+
+    - name: The VM's own database, and its nightly backup
+      ansible.builtin.import_tasks: tasks/localdb.yml
+
+    - name: The VM's monitoring agent
+      ansible.builtin.import_tasks: tasks/agent.yml
+
+    - name: Monitor the front and back replicas on this VM
+      ansible.builtin.import_tasks: tasks/replica-metrics.yml
+
+    - name: Report
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }} is ready: Docker Compose {{ compose_version.stdout }}, database {{ db_name }}, agent pushing to {{ ops_ip }}"

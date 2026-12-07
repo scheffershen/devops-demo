@@ -1,0 +1,11 @@
+# Probes of blackbox_exporter. https_2xx: an answer 2xx over HTTPS, with a certificate that is checked.
+modules:
+  https_2xx:
+    prober: http
+    timeout: 10s
+    http:
+      preferred_ip_protocol: ip4
+      ip_protocol_fallback: false
+      fail_if_not_ssl: true
+      follow_redirects: true
+      valid_status_codes: []      # empty = 2xx

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 -44 1000 374" width="1000" height="374" role="img" aria-label="One metric, many time series: one per set of labels, one line each">
+<title>One metric, many time series: one per set of labels, one line each</title>
+<defs>
+<marker id="arrow-default" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4B5563"/></marker>
+<marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D0342C"/></marker>
+<marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1A8F4C"/></marker>
+<marker id="arrow-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6E49CB"/></marker>
+</defs>
+<rect x="0" y="-44" width="1000" height="374" fill="#FFFFFF"/>
+<style>@media (prefers-reduced-motion: reduce){.dot{display:none}}</style>
+<text x="500.0" y="-13.0" font-size="21" fill="#20262E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">One metric, many time series: one per set of labels, one line each</text>
+<path id="flow-0" d="M270.0,133.6 L305.0,133.6 L305.0,68.0 L340.0,68.0" fill="none" stroke="#4B5563" stroke-width="1.8" marker-end="url(#arrow-default)"/>
+<circle class="dot" r="4.2" fill="#2F6FDB" opacity="0"><animateMotion dur="3s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.3333;1" keyPoints="0;1;1"><mpath href="#flow-0" xlink:href="#flow-0"/></animateMotion><animate attributeName="opacity" dur="3s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.3333;1" values="1;0;0"/></circle>
+<text x="305.0" y="50.0" font-size="12" fill="#4B5563" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-style="italic" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round" paint-order="stroke">labels</text>
+<path id="flow-1" d="M270.0,148.0 L340.0,148.0" fill="none" stroke="#4B5563" stroke-width="1.8" marker-end="url(#arrow-default)"/>
+<circle class="dot" r="4.2" fill="#2F6FDB" opacity="0"><animateMotion dur="3s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.3333;1" keyPoints="0;1;1"><mpath href="#flow-1" xlink:href="#flow-1"/></animateMotion><animate attributeName="opacity" dur="3s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.3333;1" values="1;0;0"/></circle>
+<path id="flow-2" d="M270.0,162.4 L305.0,162.4 L305.0,228.0 L340.0,228.0" fill="none" stroke="#4B5563" stroke-width="1.8" marker-end="url(#arrow-default)"/>
+<circle class="dot" r="4.2" fill="#2F6FDB" opacity="0"><animateMotion dur="3s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.3333;1" keyPoints="0;1;1"><mpath href="#flow-2" xlink:href="#flow-2"/></animateMotion><animate attributeName="opacity" dur="3s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.3333;1" values="1;0;0"/></circle>
+<path id="flow-3" d="M670.0,68.0 L705.0,68.0 L705.0,134.0 L740.0,133.6" fill="none" stroke="#1A8F4C" stroke-width="1.8" marker-end="url(#arrow-green)"/>
+<circle class="dot" r="4.2" fill="#1A8F4C" opacity="0"><animateMotion dur="3s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.3333;0.6667;1" keyPoints="0;0;1;1"><mpath href="#flow-3" xlink:href="#flow-3"/></animateMotion><animate attributeName="opacity" dur="3s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.3333;0.6667;1" values="0;1;0;0"/></circle>
+<path id="flow-4" d="M670.0,148.0 L740.0,148.0" fill="none" stroke="#1A8F4C" stroke-width="1.8" marker-end="url(#arrow-green)"/>
+<circle class="dot" r="4.2" fill="#1A8F4C" opacity="0"><animateMotion dur="3s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.3333;0.6667;1" keyPoints="0;0;1;1"><mpath href="#flow-4" xlink:href="#flow-4"/></animateMotion><animate attributeName="opacity" dur="3s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.3333;0.6667;1" values="0;1;0;0"/></circle>
+<path id="flow-5" d="M670.0,228.0 L705.0,228.0 L705.0,162.0 L740.0,162.4" fill="none" stroke="#1A8F4C" stroke-width="1.8" marker-end="url(#arrow-green)"/>
+<circle class="dot" r="4.2" fill="#1A8F4C" opacity="0"><animateMotion dur="3s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.3333;0.6667;1" keyPoints="0;0;1;1"><mpath href="#flow-5" xlink:href="#flow-5"/></animateMotion><animate attributeName="opacity" dur="3s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.3333;0.6667;1" values="0;1;0;0"/></circle>
+<rect x="20" y="112" width="250" height="72" rx="9" fill="#E8F5EE" stroke="#2E8B57" stroke-width="1.6"/>
+<text x="145.0" y="145.0" font-size="14.5" fill="#103B24" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">one metric</text>
+<text x="145.0" y="161.9" font-size="11.5" fill="#103B24" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">prometheus_http_requests_total</text>
+<rect x="340" y="40" width="330" height="56" rx="9" fill="#DFF5E6" stroke="#1A8F4C" stroke-width="1.6"/>
+<text x="505.0" y="65.0" font-size="14.5" fill="#0C3D20" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">{code="200",handler="/"}</text>
+<text x="505.0" y="81.9" font-size="11.5" fill="#0C3D20" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">a time series</text>
+<rect x="340" y="120" width="330" height="56" rx="9" fill="#DFF5E6" stroke="#1A8F4C" stroke-width="1.6"/>
+<text x="505.0" y="145.0" font-size="14.5" fill="#0C3D20" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">{code="200",handler="/-/healthy"}</text>
+<text x="505.0" y="161.9" font-size="11.5" fill="#0C3D20" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">another one</text>
+<rect x="340" y="200" width="330" height="56" rx="9" fill="#DFF5E6" stroke="#1A8F4C" stroke-width="1.6"/>
+<text x="505.0" y="225.0" font-size="14.5" fill="#0C3D20" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">{code="200",handler="/-/ready"}</text>
+<text x="505.0" y="241.9" font-size="11.5" fill="#0C3D20" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">and another</text>
+<rect x="740" y="112" width="240" height="72" rx="9" fill="#E7F0FD" stroke="#2F6FDB" stroke-width="1.6"/>
+<text x="860.0" y="145.0" font-size="14.5" fill="#0F2C5C" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">a graph</text>
+<text x="860.0" y="161.9" font-size="11.5" fill="#0F2C5C" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">three lines · a point / 15 s</text>
+<text x="20.0" y="290.0" font-size="12.5" fill="#555" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="start">Same name, other labels: another series. Every 15 s each series gets one more sample: a value and its time.</text>
+<text x="20.0" y="316.0" font-size="12.5" fill="#555" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="start" font-style="italic">A label with many values (a user id, a full URL) makes many series: keep label values few.</text>
+</svg>

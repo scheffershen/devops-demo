@@ -1,0 +1,126 @@
+# The VM's own database: a MySQL container (compose/mysql), its data folder, and a backup every night.
+# Included by socle.yml. Variables: db_name; secrets from the job's environment (MYSQL_ROOT_PASSWORD, DB_PASSWORD).
+- name: Create the folders of the database
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner }}"
+    group: "{{ item.owner }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: /opt/app-mysql, owner: deploy, mode: "0750" }
+    - { path: /srv/app-mysql, owner: root, mode: "0755" }
+    # 999 is the user `mysql` inside the MySQL image: the data folder must belong to it.
+    - { path: /srv/app-mysql/data, owner: "999", mode: "0750" }
+    - { path: /srv/app-mysql/backups, owner: root, mode: "0700" }
+    - { path: /usr/local/lib/app-lab, owner: root, mode: "0755" }
+
+- name: Copy the Compose file of the database
+  ansible.builtin.copy:
+    src: ../compose/mysql/compose.yml
+    dest: /opt/app-mysql/compose.yml
+    owner: deploy
+    group: deploy
+    mode: "0640"
+
+- name: Check for an existing off-VM backup configuration
+  # A previously enabled VM must not silently revert to local-only backups.
+  ansible.builtin.stat:
+    path: /etc/app-lab/backup.env
+  register: installed_backup_config
+
+- name: Install encrypted backup support
+  when: lookup('env', 'APP_BACKUP_CONFIG') | length > 0 or installed_backup_config.stat.exists
+  block:
+    - name: Install age
+      ansible.builtin.apt:
+        name: age
+        state: present
+
+    - name: Create the private configuration directory
+      ansible.builtin.file:
+        path: /etc/app-lab
+        state: directory
+        owner: root
+        group: root
+        mode: "0700"
+
+    - name: Install the encrypted upload helper
+      ansible.builtin.copy:
+        src: ../scripts/offsite-backup.py
+        dest: /usr/local/lib/app-lab/offsite-backup.py
+        owner: root
+        group: root
+        mode: "0750"
+
+    - name: Validate and install the backup File variable
+      ansible.builtin.copy:
+        src: "{{ lookup('env', 'APP_BACKUP_CONFIG') }}"
+        dest: /etc/app-lab/backup.env
+        owner: root
+        group: root
+        mode: "0600"
+        validate: "/usr/bin/python3 /usr/local/lib/app-lab/offsite-backup.py %s check {{ media_bucket }}"
+      no_log: true
+      when: lookup('env', 'APP_BACKUP_CONFIG') | length > 0
+
+- name: Write the settings of the database
+  ansible.builtin.template:
+    src: templates/mysql.env.j2
+    dest: /opt/app-mysql/.env
+    owner: root
+    group: deploy
+    mode: "0640"
+  no_log: true
+
+- name: Start the database
+  ansible.builtin.command:
+    cmd: docker compose up -d --wait
+    chdir: /opt/app-mysql
+  register: mysql_up
+  changed_when: "'Started' in mysql_up.stderr or 'Created' in mysql_up.stderr or 'Recreated' in mysql_up.stderr"
+
+- name: Install the backup script
+  ansible.builtin.copy:
+    src: ../scripts/db-backup.sh
+    dest: /usr/local/lib/app-lab/db-backup.sh
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: Describe the nightly backup to systemd
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/{{ item.name }}"
+    content: "{{ item.content }}"
+    mode: "0644"
+  loop:
+    - name: app-db-backup.service
+      content: |
+        [Unit]
+        Description=Backup of the VM's MySQL (App Lab)
+        After=docker.service
+        Requires=docker.service
+
+        [Service]
+        Type=oneshot
+        ExecStart=/usr/local/lib/app-lab/db-backup.sh daily
+    - name: app-db-backup.timer
+      content: |
+        [Unit]
+        Description=Every night: backup of the VM's MySQL (App Lab)
+
+        [Timer]
+        OnCalendar=*-*-* 02:30:00
+        RandomizedDelaySec=15min
+        Persistent=true
+
+        [Install]
+        WantedBy=timers.target
+  register: backup_units
+
+- name: Turn the nightly backup on
+  ansible.builtin.systemd_service:
+    name: app-db-backup.timer
+    enabled: true
+    state: started
+    daemon_reload: "{{ backup_units.changed }}"

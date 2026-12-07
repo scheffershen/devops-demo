@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 -44 1000 444" width="1000" height="444" role="img" aria-label="The back's image:build: a small world, built and destroyed">
+<title>The back's image:build: a small world, built and destroyed</title>
+<defs>
+<marker id="arrow-default" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4B5563"/></marker>
+<marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D0342C"/></marker>
+<marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1A8F4C"/></marker>
+<marker id="arrow-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6E49CB"/></marker>
+</defs>
+<rect x="0" y="-44" width="1000" height="444" fill="#FFFFFF"/>
+<style>@media (prefers-reduced-motion: reduce){.dot{display:none}}</style>
+<text x="500.0" y="-13.0" font-size="21" fill="#20262E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">The back's image:build: a small world, built and destroyed</text>
+<rect x="220" y="30" width="530" height="270" rx="12" fill="#FAFAFC" stroke="#E2E2EA"/>
+<text x="234.0" y="52.0" font-size="12.5" fill="#5A5A6A" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="start" font-weight="600">1 · PRIVATE NETWORK  back-ci-net-&lt;job id&gt;</text>
+<path id="flow-0" d="M190.0,188.0 L206.0,188.0 L206.0,238.0 L246.0,238.0" fill="none" stroke="#4B5563" stroke-width="1.8" marker-end="url(#arrow-default)"/>
+<circle class="dot" r="4.2" fill="#2F6FDB" opacity="0"><animateMotion dur="6s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.1667;1" keyPoints="0;1;1"><mpath href="#flow-0" xlink:href="#flow-0"/></animateMotion><animate attributeName="opacity" dur="6s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.1667;1" values="1;0;0"/></circle>
+<text x="205.0" y="140.0" font-size="12" fill="#4B5563" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-style="italic" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round" paint-order="stroke">starts</text>
+<path id="flow-1" d="M356.0,196.0 L356.0,136.0" fill="none" stroke="#1A8F4C" stroke-width="1.8" marker-end="url(#arrow-green)"/>
+<circle class="dot" r="4.2" fill="#1A8F4C" opacity="0"><animateMotion dur="6s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.1667;0.3333;1" keyPoints="0;0;1;1"><mpath href="#flow-1" xlink:href="#flow-1"/></animateMotion><animate attributeName="opacity" dur="6s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.1667;0.3333;1" values="0;1;0;0"/></circle>
+<path id="flow-2" d="M539.0,196.0 L433.0,136.0" fill="none" stroke="#1A8F4C" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#arrow-green)"/>
+<circle class="dot" r="4.2" fill="#1A8F4C" opacity="0"><animateMotion dur="6s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.3333;0.5;1" keyPoints="0;0;1;1"><mpath href="#flow-2" xlink:href="#flow-2"/></animateMotion><animate attributeName="opacity" dur="6s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.3333;0.5;1" values="0;1;0;0"/></circle>
+<path id="flow-3" d="M616.0,196.0 L616.0,136.0" fill="none" stroke="#1A8F4C" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#arrow-green)"/>
+<circle class="dot" r="4.2" fill="#1A8F4C" opacity="0"><animateMotion dur="6s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.3333;0.5;1" keyPoints="0;0;1;1"><mpath href="#flow-3" xlink:href="#flow-3"/></animateMotion><animate attributeName="opacity" dur="6s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.3333;0.5;1" values="0;1;0;0"/></circle>
+<path id="flow-4" d="M726.0,238.0 L760.0,238.0 L760.0,104.0 L790.0,104.0" fill="none" stroke="#4B5563" stroke-width="1.8" marker-end="url(#arrow-default)"/>
+<circle class="dot" r="4.2" fill="#2F6FDB" opacity="0"><animateMotion dur="6s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.5;0.6667;1" keyPoints="0;0;1;1"><mpath href="#flow-4" xlink:href="#flow-4"/></animateMotion><animate attributeName="opacity" dur="6s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.5;0.6667;1" values="0;1;0;0"/></circle>
+<path id="flow-5" d="M885.0,136.0 L885.0,166.0" fill="none" stroke="#1A8F4C" stroke-width="1.8" marker-end="url(#arrow-green)"/>
+<circle class="dot" r="4.2" fill="#1A8F4C" opacity="0"><animateMotion dur="6s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.6667;0.8333;1" keyPoints="0;0;1;1"><mpath href="#flow-5" xlink:href="#flow-5"/></animateMotion><animate attributeName="opacity" dur="6s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.6667;0.8333;1" values="0;1;0;0"/></circle>
+<rect x="20" y="150" width="170" height="76" rx="9" fill="#E7F0FD" stroke="#2F6FDB" stroke-width="1.6"/>
+<text x="105.0" y="177.3" font-size="14.5" fill="#0F2C5C" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">image:build</text>
+<text x="105.0" y="194.2" font-size="11.5" fill="#0F2C5C" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">docker CLI</text>
+<text x="105.0" y="209.7" font-size="11.5" fill="#0F2C5C" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">container</text>
+<rect x="246" y="72" width="220" height="64" rx="9" fill="#E8F5EE" stroke="#2E8B57" stroke-width="1.6"/>
+<text x="356.0" y="101.0" font-size="14.5" fill="#103B24" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">2 · throwaway MySQL</text>
+<text x="356.0" y="117.9" font-size="11.5" fill="#103B24" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">docker/ci.env</text>
+<rect x="506" y="72" width="220" height="64" rx="9" fill="#E8F5EE" stroke="#2E8B57" stroke-width="1.6"/>
+<text x="616.0" y="101.0" font-size="14.5" fill="#103B24" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">3 · throwaway MinIO</text>
+<text x="616.0" y="117.9" font-size="11.5" fill="#103B24" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">creates its bucket</text>
+<rect x="246" y="196" width="220" height="84" rx="9" fill="#E7F0FD" stroke="#2F6FDB" stroke-width="1.6"/>
+<text x="356.0" y="219.5" font-size="14.5" fill="#0F2C5C" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">4 · migrate ×2</text>
+<text x="356.0" y="236.4" font-size="11.5" fill="#0F2C5C" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">the image runs</text>
+<text x="356.0" y="251.9" font-size="11.5" fill="#0F2C5C" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">bin/migrate.php;</text>
+<text x="356.0" y="267.5" font-size="11.5" fill="#0F2C5C" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">2nd: Nothing to migrate</text>
+<rect x="506" y="196" width="220" height="84" rx="9" fill="#E7F0FD" stroke="#2F6FDB" stroke-width="1.6"/>
+<text x="616.0" y="219.5" font-size="14.5" fill="#0F2C5C" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">5 · back + 3 checks</text>
+<text x="616.0" y="236.4" font-size="11.5" fill="#0F2C5C" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">health?db=1&amp;storage=1</text>
+<text x="616.0" y="251.9" font-size="11.5" fill="#0F2C5C" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">a visit is written</text>
+<text x="616.0" y="267.5" font-size="11.5" fill="#0F2C5C" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">bin/smoke.php</text>
+<rect x="790" y="72" width="190" height="64" rx="9" fill="#E7F0FD" stroke="#2F6FDB" stroke-width="1.6"/>
+<text x="885.0" y="101.0" font-size="14.5" fill="#0F2C5C" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">6 · docker push</text>
+<text x="885.0" y="117.9" font-size="11.5" fill="#0F2C5C" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">only now</text>
+<rect x="790" y="166" width="190" height="60" rx="9" fill="#E8F5EE" stroke="#2E8B57" stroke-width="1.6"/>
+<text x="885.0" y="193.0" font-size="14.5" fill="#103B24" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">registry</text>
+<text x="885.0" y="209.9" font-size="11.5" fill="#103B24" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">back:sha-…</text>
+<rect x="790" y="254" width="190" height="76" rx="9" fill="#EEF0F3" stroke="#5B6573" stroke-width="1.6"/>
+<text x="885.0" y="281.3" font-size="14.5" fill="#20262E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">after_script</text>
+<text x="885.0" y="298.2" font-size="11.5" fill="#20262E" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">removes the 3</text>
+<text x="885.0" y="313.7" font-size="11.5" fill="#20262E" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">containers + network</text>
+<text x="790.0" y="350.0" font-size="12.5" fill="#555" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="start" font-style="italic">runs even if a step failed</text>
+<text x="20.0" y="370.0" font-size="12.5" fill="#2E8B57" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="start" font-weight="600">Never publish an image you have not seen working: it must reach a database and a storage first.</text>
+</svg>

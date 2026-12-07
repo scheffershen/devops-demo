@@ -1,0 +1,50 @@
+# Stack of ONE lab, copied to /opt/app on the lab's VM by ansible/deployer.yml.
+# Values come from /opt/app/.env, written by the same playbook (ansible/templates/env.j2).
+# The lab's database is a MySQL container on this same VM (compose/mysql, started by ansible/socle.yml); its files
+# are in its bucket in the Object Storage.
+#
+# Several copies of the front and of the back can run side by side (FRONT_REPLICAS / BACK_REPLICAS, from the key
+# `replicas` of clients/<lab>/instance.yml). Nothing is kept inside a container, so any copy can answer any request:
+# the gateway spreads the visitors over the fronts, and Docker's DNS spreads the fronts' calls over the backs.
+services:
+  back:
+    image: ${REGISTRY:?REGISTRY required}/app-lab/back:${BACK_TAG:?BACK_TAG required}
+    init: true
+    restart: unless-stopped
+    deploy:
+      replicas: ${BACK_REPLICAS:-1}
+    environment:
+      APP_ENV: production
+      BRAND_NAME: ${BRAND_NAME:?BRAND_NAME required}
+      # The lab's own database: the MySQL container of this VM (compose/mysql), reached as `mysql` on the network app-db.
+      DATABASE_URL: mysql://${DB_NAME:?DB_NAME required}:${DB_PASSWORD:?DB_PASSWORD required}@mysql:3306/${DB_NAME}
+      # This lab's own bucket and key in the Object Storage, reached by its address.
+      S3_ENDPOINT: ${S3_ENDPOINT:?S3_ENDPOINT required}
+      S3_REGION: ${S3_REGION:?S3_REGION required}
+      S3_BUCKET: ${S3_BUCKET:?S3_BUCKET required}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?S3_ACCESS_KEY required}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?S3_SECRET_KEY required}
+    networks: [internal, db]
+
+  front:
+    image: ${REGISTRY}/app-lab/front:${FRONT_TAG:?FRONT_TAG required}
+    restart: unless-stopped
+    deploy:
+      replicas: ${FRONT_REPLICAS:-1}
+    environment:
+      API_BASE: http://back/api/v1/
+      APP_ENV: production
+      BRAND_NAME: ${BRAND_NAME:?BRAND_NAME required}
+    depends_on: [back]
+    # Each copy of the front takes one free port of the VM between 3000 and 3003. The gateway knows those four
+    # servers and sends visitors to the ones that answer. The VM firewall accepts those ports only from pfSense.
+    ports:
+      - "3000-3003:3000"
+    networks: [internal]
+
+networks:
+  internal:
+  # Created by the database's own Compose project (compose/mysql), which ansible/socle.yml starts first.
+  db:
+    name: app-db
+    external: true

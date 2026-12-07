@@ -1,0 +1,1773 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>虚拟机 applab 入门：实验环境的 runner 和它的监控</title>
+<style>
+:root { --fg:#1f2328; --muted:#59636e; --line:#d1d9e0; --soft:#f6f8fa; --accent:#0969da; --quote:#eef6ff; }
+* { box-sizing: border-box; }
+html { scroll-padding-top: 16px; }
+body { margin: 0; color: var(--fg); background: #fff; line-height: 1.75; font-size: 16px;
+  font-family: -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC",
+  "Helvetica Neue", Arial, sans-serif; }
+.layout { display: flex; max-width: 1400px; margin: 0 auto; }
+nav.toc { position: sticky; top: 0; align-self: flex-start; width: 270px; flex: none; max-height: 100vh; overflow: auto;
+  padding: 24px 16px 24px 24px; font-size: 14px; border-right: 1px solid var(--line); }
+nav.toc .home { display: block; margin-bottom: 12px; font-weight: 600; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; }
+nav.toc li { margin: 4px 0; line-height: 1.45; }
+nav.toc a { color: var(--muted); text-decoration: none; }
+nav.toc a:hover { color: var(--accent); }
+main { flex: 1; min-width: 0; padding: 24px 48px 64px; max-width: 1100px; }
+h1, h2, h3, h4 { line-height: 1.35; margin: 1.6em 0 .6em; }
+h1 { font-size: 2em; margin-top: .4em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h2 { font-size: 1.5em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h3 { font-size: 1.25em; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+p, ul, ol, blockquote, pre, .table { margin: 0 0 1em; }
+code { font-family: Consolas, "SFMono-Regular", Menlo, "Microsoft YaHei", monospace; font-size: .88em;
+  background: rgba(175,184,193,.2); padding: .15em .35em; border-radius: 5px; }
+pre { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow: auto;
+  line-height: 1.5; }
+pre code { background: none; padding: 0; font-size: .86em; }
+blockquote { margin-left: 0; padding: 10px 16px; background: var(--quote); border-left: 4px solid var(--accent);
+  border-radius: 0 8px 8px 0; }
+blockquote > :last-child { margin-bottom: 0; }
+.table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .95em; }
+th, td { border: 1px solid var(--line); padding: 6px 12px; vertical-align: top; text-align: left; }
+th { background: var(--soft); font-weight: 600; }
+tr:nth-child(2n) td { background: #fbfcfd; }
+img { max-width: 100%; height: auto; }
+p > img:only-child { display: block; margin: 8px auto; border: 1px solid var(--line); border-radius: 10px; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
+@media (max-width: 900px) { nav.toc { display: none; } main { padding: 16px 20px 48px; } }
+@media print { nav.toc { display: none; } main { max-width: none; padding: 0; } a { color: inherit; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc"><a class="home" href="../index.html">← 全部指南</a>
+<ol>
+<li><a href="#第-1-步--applab-上运行着什么">第 1 步 — applab 上运行着什么</a></li>
+<li><a href="#第-2-步--十五个词">第 2 步 — 十五个词</a></li>
+<li><a href="#第-3-步--gitlab-runner一个作业怎样变成一个容器">第 3 步 — GitLab runner：一个作业怎样变成一个容器</a></li>
+<li><a href="#第-4-步--监控在你的电脑上">第 4 步 — 监控，在你的电脑上</a></li>
+<li><a href="#第-5-步--prometheus数字">第 5 步 — Prometheus：数字</a></li>
+<li><a href="#第-6-步--alloy每台虚拟机的代理">第 6 步 — Alloy：每台虚拟机的代理</a></li>
+<li><a href="#第-7-步--loki日志">第 7 步 — Loki：日志</a></li>
+<li><a href="#第-8-步--blackbox站点的-https-探测">第 8 步 — Blackbox：站点的 HTTPS 探测</a></li>
+<li><a href="#第-9-步--告警规则和-alertmanager">第 9 步 — 告警规则和 Alertmanager</a></li>
+<li><a href="#第-10-步--grafana你打开的那个页面">第 10 步 — Grafana：你打开的那个页面</a></li>
+<li><a href="#第-11-步--applab-的门以及要保护什么">第 11 步 — applab 的门，以及要保护什么</a></li>
+<li><a href="#第-12-步--作业-opsapply-怎样把这一切装上">第 12 步 — 作业 ops:apply 怎样把这一切装上</a></li>
+<li><a href="#第-13-步--applab-的日常">第 13 步 — applab 的日常</a></li>
+<li><a href="#第-14-步--每个初学者都会犯的错误">第 14 步 — 每个初学者都会犯的错误</a></li>
+<li><a href="#第-15-步--一页看完全部内容">第 15 步 — 一页看完全部内容</a></li>
+</ol>
+</nav>
+<main>
+<h1 id="虚拟机-applab-入门实验环境的-runner-和它的监控">虚拟机 <code>applab</code> 入门：实验环境的 runner 和它的监控</h1>
+<p><a href="../../cloud/APPLAB.md">English</a> · <strong>中文</strong> · 速查表：<a href="APPLAB-CHEATSHEET.zh.html">APPLAB-CHEATSHEET.zh.md</a> · 另见：<a href="TERRAFORM.zh.html">Terraform</a>、<a href="ANSIBLE.zh.html">Ansible</a> · 第一次接触监控？<a href="MONITORING.zh.html">监控入门</a> · 返回<a href="CLOUD.zh.html">把实验环境的站点装到 vSphere</a></p>
+<p><code>applab</code> 是实验环境里唯一一台你手动搭建的虚拟机（<a href="CLOUD.zh.html">把实验环境的站点装到 vSphere</a>）。它做两件事。它是实验环境的
+<strong>GitLab runner</strong>：每条流水线的每个作业都在这里运行，包括运行 Terraform 和 Ansible 的作业。它也是实验环境的<strong>监控</strong>：Prometheus、
+Blackbox、Alertmanager、Loki 和 Grafana 保存每台虚拟机的数字、日志和告警，并把它们展示在一个页面上。本页从零讲解每一个工具：它是
+什么、它在 <code>applab</code> 上做什么，以及它的文件里每一行的意思。你会在自己的电脑上运行实验环境自己的监控，看着它工作：数字、日志、一个被
+探测的站点、两个被触发的告警。</p>
+<p>跟着做第 4 步到第 10 步，你只需要 Docker Desktop 和电脑上的实验环境仓库，别的都不需要：没有虚拟机，没有账号。在编辑器里打开文件夹
+<code>repos\deploy-cloud\compose</code>，把它放在本页旁边。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>步骤</th>
+<th>你学到</th>
+<th>你要做的</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>applab</code> 上运行着什么，一直运行的还是只在作业期间运行的</td>
+<td>阅读</td>
+</tr>
+<tr>
+<td>2</td>
+<td>runner 和监控的十五个词</td>
+<td>阅读</td>
+</tr>
+<tr>
+<td>3</td>
+<td>GitLab runner：一个作业怎样变成一个容器</td>
+<td>阅读它的设置</td>
+</tr>
+<tr>
+<td>4</td>
+<td>监控，在你的电脑上</td>
+<td>启动它</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Prometheus：数字</td>
+<td>用 PromQL 向它提问</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Alloy：每台虚拟机的代理</td>
+<td>启动一个，看到你的电脑出现</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Loki：日志</td>
+<td>读一个容器的日志</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Blackbox：站点的 HTTPS 探测</td>
+<td>探测一个正常的站点和一个坏掉的站点</td>
+</tr>
+<tr>
+<td>9</td>
+<td>告警规则和 Alertmanager</td>
+<td>触发两个告警</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Grafana：你打开的那个页面</td>
+<td>登录，找到仪表盘</td>
+</tr>
+<tr>
+<td>11</td>
+<td><code>applab</code> 的门，以及要保护什么</td>
+<td>阅读</td>
+</tr>
+<tr>
+<td>12</td>
+<td>作业 <code>ops:apply</code> 怎样把这一切装上</td>
+<td>阅读</td>
+</tr>
+<tr>
+<td>13</td>
+<td><code>applab</code> 的日常</td>
+<td>留着以后查</td>
+</tr>
+<tr>
+<td>14</td>
+<td>每个初学者都会犯的错误</td>
+<td>留着以后查</td>
+</tr>
+<tr>
+<td>15</td>
+<td>一页看完全部内容</td>
+<td><a href="APPLAB-CHEATSHEET.zh.html">速查表</a></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>怎样阅读本页。</strong> 图是会动的：小圆点沿着箭头移动，一遍遍重演整个过程。每张图的底部都说明了颜色的含义。名为<strong>行</strong>的表格
+指向编辑器里显示的行号。每个命令块都说明在哪里运行。每一步结尾都有一个<strong>速查</strong>框；第 15 步和<a href="APPLAB-CHEATSHEET.zh.html">速查表页面</a>
+把它们汇总在一起。</p>
+<p><strong>测试过什么。</strong> 第 4 步到第 10 步都在一台装有 Docker Desktop 的 Windows 电脑上真实运行过，用的是 <code>repos/deploy-cloud/compose</code> 里
+实验环境自己的文件：本页的每一段输出都来自那些运行。第 3 步里 runner 的设置来自本地实验环境的 runner。没有在 vSphere 上的 <code>applab</code>
+上运行过任何东西（见<a href="CLOUD.zh.html">把实验环境的站点装到 vSphere</a>）。</p>
+<hr />
+<h2 id="第-1-步--applab-上运行着什么">第 1 步 — <code>applab</code> 上运行着什么</h2>
+<p><img src="../../diagrams/ops-01-applab.zh.svg" alt="applab 上运行着什么：实验环境的 runner，以及所有虚拟机的监控" loading="lazy" /></p>
+<p><code>applab</code> 上运行着三类东西，它们的生存方式不一样：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>类别</th>
+<th>是什么</th>
+<th>活多久</th>
+<th>谁把它放在那里</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Ubuntu 的服务</strong></td>
+<td><code>gitlab-runner</code>、Docker</td>
+<td>一直运行；随虚拟机一起启动</td>
+<td>你，手动安装（<a href="CLOUD.zh.html">把实验环境的站点装到 vSphere</a>）</td>
+</tr>
+<tr>
+<td><strong>作业的容器</strong></td>
+<td>作业的镜像：<code>hashicorp/terraform:1.9</code>（Terraform 和 Ansible）、<code>docker:29.9.3-cli</code>、<code>alpine:3.20</code>……</td>
+<td>只在作业运行期间，然后被删除</td>
+<td>runner，每个作业一个</td>
+</tr>
+<tr>
+<td><strong>监控的容器</strong></td>
+<td>Prometheus、Blackbox、Alertmanager、Loki、Grafana（<code>compose/ops</code>）以及代理 Alloy（<code>compose/agent</code>）</td>
+<td>一直运行；Docker 会重启它们（<code>restart: unless-stopped</code>）</td>
+<td>作业 <code>ops:apply</code>，通过 Ansible</td>
+</tr>
+</tbody>
+</table></div>
+<p>所以在 <code>applab</code> 上，<code>docker ps</code> 会显示六个从不停止的容器，作业运行时每个作业再多一个。<code>which terraform</code> 和 <code>which ansible</code> 什么都
+不打印：这两个只存在于作业的容器里。</p>
+<p><strong>为什么需要监控？</strong> 流水线告诉你一次部署<em>成功了没有</em>。它不会在凌晨三点告诉你磁盘满了、某个站点不再响应，或者昨晚的备份失败了。
+监控时时刻刻看着这一切，当某件事一直不对时，发出一个<strong>告警</strong>。它回答四个问题：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>问题</th>
+<th>工具</th>
+<th>保存多久</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>“每台虚拟机有多忙？”——CPU、内存、磁盘</td>
+<td><strong>Prometheus</strong>（数字，由 <strong>Alloy</strong> 推送）</td>
+<td>30 天</td>
+</tr>
+<tr>
+<td>“容器打印了什么？”——日志</td>
+<td><strong>Loki</strong>（日志行，由 <strong>Alloy</strong> 推送）</td>
+<td>14 天</td>
+</tr>
+<tr>
+<td>“站点有响应吗，就像访客看到的那样？”</td>
+<td><strong>Blackbox</strong>，由 Prometheus 来问</td>
+<td>（数字存在 Prometheus 里）</td>
+</tr>
+<tr>
+<td>“现在有什么不对吗？”</td>
+<td>Prometheus 里的<strong>告警规则</strong>，然后是 <strong>Alertmanager</strong></td>
+<td>持续期间</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Grafana</strong> 把这四样展示在一个页面上。它是这些工具里你唯一要打开的。</p>
+<blockquote>
+<p><strong>速查 — 第 1 步</strong></p>
+<ul>
+<li>🖥️ <strong><code>applab</code> 上一直运行：</strong> <code>gitlab-runner</code>、Docker，以及六个容器：Prometheus、Blackbox、Alertmanager、Loki、Grafana、Alloy</li>
+<li>⏱️ <strong>只在作业期间：</strong> 作业的容器（Terraform 和 Ansible 在里面）</li>
+<li>📊 <strong>数字</strong> → Prometheus · <strong>日志</strong> → Loki · <strong>探测</strong> → Blackbox · <strong>告警</strong> → Alertmanager · <strong>页面</strong> → Grafana</li>
+<li>✅ <strong>记住：</strong> 虚拟机推送到 <code>applab</code>；<code>applab</code> 从不进入它们</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-2-步--十五个词">第 2 步 — 十五个词</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>词</th>
+<th>意思</th>
+<th>实验环境里的例子</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>runner</strong></td>
+<td>一个向 GitLab 要作业并运行它们的程序</td>
+<td><code>applab</code> 上的 <code>gitlab-runner</code></td>
+</tr>
+<tr>
+<td><strong>executor（执行器）</strong></td>
+<td>runner 怎样运行一个作业：在 shell 里，或在 Docker 容器里</td>
+<td><code>docker</code></td>
+</tr>
+<tr>
+<td><strong>tag（标签）</strong></td>
+<td>作业和 runner 上的一个词：作业只会交给拥有它全部标签的 runner</td>
+<td><code>deploy-runner</code></td>
+</tr>
+<tr>
+<td><strong>job（作业）</strong></td>
+<td>流水线里的一个格子：一个镜像和一段 <code>script:</code></td>
+<td><code>infra:staging</code></td>
+</tr>
+<tr>
+<td><strong>metric（指标）</strong></td>
+<td>一个有名字的数字，被一次又一次地测量</td>
+<td><code>node_memory_MemAvailable_bytes</code></td>
+</tr>
+<tr>
+<td><strong>label（标签）</strong></td>
+<td>一个 <code>name=&quot;value&quot;</code> 对，说明这个数字是关于哪个东西的</td>
+<td><code>host=&quot;app-demo&quot;</code></td>
+</tr>
+<tr>
+<td><strong>time series（时间序列）</strong></td>
+<td>一个指标加上一组标签：图上的一条线</td>
+<td><code>app-demo</code> 的内存</td>
+</tr>
+<tr>
+<td><strong>scrape（拉取）/ push（推送）</strong></td>
+<td>Prometheus 自己去取数字 / 由代理把数字送过来</td>
+<td>实验环境：代理<strong>推送</strong>（remote write）</td>
+</tr>
+<tr>
+<td><strong>exporter（导出器）</strong></td>
+<td>把某样东西变成指标的程序</td>
+<td>Alloy 的 <code>unix</code> 导出器；Blackbox</td>
+</tr>
+<tr>
+<td><strong>PromQL</strong></td>
+<td>Prometheus 的查询语言</td>
+<td><code>100 * (1 - avail / size)</code></td>
+</tr>
+<tr>
+<td><strong>LogQL</strong></td>
+<td>Loki 的查询语言</td>
+<td><code>{host=&quot;app-demo&quot;} |= &quot;error&quot;</code></td>
+</tr>
+<tr>
+<td><strong>alert rule（告警规则）</strong></td>
+<td>一个 PromQL 条件，持续为真一段时间就触发告警</td>
+<td><code>SiteDown</code>，<code>for: 2m</code></td>
+</tr>
+<tr>
+<td><strong>receiver（接收者）</strong></td>
+<td>Alertmanager 把告警发到哪里：邮件、聊天……</td>
+<td>实验环境里是 <code>nobody</code></td>
+</tr>
+<tr>
+<td><strong>data source（数据源）</strong></td>
+<td>Grafana 读取数据的地方</td>
+<td>Prometheus、Loki、Alertmanager</td>
+</tr>
+<tr>
+<td><strong>dashboard（仪表盘）</strong></td>
+<td>Grafana 里由多个面板组成的一页</td>
+<td><strong>App Lab: sites and VMs</strong></td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p><strong>速查 — 第 2 步</strong></p>
+<ul>
+<li>🏃 <strong>runner</strong> + <strong>执行器</strong> <code>docker</code> + <strong>标签</strong>决定作业在哪里、怎样运行</li>
+<li>🔢 <strong>指标</strong> + <strong>标签</strong> = 一条<strong>时间序列</strong>；用 <strong>PromQL</strong> 读取</li>
+<li>📜 <strong>日志</strong>也有标签；用 <strong>LogQL</strong> 读取</li>
+<li>🚨 <strong>告警规则</strong> → Alertmanager → <strong>接收者</strong>；<strong>Grafana</strong> 展示一切</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-3-步--gitlab-runner一个作业怎样变成一个容器">第 3 步 — GitLab runner：一个作业怎样变成一个容器</h2>
+<p>GitLab 自己从不运行作业。它保存一份<strong>待运行作业</strong>的列表；<strong>runner</strong> 是另一台机器上的一个程序，每隔几秒问一次“有我这些标签的作业
+吗？”，拿走一个，运行它，再把日志和结果送回去。</p>
+<p><img src="../../diagrams/ops-02-job.zh.svg" alt="runner 怎样把 GitLab 的一个作业变成一个容器，再交回结果" loading="lazy" /></p>
+<p><strong>注册命令，逐个词讲解。</strong> 你在<a href="CLOUD.zh.html">把实验环境的站点装到 vSphere</a>里用一条命令注册了 <code>applab</code> 的 runner：</p>
+<pre><code class="language-bash">sudo gitlab-runner register --non-interactive --url https://gitlab.example.com --token &quot;$(cat secrets/runner_token)&quot; --name applab-runner --executor docker --docker-image alpine:3.20 --docker-volumes /var/run/docker.sock:/var/run/docker.sock --docker-pull-policy if-not-present --limit 2
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>部分</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--non-interactive</code></td>
+<td>什么都不问：所有东西都在命令行上</td>
+</tr>
+<tr>
+<td><code>--url https://gitlab.example.com</code></td>
+<td>向哪个 GitLab 要作业</td>
+</tr>
+<tr>
+<td><code>--token &quot;$(cat secrets/runner_token)&quot;</code></td>
+<td>runner 的密码（<code>glrt-…</code>），由 <code>bootstrap.py</code> 生成。它也带来了 runner 的<strong>标签</strong>，这些标签在 GitLab 里设置：<code>back-runner</code>、<code>front-runner</code>、<code>staging-runner</code>、<code>deploy-runner</code></td>
+</tr>
+<tr>
+<td><code>--name applab-runner</code></td>
+<td>它在 GitLab 的 runner 列表里的名字</td>
+</tr>
+<tr>
+<td><code>--executor docker</code></td>
+<td>每个作业都在一个<strong>全新的容器</strong>里运行，之后删除</td>
+</tr>
+<tr>
+<td><code>--docker-image alpine:3.20</code></td>
+<td>没有指定镜像的作业用的镜像（实验环境的每个作业都指定了自己的镜像）</td>
+</tr>
+<tr>
+<td><code>--docker-volumes /var/run/docker.sock:/var/run/docker.sock</code></td>
+<td>把 <strong><code>applab</code> 的 Docker 套接字</strong>交给每个作业：作业可以构建镜像、启动容器。谁拿着这个套接字，谁就控制 <code>applab</code>（第 11 步）</td>
+</tr>
+<tr>
+<td><code>--docker-pull-policy if-not-present</code></td>
+<td><code>applab</code> 上已有的镜像就直接用，不必每个作业都重新下载</td>
+</tr>
+<tr>
+<td><code>--limit 2</code></td>
+<td>这个 runner 同时最多接两个作业</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>它的设置：<code>/etc/gitlab-runner/config.toml</code>。</strong> 由 <code>register</code> 写入。下面是本地实验环境 runner 的文件，结构相同（令牌已隐藏；用
+<code>sudo cat</code> 读你自己的）：</p>
+<pre><code class="language-toml">concurrent = 2
+check_interval = 0
+shutdown_timeout = 0
+
+[session_server]
+  session_timeout = 1800
+
+[[runners]]
+  name = &quot;applab-runner&quot;
+  url = &quot;http://localhost:8929&quot;
+  id = 1
+  token = &quot;glrt-…&quot;
+  executor = &quot;docker&quot;
+  [runners.docker]
+    tls_verify = false
+    image = &quot;alpine:3.20&quot;
+    privileged = false
+    volumes = [&quot;/var/run/docker.sock:/var/run/docker.sock&quot;, &quot;/cache&quot;]
+    pull_policy = [&quot;if-not-present&quot;]
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>代码</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>concurrent = 2</code></td>
+<td><strong>整个程序</strong>同时最多两个作业。新文件里写的是 <code>1</code>：即使有 <code>--limit 2</code>，只要 <code>concurrent = 1</code>，<code>applab</code> 仍然一次只运行一个作业。手动改成 <code>2</code>，然后 <code>sudo gitlab-runner restart</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>check_interval = 0</code></td>
+<td>多久问一次 GitLab；<code>0</code> 表示默认值，3 秒</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>[[runners]]</code></td>
+<td>一个 runner 条目；一个程序可以有多个</td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>url = …</code></td>
+<td>GitLab 的地址（这里是本地实验环境的；在 vSphere 上是 <code>https://gitlab.example.com</code>）</td>
+</tr>
+<tr>
+<td>12</td>
+<td><code>token = &quot;glrt-…&quot;</code></td>
+<td>runner 的密码：<strong>是机密</strong>，让这个文件只有 <code>root</code> 能读</td>
+</tr>
+<tr>
+<td>13</td>
+<td><code>executor = &quot;docker&quot;</code></td>
+<td>执行器</td>
+</tr>
+<tr>
+<td>16</td>
+<td><code>privileged = false</code></td>
+<td>作业的容器在内核上没有额外权限。保持 <code>false</code></td>
+</tr>
+<tr>
+<td>17</td>
+<td><code>volumes = [ …docker.sock…, &quot;/cache&quot; ]</code></td>
+<td>套接字，以及一个在作业之间保留的文件夹</td>
+</tr>
+<tr>
+<td>18</td>
+<td><code>pull_policy = [&quot;if-not-present&quot;]</code></td>
+<td>拉取策略</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>标签把每个作业送到正确的 runner。</strong> 在实验环境的 <code>.gitlab-ci.yml</code> 里，<code>infra:staging</code> 写的是 <code>tags: [staging-runner]</code>，<code>&lt;lab&gt;:infra</code>
+写的是 <code>tags: [deploy-runner]</code>：只有 <code>applab-runner</code> 有这些标签，所以它们在 <code>applab</code> 上运行。<a href="GITLAB-VSPHERE.zh.html">GITLAB-VSPHERE</a> 里
+公司的 runner 有标签 <code>docker</code>，永远拿不到实验环境的作业。一个作业的标签如果没有任何 runner 拥有，它就会一直 <code>pending</code>。</p>
+<p><strong>命令，在 <code>applab</code> 上。</strong></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>命令</th>
+<th>显示什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sudo gitlab-runner list</code></td>
+<td><code>config.toml</code> 里的 runner，以及它们的 URL</td>
+</tr>
+<tr>
+<td><code>sudo gitlab-runner verify</code></td>
+<td>问 GitLab 每个 runner 的令牌是否仍然有效</td>
+</tr>
+<tr>
+<td><code>sudo gitlab-runner status</code> · <code>sudo gitlab-runner restart</code></td>
+<td>服务是否在运行 · 编辑 <code>config.toml</code> 之后重启它</td>
+</tr>
+<tr>
+<td><code>sudo journalctl -u gitlab-runner -f</code></td>
+<td>runner 自己的日志：它接了哪个作业，以及错误</td>
+</tr>
+<tr>
+<td><code>docker ps</code></td>
+<td>正在运行的作业容器（<code>runner-…-project-…</code>），在监控容器旁边</td>
+</tr>
+</tbody>
+</table></div>
+<p>在 GitLab 里：📍 <strong>Admin › CI/CD › Runners</strong> 显示 runner 在线、它的标签和最后一次联系的时间；📍 <strong>deploy › Build › Jobs</strong> 显示每个
+作业，日志顶部写着 <code>Running with gitlab-runner … on applab-runner</code>。</p>
+<blockquote>
+<p><strong>速查 — 第 3 步</strong></p>
+<ul>
+<li>🏃 <strong>Runner：</strong> 每 3 秒问一次 GitLab；执行器 <code>docker</code>：每个作业一个全新的容器</li>
+<li>🏷️ <strong>标签：</strong> 作业只交给拥有它全部标签的 runner；没有这样的 runner = 永远 <code>pending</code></li>
+<li>⚙️ <strong><code>/etc/gitlab-runner/config.toml</code>：</strong> <code>concurrent</code>（整个程序）和 <code>limit</code>（单个 runner）；然后 <code>gitlab-runner restart</code></li>
+<li>🔐 <strong>机密：</strong> <code>config.toml</code> 里的令牌；借给作业的 Docker 套接字</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-4-步--监控在你的电脑上">第 4 步 — 监控，在你的电脑上</h2>
+<p>你在 Docker Desktop 上原样启动实验环境自己的监控文件。在<strong>你的电脑</strong>上，在 PowerShell 里，在文件夹 <code>devops-lab</code> 中：</p>
+<pre><code class="language-powershell">mkdir $HOME\ops-lab
+Copy-Item -Recurse repos\deploy-cloud\compose\ops, repos\deploy-cloud\compose\agent $HOME\ops-lab\
+cd $HOME\ops-lab\ops
+</code></pre>
+<p>给它两个设置。在 <code>applab</code> 上，Ansible 根据 <code>site.env</code> 和 CI/CD 变量 <code>GRAFANA_ADMIN_PASSWORD</code> 写这个文件；这里由你来写：</p>
+<pre><code class="language-powershell">Set-Content .env &quot;GRAFANA_HOST=localhost:3000`nGRAFANA_ADMIN_PASSWORD=lab-only-password&quot;
+</code></pre>
+<p>还有要探测的站点列表。在 <code>applab</code> 上，作业根据 <code>site.env</code> 和 <code>clients/</code> 写它；这里写一个正常的站点，和一个证书已经过期的站点：</p>
+<pre><code class="language-powershell">Set-Content prometheus\targets\sites.json '[{&quot;targets&quot;: [&quot;https://example.com&quot;, &quot;https://expired.badssl.com&quot;]}]'
+</code></pre>
+<p>启动它，看一看：</p>
+<pre><code class="language-powershell">docker compose up -d
+docker compose ps --format &quot;table {{.Service}}\t{{.Status}}\t{{.Ports}}&quot;
+</code></pre>
+<pre><code class="language-text">SERVICE        STATUS          PORTS
+alertmanager   Up 21 seconds   127.0.0.1:9093-&gt;9093/tcp
+blackbox       Up 21 seconds   9115/tcp
+grafana        Up 21 seconds   0.0.0.0:3000-&gt;3000/tcp, [::]:3000-&gt;3000/tcp
+loki           Up 21 seconds   0.0.0.0:3100-&gt;3100/tcp, [::]:3100-&gt;3100/tcp
+prometheus     Up 21 seconds   0.0.0.0:9090-&gt;9090/tcp, [::]:9090-&gt;9090/tcp
+</code></pre>
+<p>每个工具都会回答一个“准备好了吗”的问题（在 PowerShell 里用 <code>curl.exe</code>，在其他地方用 <code>curl</code>）：</p>
+<pre><code class="language-text">$ curl.exe -s localhost:9090/-/ready
+Prometheus Server is Ready.
+$ curl.exe -s localhost:9093/-/ready
+OK
+$ curl.exe -s localhost:3000/api/health
+{
+  &quot;database&quot;: &quot;ok&quot;,
+  &quot;version&quot;: &quot;13.2.5&quot;,
+  …
+}
+$ curl.exe -s localhost:3100/ready
+Ingester not ready: waiting for 15s after being ready
+</code></pre>
+<p>Loki 还需要几秒钟；再问一次，它会说 <code>ready</code>。</p>
+<p><strong><code>compose/ops/compose.yml</code> 里五个服务共有的部分。</strong></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>代码</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1–9</td>
+<td>注释</td>
+<td>每个工具一行，以及发布了哪些端口：9090 和 3100 给代理，3000 给网关；Alertmanager 只在 <code>127.0.0.1</code> 上</td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>name: app-ops</code></td>
+<td>Compose 项目名：容器名为 <code>app-ops-&lt;服务&gt;-1</code></td>
+</tr>
+<tr>
+<td>12–16</td>
+<td><code>x-logging: &amp;logging</code> … <code>max-size: &quot;10m&quot;</code>、<code>max-file: &quot;3&quot;</code></td>
+<td>写一次（<code>&amp;logging</code>）、每个服务复用（<code>logging: *logging</code>）的一块：每个容器最多保留 3 × 10 MB 自己的日志，话多的容器也不会把磁盘写满</td>
+</tr>
+<tr>
+<td>21</td>
+<td><code>restart: unless-stopped</code></td>
+<td>崩溃后或 <code>applab</code> 重启后，Docker 会重启它</td>
+</tr>
+<tr>
+<td>33、43、57、69、90–91</td>
+<td><code>./prometheus:/etc/prometheus:ro</code> …</td>
+<td>每个工具从 <code>compose.yml</code> 旁边的文件夹读取配置，只读（<code>:ro</code>）</td>
+</tr>
+<tr>
+<td>34、58、70、92 · 99–103</td>
+<td><code>prometheus-data:/prometheus</code> … <code>volumes:</code></td>
+<td>每个工具把数据保存在一个命名卷里：<code>docker compose down</code> 和换新镜像后都还在</td>
+</tr>
+<tr>
+<td>35 · 96–97</td>
+<td><code>networks: [ops]</code> · <code>networks: ops:</code></td>
+<td>一个私有网络；在里面服务之间用名字互相访问：<code>prometheus:9090</code>、<code>blackbox:9115</code>、<code>loki:3100</code></td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p><strong>速查 — 第 4 步</strong></p>
+<ul>
+<li>📁 <strong>复制</strong> <code>compose/ops</code> 和 <code>compose/agent</code>；写好 <code>ops/.env</code> 和 <code>prometheus/targets/sites.json</code></li>
+<li>▶️ <strong><code>docker compose up -d</code></strong>，然后 <code>docker compose ps</code></li>
+<li>✅ <strong>准备好了吗？</strong> <code>:9090/-/ready</code> · <code>:9093/-/ready</code> · <code>:3000/api/health</code> · <code>:3100/ready</code></li>
+<li>💾 <strong>数据在命名卷里</strong>；每个容器自己的日志上限 3 × 10 MB</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-5-步--prometheus数字">第 5 步 — Prometheus：数字</h2>
+<p>Prometheus 保存<strong>时间序列</strong>：每个指标、每组标签，每 30 秒一个值，保存 30 天。它通过两种方式得到它们：自己<strong>拉取</strong>少数几个，并<strong>接收</strong>
+代理推送过来的。</p>
+<p><strong>它的服务，<code>compose/ops/compose.yml</code> 第 19–36 行。</strong></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>代码</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>20</td>
+<td><code>image: prom/prometheus:v3.15.1</code></td>
+<td>固定的版本：新版本只随一次提交到来</td>
+</tr>
+<tr>
+<td>23</td>
+<td><code>--config.file=/etc/prometheus/prometheus.yml</code></td>
+<td>它的配置</td>
+</tr>
+<tr>
+<td>24–25</td>
+<td><code>--storage.tsdb.path=/prometheus</code> · <code>--storage.tsdb.retention.time=30d</code></td>
+<td>数字存在哪里，存多久</td>
+</tr>
+<tr>
+<td>27</td>
+<td><code>--storage.tsdb.retention.size=${OPS_PROMETHEUS_MAX_SIZE:-5GB}</code></td>
+<td>而且最多 5 GB：超过后，最旧的数字先删掉。<code>${X:-5GB}</code> = “X，如果 X 没设就是 5GB”</td>
+</tr>
+<tr>
+<td>29</td>
+<td><code>--web.enable-remote-write-receiver</code></td>
+<td>接受<strong>推送</strong>到 <code>/api/v1/write</code> 的数字：代理就是这样把数字送过来的</td>
+</tr>
+<tr>
+<td>31</td>
+<td><code>&quot;9090:9090&quot;</code></td>
+<td>发布出来：其他虚拟机的代理在私有网络上访问它</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>它的配置，<code>compose/ops/prometheus/prometheus.yml</code>。</strong></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>代码</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1–2</td>
+<td>注释</td>
+<td>虚拟机自己推送数字：这里不需要为它们声明什么</td>
+</tr>
+<tr>
+<td>3–5</td>
+<td><code>global: scrape_interval: 30s</code> · <code>evaluation_interval: 30s</code></td>
+<td>每 30 秒拉取一次；每 30 秒检查一次告警规则</td>
+</tr>
+<tr>
+<td>7–10</td>
+<td><code>alerting: alertmanagers: … targets: [&quot;alertmanager:9093&quot;]</code></td>
+<td>触发的告警发到哪里：Alertmanager，用它在 <code>ops</code> 网络里的名字</td>
+</tr>
+<tr>
+<td>12–13</td>
+<td><code>rule_files: - /etc/prometheus/rules/*.yml</code></td>
+<td>告警规则（第 9 步）</td>
+</tr>
+<tr>
+<td>15–18</td>
+<td><code>scrape_configs: - job_name: prometheus … targets: [&quot;127.0.0.1:9090&quot;]</code></td>
+<td>它直接拉取的唯一一样东西：它自己，用来看自己是否健康</td>
+</tr>
+<tr>
+<td>20–37</td>
+<td><code>- job_name: sites …</code></td>
+<td>HTTPS 探测，通过 Blackbox（第 8 步）</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>向它提问。</strong> 在浏览器里打开 <code>http://localhost:9090</code>：<strong>Query</strong>，输入一个表达式，<strong>Execute</strong>，然后切到 <strong>Graph</strong> 标签页。或者像下面
+这样问它的 API。每个答案是每条时间序列一行。</p>
+<pre><code class="language-text">$ curl.exe -s &quot;localhost:9090/api/v1/query?query=up&quot;
+up{instance=&quot;127.0.0.1:9090&quot;, job=&quot;prometheus&quot;}            1
+up{instance=&quot;https://example.com&quot;, job=&quot;sites&quot;}            1
+up{instance=&quot;https://expired.badssl.com&quot;, job=&quot;sites&quot;}     1
+</code></pre>
+<p>（结果每条缩成一行。）当 Prometheus 能取到一个目标时，<code>up</code> 为 <code>1</code>。对站点来说，它的意思是“Blackbox 回答了”，而不是“站点回答了”：
+那是 <code>probe_success</code>（第 8 步）。</p>
+<p><strong>五行学会 PromQL。</strong> 实验环境的仪表盘和规则用的就是这些形式：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>表达式</th>
+<th>读作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>node_memory_MemAvailable_bytes</code></td>
+<td>原始数字，每台虚拟机一条序列</td>
+</tr>
+<tr>
+<td><code>node_memory_MemAvailable_bytes{host=&quot;app-demo&quot;}</code></td>
+<td>只要标签 <code>host</code> 为 <code>app-demo</code> 的序列；<code>=~</code> 接受一个模式：<code>{fstype=~&quot;ext4|xfs&quot;}</code></td>
+</tr>
+<tr>
+<td><code>rate(node_cpu_seconds_total[5m])</code></td>
+<td>一个计数器在最近 5 分钟里每秒增长多快</td>
+</tr>
+<tr>
+<td><code>avg by (host) ( … )</code></td>
+<td>求平均，每个 <code>host</code> 保留一条</td>
+</tr>
+<tr>
+<td><code>100 * (1 - avail / total) &gt; 85</code></td>
+<td>算术和比较：只保留大于 85 的序列</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p><strong>速查 — 第 5 步</strong></p>
+<ul>
+<li>🗄️ <strong>Prometheus：</strong> 时间序列，每 30 秒一次，保存 30 天或 5 GB</li>
+<li>📥 <strong><code>--web.enable-remote-write-receiver</code>：</strong> 代理推送到 <code>:9090/api/v1/write</code></li>
+<li>🔎 <strong>提问：</strong> <code>http://&lt;applab&gt;:9090</code> › Query，或 <code>/api/v1/query?query=…</code></li>
+<li>🧮 <strong>PromQL：</strong> <code>{label=&quot;x&quot;}</code> · <code>rate(x[5m])</code> · <code>avg by (host)</code> · <code>&gt; 85</code></li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-6-步--alloy每台虚拟机的代理">第 6 步 — Alloy：每台虚拟机的代理</h2>
+<p>Prometheus 里还没有任何关于虚拟机的东西。在每台虚拟机上（staging、每个实验室，以及 <code>applab</code> 自己），Ansible 都会启动一个<strong>代理</strong>，
+即 Grafana <strong>Alloy</strong>，它读取虚拟机的数字和它容器的日志，并把它们<strong>推送</strong>到 <code>applab</code>。</p>
+<p><img src="../../diagrams/ops-03-numbers.zh.svg" alt="一台虚拟机的数字：从它的内核到 Grafana 的面板" loading="lazy" /></p>
+<p><strong>在你的电脑上启动一个。</strong> 在第二个 PowerShell 里，写它的设置：它的名字，以及 <code>applab</code> 在哪里（这里就是你的电脑）：</p>
+<pre><code class="language-powershell">cd $HOME\ops-lab\agent
+Set-Content .env &quot;AGENT_HOST=my-pc`nOPS_IP=127.0.0.1&quot;
+</code></pre>
+<p>在 Docker Desktop 上，代理文件里有一行不能用：Docker Desktop 的根目录不能以 <code>rslave</code> 方式挂载（<code>path / is mounted on / but it is not a shared or slave mount</code>）。第二个 Compose 文件会在 <code>compose.yml</code> 之后被自动读取，它<strong>只在你的电脑上</strong>替换那一行。创建
+<code>compose.override.yml</code>：</p>
+<pre><code class="language-yaml"># Only for Docker Desktop on a PC: its root folder cannot be mounted &quot;rslave&quot;. The lab's VMs never use this file.
+services:
+  alloy:
+    volumes:
+      - /:/host:ro
+</code></pre>
+<pre><code class="language-powershell">docker compose up -d
+</code></pre>
+<p>一分钟之内，你的电脑就成了监控里的一台主机：</p>
+<pre><code class="language-text">$ curl.exe -s &quot;localhost:9090/api/v1/query&quot; --data-urlencode &quot;query=100 * (1 - node_memory_MemAvailable_bytes{job=\&quot;node\&quot;} / node_memory_MemTotal_bytes{job=\&quot;node\&quot;})&quot;
+{host=&quot;my-pc&quot;, instance=&quot;docker-desktop&quot;, job=&quot;node&quot;}    14.2
+</code></pre>
+<p>Docker Desktop 的 Linux 用掉了 <code>14.2</code> % 的内存：由代理测量、推送，由 Prometheus 保存并计算。（在浏览器里，把 <code>query=</code> 后面的表达式
+粘贴到 <strong>Query</strong> 里即可：那里不需要转义。）</p>
+<p><strong><code>compose/agent/compose.yml</code>，逐行讲解。</strong></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>代码</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1–3</td>
+<td>注释</td>
+<td>代理只推送；虚拟机上没有任何东西为 <code>applab</code> 监听</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>name: app-agent</code></td>
+<td>它自己的 Compose 项目：<code>app-agent-alloy-1</code></td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>image: grafana/alloy:v1.21.3</code></td>
+<td>Grafana Alloy，固定版本</td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>command: [&quot;run&quot;, …, &quot;--server.http.listen-addr=127.0.0.1:12345&quot;, &quot;/etc/alloy/config.alloy&quot;]</code></td>
+<td>运行这份配置；它自己的小网页只在虚拟机本机上监听</td>
+</tr>
+<tr>
+<td>12–14</td>
+<td><code>AGENT_HOST</code>、<code>PROMETHEUS_URL: http://${OPS_IP}:9090/api/v1/write</code>、<code>LOKI_URL: http://${OPS_IP}:3100/loki/api/v1/push</code></td>
+<td>它的名字，以及它推送到 <code>applab</code> 的两个地址。<code>${X:?…}</code> 在 <code>X</code> 缺失时让 Compose 停下</td>
+</tr>
+<tr>
+<td>16–17</td>
+<td><code>network_mode: host</code> · <code>pid: host</code></td>
+<td>看到虚拟机自己的网络和进程，而不是一个容器的</td>
+</tr>
+<tr>
+<td>21</td>
+<td><code>/:/host:ro,rslave</code></td>
+<td>虚拟机的整个磁盘，只读：代理测量的是虚拟机，不是它自己</td>
+</tr>
+<tr>
+<td>22</td>
+<td><code>/var/run/docker.sock:/var/run/docker.sock:ro</code></td>
+<td>读取容器列表和它们的日志</td>
+</tr>
+<tr>
+<td>24</td>
+<td><code>/var/lib/app-metrics:/var/lib/app-metrics:ro</code></td>
+<td>备份脚本留下两个数字的文件夹（第 9 步）</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong><code>compose/agent/config.alloy</code>，逐行讲解。</strong> Alloy 的语言由<strong>组件</strong>组成：一个 <code>类型 &quot;名称&quot; { … }</code> 块负责读取、转换或发送，并用
+<code>forward_to</code> 把输出交给下一个。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>代码</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5–14</td>
+<td><code>prometheus.exporter.unix &quot;vm&quot; { procfs_path = &quot;/host/proc&quot; … textfile { directory = &quot;/var/lib/app-metrics&quot; } }</code></td>
+<td>测量虚拟机：CPU、内存、磁盘、网络（和 Prometheus 的 <code>node_exporter</code> 是同样的数字），并读取那个文件夹里的 <code>*.prom</code> 文件</td>
+</tr>
+<tr>
+<td>16–20</td>
+<td><code>prometheus.scrape &quot;vm&quot; { targets = …exporter.unix.vm.targets scrape_interval = &quot;30s&quot; forward_to = [prometheus.relabel.vm.receiver] }</code></td>
+<td>每 30 秒读取那些数字，交给下一个</td>
+</tr>
+<tr>
+<td>23–30</td>
+<td><code>prometheus.relabel &quot;vm&quot; { rule { target_label = &quot;job&quot; replacement = &quot;node&quot; } }</code></td>
+<td>给每个数字加上标签 <code>job=&quot;node&quot;</code>：规则和仪表盘会找它</td>
+</tr>
+<tr>
+<td>33–35</td>
+<td><code>discovery.docker &quot;containers&quot; { host = &quot;unix:///var/run/docker.sock&quot; }</code></td>
+<td>列出虚拟机上的容器</td>
+</tr>
+<tr>
+<td>38–46</td>
+<td><code>discovery.relabel &quot;containers&quot; { rule { source_labels = [&quot;__meta_docker_container_name&quot;] regex = &quot;/(.*)&quot; target_label = &quot;container&quot; } }</code></td>
+<td>Docker 把容器命名为 <code>/app-staging-front-1</code>；去掉斜杠，作为标签 <code>container</code> 保留</td>
+</tr>
+<tr>
+<td>49–54</td>
+<td><code>loki.source.docker &quot;containers&quot; { … labels = {host = sys.env(&quot;AGENT_HOST&quot;)} forward_to = [loki.write.ops.receiver] }</code></td>
+<td>读取每个容器的日志，加上标签 <code>host</code>，交给下一个</td>
+</tr>
+<tr>
+<td>57–63</td>
+<td><code>prometheus.remote_write &quot;ops&quot; { external_labels = {host = sys.env(&quot;AGENT_HOST&quot;)} endpoint { url = sys.env(&quot;PROMETHEUS_URL&quot;) } }</code></td>
+<td>把数字推送到 <code>applab</code>，每个都带上标签 <code>host</code></td>
+</tr>
+<tr>
+<td>65–69</td>
+<td><code>loki.write &quot;ops&quot; { endpoint { url = sys.env(&quot;LOKI_URL&quot;) } }</code></td>
+<td>把日志推送到 <code>applab</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>为什么推送，而不是拉取？</strong> 如果 Prometheus 来拉取，<code>applab</code> 就需要一扇进入每台虚拟机的门。用推送，虚拟机只需要一条通往 <code>applab</code>
+的 9090 和 3100 端口的出路，而且新虚拟机会以它的 <code>AGENT_HOST</code> 自动出现。代价是：关机的虚拟机什么都不发送，所以没有它的 <code>up == 0</code>。
+规则 <code>HostSilent</code>（第 9 步）处理这种情况。</p>
+<blockquote>
+<p><strong>速查 — 第 6 步</strong></p>
+<ul>
+<li>📡 <strong>Alloy，每台虚拟机上都有：</strong> 数字（<code>prometheus.exporter.unix</code>）和日志（<code>loki.source.docker</code>），推送到 <code>applab</code></li>
+<li>🏷️ <strong>标签：</strong> <code>host</code> = <code>AGENT_HOST</code>；<code>job=&quot;node&quot;</code>；<code>container</code> 去掉斜杠</li>
+<li>🔌 <strong>推送到</strong> <code>http://OPS_IP:9090/api/v1/write</code> 和 <code>http://OPS_IP:3100/loki/api/v1/push</code></li>
+<li>🪟 <strong>仅限 Docker Desktop：</strong> 带有 <code>- /:/host:ro</code> 的 <code>compose.override.yml</code></li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-7-步--loki日志">第 7 步 — Loki：日志</h2>
+<p>Loki 保存容器打印的日志行，带着标签，保存 14 天。它<strong>只索引标签</strong>，不索引日志里的文字：这样很省，而你开始搜索时总是先指定一个
+<code>host</code> 或一个 <code>container</code>。</p>
+<p><img src="../../diagrams/ops-04-logs.zh.svg" alt="一个容器的日志：从它打印的内容到 Grafana" loading="lazy" /></p>
+<p><strong>到了哪些标签：</strong></p>
+<pre><code class="language-text">$ curl.exe -s localhost:3100/loki/api/v1/label/host/values
+{&quot;status&quot;:&quot;success&quot;,&quot;data&quot;:[&quot;my-pc&quot;]}
+$ curl.exe -s localhost:3100/loki/api/v1/label/container/values
+{&quot;status&quot;:&quot;success&quot;,&quot;data&quot;:[&quot;app-agent-alloy-1&quot;,&quot;app-ops-alertmanager-1&quot;,&quot;app-ops-blackbox-1&quot;,&quot;app-ops-grafana-1&quot;,&quot;app-ops-loki-1&quot;,&quot;app-ops-prometheus-1&quot;]}
+</code></pre>
+<p><strong>四行学会 LogQL。</strong> 在 Grafana 里（第 10 步），📍 <strong>Explore</strong>，数据源 <strong>Loki</strong>，模式 <strong>Code</strong>：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>查询</th>
+<th>读作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>{host=&quot;app-demo&quot;}</code></td>
+<td><code>app-demo</code> 上每个容器的每一行</td>
+</tr>
+<tr>
+<td><code>{host=&quot;app-demo&quot;, container=&quot;app-prod-demo-back-1&quot;}</code></td>
+<td>一个容器</td>
+</tr>
+<tr>
+<td><code>{host=&quot;app-demo&quot;} |= &quot;error&quot;</code></td>
+<td>只要包含 <code>error</code> 的行（<code>!=</code> 表示“不包含”）</td>
+</tr>
+<tr>
+<td><code>{host=~&quot;app-.*&quot;} |~ &quot;(?i)fatal|panic&quot;</code></td>
+<td>对标签用模式，对日志行也用模式</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong><code>compose/ops/loki/loki.yml</code>，重要的几行。</strong></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>代码</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1–2</td>
+<td><code>auth_enabled: false</code></td>
+<td>一个租户，不用登录：Loki 只能在私有网络上访问</td>
+</tr>
+<tr>
+<td>4–8</td>
+<td><code>http_listen_port: 3100</code> · <code>grpc_listen_address: 127.0.0.1</code> · <code>log_level: warn</code></td>
+<td>代理推送到的端口；内部端口保持关闭</td>
+</tr>
+<tr>
+<td>10–20</td>
+<td><code>common: … replication_factor: 1 … storage: filesystem: …</code></td>
+<td>一个进程、一份副本，保存在 <code>applab</code> 的磁盘上（卷 <code>loki-data</code>）</td>
+</tr>
+<tr>
+<td>22–30</td>
+<td><code>schema_config: … from: &quot;2026-11-01&quot; store: tsdb schema: v13 … period: 24h</code></td>
+<td>索引怎样写：每天一个索引文件</td>
+</tr>
+<tr>
+<td>32–35</td>
+<td><code>retention_period: 336h</code> · <code>reject_old_samples_max_age: 168h</code></td>
+<td>保存 14 天；拒绝超过 7 天的旧日志行</td>
+</tr>
+<tr>
+<td>37–41</td>
+<td><code>compactor: … retention_enabled: true</code></td>
+<td>真正删除超过 14 天内容的那部分</td>
+</tr>
+<tr>
+<td>43–44</td>
+<td><code>analytics: reporting_enabled: false</code></td>
+<td>不向 Grafana Labs 发送任何东西</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p><strong>速查 — 第 7 步</strong></p>
+<ul>
+<li>📜 <strong>Loki：</strong> 日志行 + 标签，14 天，在 <code>applab</code> 的磁盘上</li>
+<li>🏷️ <strong>先写标签：</strong> <code>{host=&quot;…&quot;, container=&quot;…&quot;}</code>，再过滤：<code>|= &quot;error&quot;</code></li>
+<li>🔎 <strong>在哪里：</strong> Grafana › Explore › Loki</li>
+<li>🧹 <strong>保留期</strong>只有在 <code>compactor.retention_enabled: true</code> 时才生效</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-8-步--blackbox站点的-https-探测">第 8 步 — Blackbox：站点的 HTTPS 探测</h2>
+<p>虚拟机内部的数字说明不了访客看到的东西：网关、DNS 名称和证书都在路上。<strong>Blackbox</strong> 像浏览器一样，每分钟通过 HTTPS 访问每个站点
+一次，并把这次访问变成数字。</p>
+<p><img src="../../diagrams/ops-05-probes.zh.svg" alt="HTTPS 探测：Prometheus 让 blackbox 去访问每个站点" loading="lazy" /></p>
+<p><strong>它在你的电脑上发现了什么：</strong></p>
+<pre><code class="language-text">$ curl.exe -s &quot;localhost:9090/api/v1/query?query=probe_success&quot;
+{instance=&quot;https://example.com&quot;, job=&quot;sites&quot;}             1
+{instance=&quot;https://expired.badssl.com&quot;, job=&quot;sites&quot;}      0
+$ curl.exe -s &quot;localhost:9090/api/v1/query&quot; --data-urlencode &quot;query=(probe_ssl_earliest_cert_expiry{job=\&quot;sites\&quot;} - time()) / 86400&quot;
+{instance=&quot;https://example.com&quot;, job=&quot;sites&quot;}             82.3
+</code></pre>
+<p>正常的站点：<code>1</code>，离证书过期还有 82 天。坏掉的站点：<code>0</code>，因为它的证书已经过期；也没有过期日期，因为访问在证书那一步就停下了。</p>
+<p><strong><code>compose/ops/blackbox/blackbox.yml</code>。</strong></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>代码</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2–4</td>
+<td><code>modules: https_2xx: prober: http</code></td>
+<td>一种探测方式，名为 <code>https_2xx</code>，发送一个 HTTP 请求</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>timeout: 10s</code></td>
+<td>超过这个时间的站点就算失败</td>
+</tr>
+<tr>
+<td>7–8</td>
+<td><code>preferred_ip_protocol: ip4</code> · <code>ip_protocol_fallback: false</code></td>
+<td>只用 IPv4</td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>fail_if_not_ssl: true</code></td>
+<td>用普通 HTTP 回答就算失败</td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>follow_redirects: true</code></td>
+<td>像浏览器一样跟随重定向</td>
+</tr>
+<tr>
+<td>11</td>
+<td><code>valid_status_codes: []</code></td>
+<td>空表示“任何 2xx”</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Prometheus 怎样问它：<code>prometheus.yml</code> 第 20–37 行。</strong> 这是实验环境文件里最难的部分；慢慢读。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>代码</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>23</td>
+<td><code>- job_name: sites</code></td>
+<td>每次探测的标签 <code>job=&quot;sites&quot;</code></td>
+</tr>
+<tr>
+<td>24</td>
+<td><code>metrics_path: /probe</code></td>
+<td>Prometheus 访问 Blackbox 的 <code>/probe</code>，而不是 <code>/metrics</code></td>
+</tr>
+<tr>
+<td>25</td>
+<td><code>scrape_interval: 60s</code></td>
+<td>每个站点每分钟一次</td>
+</tr>
+<tr>
+<td>26–27</td>
+<td><code>params: module: [https_2xx]</code></td>
+<td>给请求加上 <code>?module=https_2xx</code></td>
+</tr>
+<tr>
+<td>28–29</td>
+<td><code>file_sd_configs: - files: [/etc/prometheus/targets/sites.json]</code></td>
+<td>站点列表是一个文件。它变化时，Prometheus 会自己重新读取</td>
+</tr>
+<tr>
+<td>32–33</td>
+<td><code>source_labels: [__address__]</code> → <code>target_label: __param_target</code></td>
+<td>站点的地址（<code>https://example.com</code>）变成参数 <code>?target=…</code></td>
+</tr>
+<tr>
+<td>34–35</td>
+<td><code>source_labels: [__param_target]</code> → <code>target_label: instance</code></td>
+<td>同时变成结果的标签 <code>instance</code>，这样你看到的是站点的名字，不是 Blackbox 的</td>
+</tr>
+<tr>
+<td>36–37</td>
+<td><code>target_label: __address__</code> · <code>replacement: blackbox:9115</code></td>
+<td>请求本身发往 Blackbox。结果：<code>GET http://blackbox:9115/probe?module=https_2xx&amp;target=https://example.com</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>站点列表。</strong> <code>compose/ops/prometheus/targets/sites.json</code> 在 git 里是 <code>[]</code>。作业 <code>ops:apply</code> 根据 <code>site.env</code>（<code>STAGING_HOST</code>）和每个
+<code>clients/&lt;lab&gt;/instance.yml</code>（<code>host</code>）写入它，然后才把文件夹复制到 <code>applab</code>（第 12 步）。所以新实验室会在下一次 <code>ops:apply</code> 之后被探测，
+不需要手动维护列表。</p>
+<blockquote>
+<p><strong>速查 — 第 8 步</strong></p>
+<ul>
+<li>🌍 <strong>Blackbox：</strong> 每个站点每分钟一次 HTTPS 访问，从 <code>applab</code> 出发，经过 pfSense</li>
+<li>✅ <strong><code>probe_success</code></strong> 1 = 2xx 且证书有效 · <strong><code>probe_ssl_earliest_cert_expiry</code></strong> = 证书何时过期</li>
+<li>🔀 <strong>relabel：</strong> 站点 → <code>?target=</code>，并且 → 标签 <code>instance</code>；请求 → <code>blackbox:9115</code></li>
+<li>📝 <strong><code>sites.json</code>：</strong> 由 <code>ops:apply</code> 根据 <code>site.env</code> 和 <code>clients/</code> 写入</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-9-步--告警规则和-alertmanager">第 9 步 — 告警规则和 Alertmanager</h2>
+<p><strong>告警规则</strong>是一个带持续时间的 PromQL 表达式。Prometheus 每 30 秒检查一次；当它在整个持续时间内都为真时，告警就<strong>触发</strong>（firing），
+并发给 <strong>Alertmanager</strong>。</p>
+<p><img src="../../diagrams/ops-06-alert.zh.svg" alt="一个告警的一生：从一条规则到一条消息" loading="lazy" /></p>
+<p><strong>在你的电脑上触发两个告警。</strong> 那个证书过期的站点已经在失败了。第二个，假装昨晚的备份失败了。在虚拟机上，<code>scripts/db-backup.sh</code> 每次
+运行后都会在 <code>/var/lib/app-metrics/</code> 里写两个数字；代理读取那个文件夹。在 PowerShell 里，往那里写一次失败的运行（在 Docker Desktop
+的 Linux 里）：</p>
+<pre><code class="language-powershell">'app_db_backup_last_run_success{kind=&quot;daily&quot;} 0' | docker run --rm -i -v /var/lib/app-metrics:/m alpine:3.20 sh -c 'tr -d ''\r'' &gt; /m/db_backup_daily.prom'
+</code></pre>
+<p><code>tr -d '\r'</code> 去掉 Windows 的行尾，Prometheus 的文件格式不接受它。等大约七分钟，然后问 Prometheus 和 Alertmanager：</p>
+<pre><code class="language-text">$ curl.exe -s localhost:9090/api/v1/alerts
+firing   BackupFailed   critical  my-pc: the last nightly backup of the database failed
+firing   SiteDown       critical  https://expired.badssl.com has not answered for 2 minutes
+$ curl.exe -s localhost:9093/api/v2/alerts
+active   BackupFailed   my-pc                        receivers: nobody
+active   SiteDown       https://expired.badssl.com   receivers: nobody
+</code></pre>
+<p>（每个答案都是 JSON；这里只显示状态、名称、严重程度或机器，以及摘要或接收者。）在 Grafana 里，📍 <strong>Alerting › Alert rules</strong> 在数据源
+<strong>Prometheus</strong> 下（数据源管理的规则）列出七条规则，这两条显示为 <strong>Firing</strong>。在触发之前，它们都在各自的 <code>for:</code> 期间处于 <strong>Pending</strong>。</p>
+<p><strong>规则，<code>compose/ops/prometheus/rules/*.yml</code>。</strong> 每条规则都是同样的形状：</p>
+<pre><code class="language-yaml">groups:
+  - name: sites
+    rules:
+      - alert: SiteDown                         # 它的名字
+        expr: probe_success{job=&quot;sites&quot;} == 0   # PromQL：有结果 = 有问题
+        for: 2m                                 # 持续为真 2 分钟才触发
+        labels:
+          severity: critical                    # 加到告警上的标签
+        annotations:
+          summary: &quot;{{ $labels.instance }} has not answered for 2 minutes&quot;
+          description: &quot;The HTTPS probe fails: …&quot;
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>告警（文件）</th>
+<th>表达式的意思</th>
+<th><code>for</code></th>
+<th>严重程度</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SiteDown</code>（<code>sites.yml</code>）</td>
+<td><code>probe_success == 0</code>：访问失败</td>
+<td>2m</td>
+<td>critical</td>
+</tr>
+<tr>
+<td><code>CertificateExpiresSoon</code>（<code>sites.yml</code>）</td>
+<td><code>(证书过期时间 − 现在) / 86400 &lt; 14</code>：不到 14 天</td>
+<td>1h</td>
+<td>warning</td>
+</tr>
+<tr>
+<td><code>HostSilent</code>（<code>hosts.yml</code>）</td>
+<td>过去 24 小时见过的 <code>host</code>，<code>unless</code> 现在见到的：代理不再发送</td>
+<td>3m</td>
+<td>critical</td>
+</tr>
+<tr>
+<td><code>DiskAlmostFull</code>（<code>hosts.yml</code>）</td>
+<td><code>ext4</code> 或 <code>xfs</code> 磁盘使用超过 85 %</td>
+<td>10m</td>
+<td>warning</td>
+</tr>
+<tr>
+<td><code>MemoryAlmostFull</code>（<code>hosts.yml</code>）</td>
+<td>内存使用超过 90 %</td>
+<td>10m</td>
+<td>warning</td>
+</tr>
+<tr>
+<td><code>BackupFailed</code>（<code>backups.yml</code>）</td>
+<td><code>app_db_backup_last_run_success{kind=&quot;daily&quot;} == 0</code></td>
+<td>5m</td>
+<td>critical</td>
+</tr>
+<tr>
+<td><code>BackupTooOld</code>（<code>backups.yml</code>）</td>
+<td><code>time() − 上次运行 &gt; 129600</code>：36 小时没有每晚备份</td>
+<td>10m</td>
+<td>warning</td>
+</tr>
+</tbody>
+</table></div>
+<p>摘要里的 <code>{{ $labels.host }}</code> 和 <code>{{ printf &quot;%.0f&quot; $value }}</code> 会用告警的标签和值填好：<code>app-demo: / is 91 % full</code>。<code>HostSilent</code> 是对
+推送方式的回答（第 6 步）：<code>max_over_time(…[24h])</code> 记住过去一天出现过的主机，<code>unless</code> 留下现在没有数据的那些。</p>
+<p><strong>Alertmanager，<code>compose/ops/alertmanager/alertmanager.yml</code>。</strong></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>代码</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1–3</td>
+<td>注释</td>
+<td>它目前不把告警发到任何地方；接收者的密码或地址是机密，放在 <code>applab</code> 上，不放进 git</td>
+</tr>
+<tr>
+<td>4–5</td>
+<td><code>route: receiver: nobody</code></td>
+<td>每个告警都发给接收者 <code>nobody</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>group_by: [alertname, host, instance]</code></td>
+<td>每个告警名、每台机器或每个站点一条消息，而不是每条序列一条</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>group_wait: 30s</code></td>
+<td>第一条消息之前等 30 秒：一起出现的告警一起发出</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>group_interval: 5m</code></td>
+<td>一个组有变化时，最多每 5 分钟再发一次</td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>repeat_interval: 12h</code></td>
+<td>持续存在的告警每 12 小时重复一次</td>
+</tr>
+<tr>
+<td>11–12</td>
+<td><code>receivers: - name: nobody</code></td>
+<td>一个没有地址的接收者：什么都不发送</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>想收到通知，就加一个接收者。</strong> 用邮件的话，把 <code>nobody</code> 换成一个带 <code>email_configs:</code> 块（<code>to:</code>、<code>from:</code>、<code>smarthost:</code>，以及指向
+<code>applab</code> 上一个文件的 <code>auth_password_file:</code>）的接收者，并让 <code>route.receiver</code> 指向它。<a href="https://prometheus.io/docs/alerting/latest/configuration/" target="_blank" rel="noopener">Alertmanager 文档</a>
+列出了邮件、Slack、Teams、webhook 等。Alertmanager 只发布在 <code>127.0.0.1</code> 上：在你的电脑上执行 <code>ssh -L 9093:127.0.0.1:9093 applab</code>，
+然后打开 <code>http://localhost:9093</code>。</p>
+<p><strong>把备份改回来。</strong> 写一次成功的运行，告警就会解除：</p>
+<pre><code class="language-powershell">'app_db_backup_last_run_success{kind=&quot;daily&quot;} 1' | docker run --rm -i -v /var/lib/app-metrics:/m alpine:3.20 sh -c 'tr -d ''\r'' &gt; /m/db_backup_daily.prom'
+</code></pre>
+<blockquote>
+<p><strong>速查 — 第 9 步</strong></p>
+<ul>
+<li>🚨 <strong>规则：</strong> <code>expr</code>（有结果 = 有问题）+ <code>for</code> + <code>labels.severity</code> + <code>annotations.summary</code></li>
+<li>⏳ <strong>状态：</strong> inactive → pending（为真，等待 <code>for</code>）→ firing → Alertmanager</li>
+<li>📨 <strong>Alertmanager：</strong> <code>group_by</code>、<code>group_wait 30s</code>、<code>repeat_interval 12h</code>；接收者 <code>nobody</code> 什么都不发</li>
+<li>🔐 <strong>接收者的密码：</strong> <code>applab</code> 上的一个文件，绝不进 git</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-10-步--grafana你打开的那个页面">第 10 步 — Grafana：你打开的那个页面</h2>
+<p>打开 <code>http://localhost:3000</code>。用户 <code>admin</code>，密码 <code>lab-only-password</code>（在 <code>applab</code> 上：<code>https://grafana.example.com</code> 和 CI/CD 变量
+<code>GRAFANA_ADMIN_PASSWORD</code>）。📍 <strong>Dashboards › App Lab › App Lab: sites and VMs</strong>。</p>
+<p>没有人点过任何东西就能到这里：数据源和仪表盘都是<strong>预置</strong>（provisioned）的，由 Grafana 启动时根据文件创建。问它的 API：</p>
+<pre><code class="language-text">$ curl.exe -s -u admin:lab-only-password localhost:3000/api/datasources
+Alertmanager   alertmanager   http://alertmanager:9093
+Loki           loki           http://loki:3100
+Prometheus     prometheus     http://prometheus:9090
+$ curl.exe -s -u admin:lab-only-password &quot;localhost:3000/api/search?type=dash-db&quot;
+App Lab / App Lab: sites and VMs   /d/app-lab-overview/app-lab3a-sites-and-vms
+</code></pre>
+<p>（每个都缩成名称、类型和地址。）</p>
+<p><strong>它的服务，<code>compose/ops/compose.yml</code> 第 74–94 行。</strong></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>代码</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>75</td>
+<td><code>image: grafana/grafana:13.2.5</code></td>
+<td>固定的版本</td>
+</tr>
+<tr>
+<td>78–79</td>
+<td><code>GF_SERVER_DOMAIN</code>、<code>GF_SERVER_ROOT_URL: https://${GRAFANA_HOST}/</code></td>
+<td>它的公网地址，这样它的链接指向网关</td>
+</tr>
+<tr>
+<td>80–81</td>
+<td><code>GF_SECURITY_ADMIN_USER: admin</code> · <code>GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?…}</code></td>
+<td>第一个用户；没有密码就不启动</td>
+</tr>
+<tr>
+<td>82</td>
+<td><code>GF_SECURITY_COOKIE_SECURE: &quot;true&quot;</code></td>
+<td>登录 cookie 只通过 HTTPS 传输</td>
+</tr>
+<tr>
+<td>83–84</td>
+<td><code>GF_USERS_ALLOW_SIGN_UP: &quot;false&quot;</code> · <code>GF_AUTH_ANONYMOUS_ENABLED: &quot;false&quot;</code></td>
+<td>没人能注册账号；不登录什么都看不到</td>
+</tr>
+<tr>
+<td>85–86</td>
+<td><code>GF_ANALYTICS_…: &quot;false&quot;</code></td>
+<td>不向 Grafana Labs 发送任何东西</td>
+</tr>
+<tr>
+<td>88</td>
+<td><code>&quot;3000:3000&quot;</code></td>
+<td>发布出来：pfSense 把 <code>grafana.example.com</code> 送到这里</td>
+</tr>
+<tr>
+<td>90–91</td>
+<td><code>./grafana/provisioning:…:ro</code> · <code>./grafana/dashboards:…:ro</code></td>
+<td>预置文件和仪表盘</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong><code>provisioning/datasources/datasources.yml</code>。</strong> 三个数据源，每个都有固定的 <code>uid</code>（<code>prometheus</code>、<code>loki</code>、<code>alertmanager</code>），仪表盘
+用它们来指定数据源；<code>url: http://prometheus:9090</code> 是 <code>ops</code> 网络里的地址；<code>access: proxy</code> 表示由 Grafana 的服务器去问，而不是你的
+浏览器；<code>editable: false</code> 把它们锁定。</p>
+<p><strong><code>provisioning/dashboards/dashboards.yml</code>。</strong> 一个提供者 <code>app-lab</code>：<code>/etc/grafana/dashboards</code> 里的每个仪表盘文件都放进文件夹
+<strong>App Lab</strong>；<code>disableDeletion: true</code> 和 <code>allowUiUpdates: false</code> 表示 git 里的文件才是准：在浏览器里做的修改无法保存。要修改仪表盘，
+导出它的 JSON（📍 <strong>⋮ › Export › Export as JSON</strong>），在 git 里替换 <code>grafana/dashboards/app-lab.json</code>，然后运行 <code>ops:apply</code>。</p>
+<p><strong>仪表盘 <code>app-lab.json</code>：七个面板。</strong></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>面板</th>
+<th>类型</th>
+<th>查询</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sites: do they answer over HTTPS?</td>
+<td>stat</td>
+<td><code>probe_success{job=&quot;sites&quot;}</code></td>
+</tr>
+<tr>
+<td>Certificates: days left</td>
+<td>stat</td>
+<td><code>(probe_ssl_earliest_cert_expiry{job=&quot;sites&quot;} - time()) / 86400</code></td>
+</tr>
+<tr>
+<td>CPU used, per VM</td>
+<td>time series</td>
+<td><code>100 * (1 - avg by (host) (rate(node_cpu_seconds_total{job=&quot;node&quot;, mode=&quot;idle&quot;}[5m])))</code></td>
+</tr>
+<tr>
+<td>Memory used, per VM</td>
+<td>time series</td>
+<td><code>100 * (1 - node_memory_MemAvailable_bytes{job=&quot;node&quot;} / node_memory_MemTotal_bytes{job=&quot;node&quot;})</code></td>
+</tr>
+<tr>
+<td>Disk used, per VM (/)</td>
+<td>time series</td>
+<td>同样的写法，用 <code>node_filesystem_*{mountpoint=&quot;/&quot;}</code></td>
+</tr>
+<tr>
+<td>Last nightly backup of each database</td>
+<td>stat</td>
+<td><code>app_db_backup_last_run_success{kind=&quot;daily&quot;}</code></td>
+</tr>
+<tr>
+<td>Logs of the containers</td>
+<td>logs</td>
+<td><code>{host=~&quot;.+&quot;}</code>（Loki）</td>
+</tr>
+</tbody>
+</table></div>
+<p>在你的电脑上，面板 <strong>Disk used</strong> 一直是空的：Docker Desktop 的根目录不是代理能命名为 <code>/</code> 的磁盘。在虚拟机上，它会为每台主机显示一条线。</p>
+<blockquote>
+<p><strong>速查 — 第 10 步</strong></p>
+<ul>
+<li>📊 <strong>Grafana：</strong> <code>https://grafana.example.com</code>，用户 <code>admin</code>，密码 <code>GRAFANA_ADMIN_PASSWORD</code></li>
+<li>🧩 <strong>预置：</strong> 数据源和仪表盘来自文件；浏览器里的修改无法保存</li>
+<li>✏️ <strong>修改仪表盘：</strong> Export as JSON → 替换 git 里的文件 → <code>ops:apply</code></li>
+<li>🔒 <strong>不能注册、不能匿名访问、cookie 安全</strong></li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-11-步--applab-的门以及要保护什么">第 11 步 — <code>applab</code> 的门，以及要保护什么</h2>
+<p><img src="../../diagrams/ops-07-ports.zh.svg" alt="applab 的门：谁访问哪个端口" loading="lazy" /></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>门</th>
+<th>谁进来</th>
+<th>为什么安全</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>9090</code> Prometheus、<code>3100</code> Loki</td>
+<td>虚拟机的代理，在私有网络上</td>
+<td>pfSense 不会把这些端口从互联网转发进来；<code>10.10.0.0/24</code> 之外的任何东西都到不了它们</td>
+</tr>
+<tr>
+<td><code>3000</code> Grafana</td>
+<td>pfSense，为 <code>https://grafana.example.com</code> 转发</td>
+<td>要登录，不能注册；pfSense 只放行你办公室的地址</td>
+</tr>
+<tr>
+<td><code>127.0.0.1:9093</code> Alertmanager</td>
+<td>你，通过 SSH 隧道</td>
+<td>只绑定在 <code>applab</code> 自己身上</td>
+</tr>
+<tr>
+<td><code>9115</code> Blackbox</td>
+<td>没有人：没有发布端口</td>
+<td>只有 Prometheus，在 <code>ops</code> 网络里</td>
+</tr>
+<tr>
+<td>SSH</td>
+<td>你（<code>admin</code>，用你的密钥）和作业（<code>deploy</code>）</td>
+<td>只用密钥，不用密码</td>
+</tr>
+<tr>
+<td><strong>Docker 套接字</strong></td>
+<td><strong>每个作业</strong></td>
+<td><strong>本身并不安全</strong>：谁拿着它，谁就能启动一个挂载了 <code>applab</code> 整个磁盘的容器。所以 <code>applab</code> 上不放任何站点和站点的数据，而且只有实验环境的项目可以使用这个 runner</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>由此得出的两条规则。</strong> 绝不要把 <code>applab</code> 的 runner 注册给其他项目，或注册成整个 GitLab 的共享 runner：任何项目的流水线都会控制
+<code>applab</code>。并且让 <code>/etc/gitlab-runner/config.toml</code>（令牌）和 <code>/opt/ops/.env</code>（Grafana 的密码）只有 <code>root</code> 能读；Ansible 写第二个文件时
+已经用了权限 <code>0640</code>。</p>
+<blockquote>
+<p><strong>速查 — 第 11 步</strong></p>
+<ul>
+<li>🔓 <strong>只在私有网络上：</strong> 9090、3100 · <strong>经过 pfSense：</strong> 3000 · <strong>SSH 隧道：</strong> 9093 · <strong>关闭：</strong> 9115</li>
+<li>⚠️ <strong>Docker 套接字 = <code>applab</code> 上的 root：</strong> 上面不放站点，只给实验环境的项目用</li>
+<li>🔐 <strong><code>applab</code> 上的机密：</strong> <code>config.toml</code>（runner 令牌）、<code>/opt/ops/.env</code>（Grafana）</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-12-步--作业-opsapply-怎样把这一切装上">第 12 步 — 作业 <code>ops:apply</code> 怎样把这一切装上</h2>
+<p>在 <code>applab</code> 上没有人输入 <code>docker compose up</code>。手动作业 <code>ops:apply</code> 来做这件事，并且在 <code>compose/ops</code> 或 <code>compose/agent</code> 每次修改之后
+再做一次。</p>
+<p><strong>作业，<code>.gitlab-ci.yml</code>。</strong></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>代码</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ops:apply:</code> · <code>extends: .machines</code></td>
+<td>镜像 <code>hashicorp/terraform:1.9</code>，加上 Ansible、SSH、<code>curl</code>、<code>jq</code></td>
+</tr>
+<tr>
+<td><code>tags: [deploy-runner]</code></td>
+<td>它在 <code>applab</code> 上运行</td>
+</tr>
+<tr>
+<td><code>when: manual</code> · <code>allow_failure: true</code></td>
+<td><code>main</code> 的流水线上的一个按钮（▶）；不点它也不会阻塞任何东西</td>
+</tr>
+<tr>
+<td><code>needs: []</code></td>
+<td>它不等待其他作业</td>
+</tr>
+<tr>
+<td><code>resource_group: ops</code></td>
+<td>两次运行永远不会重叠</td>
+</tr>
+<tr>
+<td><code>script: - sh scripts/ops-apply.sh</code></td>
+<td>要做的工作</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong><code>scripts/ops-apply.sh</code>，逐行讲解。</strong></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>代码</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10</td>
+<td><code>: &quot;${GRAFANA_ADMIN_PASSWORD:?…}&quot;</code></td>
+<td>没有 Grafana 的密码就立刻停下</td>
+</tr>
+<tr>
+<td>12–21</td>
+<td><code>printf '[{&quot;targets&quot;: [&quot;https://%s&quot;' &quot;$STAGING_HOST&quot;</code> · <code>for lab in $(labs) … printf ', &quot;https://%s&quot;' …</code> · <code>&gt; compose/ops/prometheus/targets/sites.json</code></td>
+<td>写站点列表：先 staging，再每个实验室的 <code>host</code>；并打印到日志里</td>
+</tr>
+<tr>
+<td>24</td>
+<td><code>export GRAFANA_ADMIN_PASSWORD</code></td>
+<td>密码通过环境变量交给 Ansible</td>
+</tr>
+<tr>
+<td>25</td>
+<td><code>ansible_setup app-ops &quot;$OPS_IP&quot;</code></td>
+<td>一行的清单：<code>app-ops ansible_host=10.10.0.10 …</code>。作业在 <strong><code>applab</code> 上</strong>的一个容器里，登录 <code>applab</code> 自己</td>
+</tr>
+<tr>
+<td>26</td>
+<td><code>ansible-playbook -i inventory.ini ansible/ops.yml -e &quot;ops_ip=$OPS_IP&quot; -e &quot;grafana_host=$GRAFANA_HOST&quot;</code></td>
+<td>playbook</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>ansible/ops.yml</code> 检查 Docker Compose，把 <code>compose/ops</code> 复制到 <code>/opt/ops</code>，写入 <code>/opt/ops/.env</code>，运行
+<code>docker compose up -d --remove-orphans</code>，文件改变时让 Prometheus 重新读取它们（<code>docker compose kill -s HUP prometheus</code>），启动
+<code>applab</code> 自己的代理（名为 <code>app-ops</code>），然后等 Prometheus 和 Grafana 有响应。<a href="ANSIBLE.zh.html#%E7%AC%AC-12-%E6%AD%A5--%E5%AE%9E%E9%AA%8C%E7%8E%AF%E5%A2%83%E7%9A%84-deployeryml-%E5%92%8C-opsyml%E9%80%90%E8%A1%8C%E8%AE%B2%E8%A7%A3">Ansible 入门，第 12 步</a>
+逐行讲解了它。（它的注释提到一个 <code>scripts/ops-render.sh</code>；这个文件并不存在：<code>ops-apply.sh</code> 第 12–21 行自己写了列表。）</p>
+<p><strong>其他虚拟机得到什么。</strong> <code>app-staging</code> 和每个实验室的代理由 <code>socle.yml</code>（<code>tasks/agent.yml</code>）启动，在作业 <code>infra:staging</code> 和
+<code>&lt;lab&gt;:socle</code> 里，带着 <code>ops_ip=10.10.0.10</code>。新虚拟机会以它的名字自动出现在 Grafana 里。</p>
+<blockquote>
+<p><strong>速查 — 第 12 步</strong></p>
+<ul>
+<li>▶️ <strong><code>ops:apply</code>：</strong> 手动，在 <code>applab</code> 上，<code>resource_group: ops</code></li>
+<li>📝 <strong><code>ops-apply.sh</code>：</strong> 写 <code>sites.json</code>，然后通过 SSH 对 <code>applab</code> 自己运行 <code>ansible/ops.yml</code></li>
+<li>🔁 <strong>修改</strong> <code>compose/ops</code> 之后：再运行一次 <code>ops:apply</code>；Prometheus 会自己重新加载</li>
+<li>📡 <strong>其他虚拟机的代理：</strong> <code>socle.yml</code>，在 <code>infra:staging</code> 和 <code>&lt;lab&gt;:socle</code> 里</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-13-步--applab-的日常">第 13 步 — <code>applab</code> 的日常</h2>
+<p>所有命令都<strong>在 <code>applab</code> 上</strong>（<code>ssh applab</code>）。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>你想……</th>
+<th>命令</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>看所有在运行的东西</td>
+<td><code>docker ps --format &quot;table {{.Names}}\t{{.Status}}&quot;</code></td>
+</tr>
+<tr>
+<td>只看监控</td>
+<td><code>cd /opt/ops &amp;&amp; docker compose ps</code></td>
+</tr>
+<tr>
+<td>读一个工具的日志</td>
+<td><code>cd /opt/ops &amp;&amp; docker compose logs --tail 50 prometheus</code></td>
+</tr>
+<tr>
+<td>重启一个工具</td>
+<td><code>cd /opt/ops &amp;&amp; docker compose restart grafana</code></td>
+</tr>
+<tr>
+<td>检查 <code>applab</code> 的代理</td>
+<td><code>cd /opt/app-agent &amp;&amp; docker compose logs --tail 20</code></td>
+</tr>
+<tr>
+<td>看 runner</td>
+<td><code>sudo gitlab-runner list</code> · <code>sudo gitlab-runner verify</code></td>
+</tr>
+<tr>
+<td>跟踪 runner</td>
+<td><code>sudo journalctl -u gitlab-runner -f</code></td>
+</tr>
+<tr>
+<td>看用了多少空间</td>
+<td><code>df -h /</code> · <code>docker system df</code></td>
+</tr>
+<tr>
+<td>清理作业留下的旧镜像</td>
+<td><code>docker image prune -af --filter &quot;until=168h&quot;</code></td>
+</tr>
+<tr>
+<td>访问 Alertmanager</td>
+<td>在电脑上：<code>ssh -L 9093:127.0.0.1:9093 applab</code>，然后 <code>http://localhost:9093</code></td>
+</tr>
+<tr>
+<td>访问 Prometheus 的页面</td>
+<td>在电脑上：<code>ssh -L 9090:127.0.0.1:9090 applab</code>，然后 <code>http://localhost:9090</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>什么会把 <code>applab</code> 的磁盘（80 GB）写满：</strong> 作业拉取的镜像（每周清理一次）、Prometheus（最多 5 GB）、Loki（14 天的日志），以及容器
+自己的日志（每个 3 × 10 MB）。告警 <code>DiskAlmostFull</code> 也看着 <code>applab</code>，名字是 <code>app-ops</code>。</p>
+<blockquote>
+<p><strong>速查 — 第 13 步</strong></p>
+<ul>
+<li>🐳 <strong>看：</strong> <code>docker ps</code> · <code>/opt/ops</code>：<code>docker compose ps</code>、<code>logs</code>、<code>restart</code></li>
+<li>🏃 <strong>Runner：</strong> <code>gitlab-runner list</code>、<code>verify</code>；<code>journalctl -u gitlab-runner -f</code></li>
+<li>🧹 <strong>磁盘：</strong> <code>docker system df</code>；<code>docker image prune -af --filter &quot;until=168h&quot;</code></li>
+<li>🚇 <strong>隧道：</strong> <code>ssh -L 9093:127.0.0.1:9093 applab</code>（Alertmanager）、<code>-L 9090:…</code>（Prometheus）</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-14-步--每个初学者都会犯的错误">第 14 步 — 每个初学者都会犯的错误</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>你看到的</th>
+<th>原因</th>
+<th>怎么办</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>一个作业一直 <code>pending</code></td>
+<td>没有在线的 runner 拥有这个作业的全部标签</td>
+<td>📍 Admin › CI/CD › Runners：<code>applab-runner</code> 在线吗，有那个标签吗？<code>sudo gitlab-runner verify</code></td>
+</tr>
+<tr>
+<td>虽然有 <code>--limit 2</code>，作业却一次只运行一个</td>
+<td><code>config.toml</code> 里 <code>concurrent = 1</code></td>
+<td>设 <code>concurrent = 2</code>，然后 <code>sudo gitlab-runner restart</code></td>
+</tr>
+<tr>
+<td>作业里出现 <code>Cannot connect to the Docker daemon</code></td>
+<td>套接字没有挂载，或 <code>applab</code> 上的 Docker 停了</td>
+<td><code>config.toml</code> 的 <code>volumes</code> 那一行；<code>sudo systemctl status docker</code></td>
+</tr>
+<tr>
+<td><code>path / is mounted on / but it is not a shared or slave mount</code></td>
+<td>在 Docker Desktop 上运行代理</td>
+<td>第 6 步的 <code>compose.override.yml</code>（仅限电脑）</td>
+</tr>
+<tr>
+<td>Grafana 里少了一台虚拟机</td>
+<td>它的代理没有推送：停了、<code>OPS_IP</code> 不对，或者到不了 9090/3100</td>
+<td>在那台虚拟机上：<code>cd /opt/app-agent &amp;&amp; docker compose logs</code>；<code>curl -s http://10.10.0.10:9090/-/ready</code></td>
+</tr>
+<tr>
+<td>Loki 说 <code>Ingester not ready</code></td>
+<td>Loki 刚刚启动</td>
+<td>等 15 秒</td>
+</tr>
+<tr>
+<td><code>GRAFANA_ADMIN_PASSWORD required</code></td>
+<td><code>.env</code> 不存在，或里面没有密码</td>
+<td>在 <code>applab</code> 上运行 <code>ops:apply</code>；在你的电脑上，见第 4 步</td>
+</tr>
+<tr>
+<td>一个在浏览器里能打开的站点探测失败</td>
+<td><code>applab</code> 经过 pfSense 访问站点：路由、DNS 名称或从内部看到的证书有问题</td>
+<td>在 <code>applab</code> 上 <code>curl -v https://demo.example.com</code></td>
+</tr>
+<tr>
+<td>只用 HTTP 回答的站点出现 <code>SiteDown</code></td>
+<td><code>fail_if_not_ssl: true</code></td>
+<td>站点必须通过 HTTPS 回答</td>
+</tr>
+<tr>
+<td>新实验室没有被探测</td>
+<td><code>sites.json</code> 是在这个实验室存在之前写的</td>
+<td>运行 <code>ops:apply</code></td>
+</tr>
+<tr>
+<td>仪表盘的修改无法保存</td>
+<td>预置的仪表盘（<code>allowUiUpdates: false</code>）</td>
+<td>Export as JSON，放进 git，<code>ops:apply</code></td>
+</tr>
+<tr>
+<td>告警触发了却没有消息</td>
+<td>接收者是 <code>nobody</code></td>
+<td>加一个接收者（第 9 步）</td>
+</tr>
+<tr>
+<td>一台夜里关机的虚拟机出现 <code>BackupTooOld</code></td>
+<td>没有运行备份：timer 会在下次启动时补上（<code>Persistent=true</code>）</td>
+<td>第二天早上再看，或运行 <code>db-backup.sh daily</code></td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p><strong>速查 — 第 14 步</strong></p>
+<ul>
+<li>🏷️ <strong><code>pending</code>：</strong> 标签 · <strong>一次只跑一个作业：</strong> <code>concurrent</code></li>
+<li>📡 <strong>少了一台虚拟机：</strong> 代理的日志，然后从那台虚拟机 <code>curl http://10.10.0.10:9090/-/ready</code></li>
+<li>🌍 <strong>探测失败：</strong> 从 <code>applab</code> 自己测试站点</li>
+<li>🔕 <strong>没有消息：</strong> 接收者是 <code>nobody</code></li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-15-步--一页看完全部内容">第 15 步 — 一页看完全部内容</h2>
+<p><img src="../../diagrams/ops-01-applab.zh.svg" alt="applab 上运行着什么：实验环境的 runner，以及所有虚拟机的监控" loading="lazy" /></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>工具</th>
+<th>端口</th>
+<th><code>compose/</code> 里的文件</th>
+<th>怎么看它</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>gitlab-runner</td>
+<td>—</td>
+<td><code>/etc/gitlab-runner/config.toml</code>（不在 git 里）</td>
+<td><code>sudo gitlab-runner list</code>，📍 Admin › CI/CD › Runners</td>
+</tr>
+<tr>
+<td>Prometheus</td>
+<td>9090</td>
+<td><code>ops/prometheus/prometheus.yml</code>、<code>rules/*.yml</code>、<code>targets/sites.json</code></td>
+<td>Query 页面，<code>/api/v1/query</code></td>
+</tr>
+<tr>
+<td>Blackbox</td>
+<td>9115（内部）</td>
+<td><code>ops/blackbox/blackbox.yml</code></td>
+<td><code>probe_success</code></td>
+</tr>
+<tr>
+<td>Alertmanager</td>
+<td>127.0.0.1:9093</td>
+<td><code>ops/alertmanager/alertmanager.yml</code></td>
+<td>SSH 隧道；Grafana › Alerting</td>
+</tr>
+<tr>
+<td>Loki</td>
+<td>3100</td>
+<td><code>ops/loki/loki.yml</code></td>
+<td>Grafana › Explore › Loki</td>
+</tr>
+<tr>
+<td>Grafana</td>
+<td>3000</td>
+<td><code>ops/grafana/provisioning/</code>、<code>ops/grafana/dashboards/app-lab.json</code></td>
+<td><code>https://grafana.example.com</code></td>
+</tr>
+<tr>
+<td>Alloy</td>
+<td>—</td>
+<td><code>agent/compose.yml</code>、<code>agent/config.alloy</code></td>
+<td>在 <code>/opt/app-agent</code> 里 <code>docker compose logs</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>本页的每个命令、查询和文件，都汇总在两页可打印的 **<a href="APPLAB-CHEATSHEET.zh.html">applab 速查表</a>**里（<a href="../../cloud/APPLAB-CHEATSHEET.md">English</a>）。</p>
+<p><strong>清理练习。</strong> 停止并删除容器和它们的卷、假的备份文件，以及文件夹：</p>
+<pre><code class="language-powershell">cd $HOME\ops-lab\agent; docker compose down -v
+cd $HOME\ops-lab\ops; docker compose down -v
+docker run --rm -v /var/lib/app-metrics:/m alpine:3.20 rm -f /m/db_backup_daily.prom
+cd $HOME; Remove-Item -Recurse -Force $HOME\ops-lab
+</code></pre>
+<p><strong>接下来去哪里。</strong> <a href="TERRAFORM.zh.html">Terraform 入门</a>和 <a href="ANSIBLE.zh.html">Ansible 入门</a>讲解 runner 的作业做了什么；
+<a href="CLOUD.zh.html">把实验环境的站点装到 vSphere</a>会真正搭建 <code>applab</code>。官方指南：<a href="https://docs.gitlab.com/runner/" target="_blank" rel="noopener">GitLab Runner</a>、
+<a href="https://prometheus.io/docs/introduction/overview/" target="_blank" rel="noopener">Prometheus</a>、<a href="https://grafana.com/docs/alloy/latest/" target="_blank" rel="noopener">Grafana Alloy</a>、
+<a href="https://grafana.com/docs/loki/latest/" target="_blank" rel="noopener">Loki</a>、<a href="https://grafana.com/docs/grafana/latest/" target="_blank" rel="noopener">Grafana</a>。</p>
+
+<footer>由 <code>docs/cloud/APPLAB.zh.md</code> 生成。请修改 Markdown 文件，然后重新运行 <code>python docs/html/build_html.py</code>。</footer>
+</main>
+</div>
+</body>
+</html>

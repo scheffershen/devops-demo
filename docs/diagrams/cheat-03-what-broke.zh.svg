@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 -44 1000 404" width="1000" height="404" role="img" aria-label="出问题了：按顺序问四个问题">
+<title>出问题了：按顺序问四个问题</title>
+<defs>
+<marker id="arrow-default" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4B5563"/></marker>
+<marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D0342C"/></marker>
+<marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1A8F4C"/></marker>
+<marker id="arrow-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6E49CB"/></marker>
+</defs>
+<rect x="0" y="-44" width="1000" height="404" fill="#FFFFFF"/>
+<style>@media (prefers-reduced-motion: reduce){.dot{display:none}}</style>
+<text x="500.0" y="-13.0" font-size="21" fill="#20262E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">出问题了：按顺序问四个问题</text>
+<path id="flow-0" d="M115.0,140.0 L115.0,200.0" fill="none" stroke="#D0342C" stroke-width="1.8" marker-end="url(#arrow-red)"/>
+<circle class="dot" r="4.2" fill="#D0342C" opacity="0"><animateMotion dur="5s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.2;1" keyPoints="0;1;1"><mpath href="#flow-0" xlink:href="#flow-0"/></animateMotion><animate attributeName="opacity" dur="5s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.2;1" values="1;0;0"/></circle>
+<text x="130.0" y="175.0" font-size="12" fill="#D0342C" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-style="italic" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round" paint-order="stroke">否</text>
+<path id="flow-1" d="M365.0,140.0 L365.0,200.0" fill="none" stroke="#D0342C" stroke-width="1.8" marker-end="url(#arrow-red)"/>
+<circle class="dot" r="4.2" fill="#D0342C" opacity="0"><animateMotion dur="5s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.2;0.4;1" keyPoints="0;0;1;1"><mpath href="#flow-1" xlink:href="#flow-1"/></animateMotion><animate attributeName="opacity" dur="5s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.2;0.4;1" values="0;1;0;0"/></circle>
+<text x="380.0" y="175.0" font-size="12" fill="#D0342C" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-style="italic" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round" paint-order="stroke">是</text>
+<path id="flow-2" d="M615.0,140.0 L615.0,200.0" fill="none" stroke="#D0342C" stroke-width="1.8" marker-end="url(#arrow-red)"/>
+<circle class="dot" r="4.2" fill="#D0342C" opacity="0"><animateMotion dur="5s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.4;0.6;1" keyPoints="0;0;1;1"><mpath href="#flow-2" xlink:href="#flow-2"/></animateMotion><animate attributeName="opacity" dur="5s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.4;0.6;1" values="0;1;0;0"/></circle>
+<text x="630.0" y="175.0" font-size="12" fill="#D0342C" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-style="italic" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round" paint-order="stroke">否</text>
+<path id="flow-3" d="M865.0,140.0 L865.0,200.0" fill="none" stroke="#D0342C" stroke-width="1.8" marker-end="url(#arrow-red)"/>
+<circle class="dot" r="4.2" fill="#D0342C" opacity="0"><animateMotion dur="5s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.6;0.8;1" keyPoints="0;0;1;1"><mpath href="#flow-3" xlink:href="#flow-3"/></animateMotion><animate attributeName="opacity" dur="5s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.6;0.8;1" values="0;1;0;0"/></circle>
+<text x="880.0" y="175.0" font-size="12" fill="#D0342C" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-style="italic" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round" paint-order="stroke">否</text>
+<path id="flow-4" d="M200.0,85.0 L280.0,85.0" fill="none" stroke="#1A8F4C" stroke-width="1.8" marker-end="url(#arrow-green)"/>
+<circle class="dot" r="4.2" fill="#1A8F4C" opacity="0"><animateMotion dur="5s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.2;1" keyPoints="0;1;1"><mpath href="#flow-4" xlink:href="#flow-4"/></animateMotion><animate attributeName="opacity" dur="5s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.2;1" values="1;0;0"/></circle>
+<text x="240.0" y="77.0" font-size="12" fill="#1A8F4C" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-style="italic" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round" paint-order="stroke">是</text>
+<path id="flow-5" d="M450.0,85.0 L530.0,85.0" fill="none" stroke="#1A8F4C" stroke-width="1.8" marker-end="url(#arrow-green)"/>
+<circle class="dot" r="4.2" fill="#1A8F4C" opacity="0"><animateMotion dur="5s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.2;0.4;1" keyPoints="0;0;1;1"><mpath href="#flow-5" xlink:href="#flow-5"/></animateMotion><animate attributeName="opacity" dur="5s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.2;0.4;1" values="0;1;0;0"/></circle>
+<text x="490.0" y="77.0" font-size="12" fill="#1A8F4C" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-style="italic" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round" paint-order="stroke">否</text>
+<path id="flow-6" d="M700.0,85.0 L780.0,85.0" fill="none" stroke="#1A8F4C" stroke-width="1.8" marker-end="url(#arrow-green)"/>
+<circle class="dot" r="4.2" fill="#1A8F4C" opacity="0"><animateMotion dur="5s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.4;0.6;1" keyPoints="0;0;1;1"><mpath href="#flow-6" xlink:href="#flow-6"/></animateMotion><animate attributeName="opacity" dur="5s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.4;0.6;1" values="0;1;0;0"/></circle>
+<text x="740.0" y="77.0" font-size="12" fill="#1A8F4C" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-style="italic" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round" paint-order="stroke">是</text>
+<polygon points="115.0,30 200,85.0 115.0,140 30,85.0" fill="#EEF0F3" stroke="#5B6573" stroke-width="1.6"/>
+<text x="115.0" y="80.4" font-size="14.5" fill="#20262E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">GitLab</text>
+<text x="115.0" y="99.2" font-size="14.5" fill="#20262E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">有响应？</text>
+<polygon points="365.0,30 450,85.0 365.0,140 280,85.0" fill="#EEF0F3" stroke="#5B6573" stroke-width="1.6"/>
+<text x="365.0" y="80.4" font-size="14.5" fill="#20262E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">有作业</text>
+<text x="365.0" y="99.2" font-size="14.5" fill="#20262E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">是红的？</text>
+<polygon points="615.0,30 700,85.0 615.0,140 530,85.0" fill="#EEF0F3" stroke="#5B6573" stroke-width="1.6"/>
+<text x="615.0" y="80.4" font-size="14.5" fill="#20262E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">站点</text>
+<text x="615.0" y="99.2" font-size="14.5" fill="#20262E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">有响应？</text>
+<polygon points="865.0,30 950,85.0 865.0,140 780,85.0" fill="#EEF0F3" stroke="#5B6573" stroke-width="1.6"/>
+<text x="865.0" y="80.4" font-size="14.5" fill="#20262E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">版本</text>
+<text x="865.0" y="99.2" font-size="14.5" fill="#20262E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">对吗？</text>
+<rect x="10" y="200" width="210" height="84" rx="9" fill="#FDECEC" stroke="#D0342C" stroke-width="1.6"/>
+<text x="115.0" y="231.3" font-size="14.5" fill="#6B110C" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">等 3 到 5 分钟</text>
+<text x="115.0" y="248.2" font-size="11.5" fill="#6B110C" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">docker ps</text>
+<text x="115.0" y="263.7" font-size="11.5" fill="#6B110C" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">applab-gitlab healthy?</text>
+<rect x="260" y="200" width="210" height="84" rx="9" fill="#FDECEC" stroke="#D0342C" stroke-width="1.6"/>
+<text x="365.0" y="231.3" font-size="14.5" fill="#6B110C" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">读它日志的结尾</text>
+<text x="365.0" y="248.2" font-size="11.5" fill="#6B110C" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">python status.py</text>
+<text x="365.0" y="263.7" font-size="11.5" fill="#6B110C" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">--log &lt;repo&gt; &lt;job&gt;</text>
+<rect x="510" y="200" width="210" height="84" rx="9" fill="#FDECEC" stroke="#D0342C" stroke-width="1.6"/>
+<text x="615.0" y="231.3" font-size="14.5" fill="#6B110C" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">哪一行是红的？</text>
+<text x="615.0" y="248.2" font-size="11.5" fill="#6B110C" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">http://localhost:8404</text>
+<text x="615.0" y="263.7" font-size="11.5" fill="#6B110C" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">docker start …</text>
+<rect x="760" y="200" width="210" height="84" rx="9" fill="#FDECEC" stroke="#D0342C" stroke-width="1.6"/>
+<text x="865.0" y="231.3" font-size="14.5" fill="#6B110C" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">还没发布</text>
+<text x="865.0" y="248.2" font-size="11.5" fill="#6B110C" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">staging: staging.yml</text>
+<text x="865.0" y="263.7" font-size="11.5" fill="#6B110C" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">prod: ▸ demo:lancer</text>
+<text x="20.0" y="320.0" font-size="12.5" fill="#555" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="start" font-style="italic">每种情况的细节见第 6 节。红色的作业从不改变已经在运行的东西：预发布环境和生产环境保留旧版本。</text>
+<text x="20.0" y="340.0" font-size="12.5" fill="#555" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="start" font-style="italic">作业日志会写出出错的文件、测试或步骤：先读它的最后几行。</text>
+</svg>

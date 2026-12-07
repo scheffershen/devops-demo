@@ -1,0 +1,9 @@
+# Passwords, tokens and keys of the lab: generated locally, never committed.
+.env
+secrets/
+
+__pycache__/
+.claude/
+.vscode/
+.playwright-mcp/
+.serena/

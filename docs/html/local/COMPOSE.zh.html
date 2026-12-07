@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>实验环境的引擎：一步一步看 compose.yml</title>
+<style>
+:root { --fg:#1f2328; --muted:#59636e; --line:#d1d9e0; --soft:#f6f8fa; --accent:#0969da; --quote:#eef6ff; }
+* { box-sizing: border-box; }
+html { scroll-padding-top: 16px; }
+body { margin: 0; color: var(--fg); background: #fff; line-height: 1.75; font-size: 16px;
+  font-family: -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC",
+  "Helvetica Neue", Arial, sans-serif; }
+.layout { display: flex; max-width: 1400px; margin: 0 auto; }
+nav.toc { position: sticky; top: 0; align-self: flex-start; width: 270px; flex: none; max-height: 100vh; overflow: auto;
+  padding: 24px 16px 24px 24px; font-size: 14px; border-right: 1px solid var(--line); }
+nav.toc .home { display: block; margin-bottom: 12px; font-weight: 600; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; }
+nav.toc li { margin: 4px 0; line-height: 1.45; }
+nav.toc a { color: var(--muted); text-decoration: none; }
+nav.toc a:hover { color: var(--accent); }
+main { flex: 1; min-width: 0; padding: 24px 48px 64px; max-width: 1100px; }
+h1, h2, h3, h4 { line-height: 1.35; margin: 1.6em 0 .6em; }
+h1 { font-size: 2em; margin-top: .4em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h2 { font-size: 1.5em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h3 { font-size: 1.25em; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+p, ul, ol, blockquote, pre, .table { margin: 0 0 1em; }
+code { font-family: Consolas, "SFMono-Regular", Menlo, "Microsoft YaHei", monospace; font-size: .88em;
+  background: rgba(175,184,193,.2); padding: .15em .35em; border-radius: 5px; }
+pre { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow: auto;
+  line-height: 1.5; }
+pre code { background: none; padding: 0; font-size: .86em; }
+blockquote { margin-left: 0; padding: 10px 16px; background: var(--quote); border-left: 4px solid var(--accent);
+  border-radius: 0 8px 8px 0; }
+blockquote > :last-child { margin-bottom: 0; }
+.table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .95em; }
+th, td { border: 1px solid var(--line); padding: 6px 12px; vertical-align: top; text-align: left; }
+th { background: var(--soft); font-weight: 600; }
+tr:nth-child(2n) td { background: #fbfcfd; }
+img { max-width: 100%; height: auto; }
+p > img:only-child { display: block; margin: 8px auto; border: 1px solid var(--line); border-radius: 10px; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
+@media (max-width: 900px) { nav.toc { display: none; } main { padding: 16px 20px 48px; } }
+@media print { nav.toc { display: none; } main { max-width: none; padding: 0; } a { color: inherit; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc"><a class="home" href="../index.html">← 全部指南</a>
+<ol>
+<li><a href="#第-1-步--用五个词理解-docker-compose">第 1 步 — 用五个词理解 Docker Compose</a></li>
+<li><a href="#第-2-步--每天都会用到的四条命令">第 2 步 — 每天都会用到的四条命令</a></li>
+<li><a href="#第-3-步--文件开头注释和项目名">第 3 步 — 文件开头：注释和项目名</a></li>
+<li><a href="#第-4-步--gitlab-服务">第 4 步 — gitlab 服务</a></li>
+<li><a href="#第-5-步--runner-服务">第 5 步 — runner 服务</a></li>
+<li><a href="#第-6-步--minio-服务">第 6 步 — minio 服务</a></li>
+<li><a href="#第-7-步--mysql-服务">第 7 步 — mysql 服务</a></li>
+<li><a href="#第-8-步--networks-和-volumes-两块">第 8 步 — networks 和 volumes 两块</a></li>
+<li><a href="#第-9-步--composeyml-不启动的东西">第 9 步 — compose.yml 不启动的东西</a></li>
+<li><a href="#第-10-步--启动停止删除每条命令会保留什么">第 10 步 — 启动、停止、删除：每条命令会保留什么</a></li>
+<li><a href="#第-11-步--自己动手试试">第 11 步 — 自己动手试试</a></li>
+<li><a href="#第-12-步--关键字速查表">第 12 步 — 关键字速查表</a></li>
+<li><a href="#第-13-步--每个初学者都会犯的错误">第 13 步 — 每个初学者都会犯的错误</a></li>
+<li><a href="#在真实项目中">在真实项目中</a></li>
+</ol>
+</nav>
+<main>
+<h1 id="实验环境的引擎一步一步看-composeyml">实验环境的引擎：一步一步看 <code>compose.yml</code></h1>
+<p><a href="../../local/COMPOSE.md">English</a> · <strong>中文</strong> · 返回<a href="TUTORIAL.zh.html">教程</a></p>
+<p>整个实验环境由一个文件启动：<code>devops-lab/compose.yml</code>。它不到 100 行，启动四个程序：GitLab、一个 runner、MinIO 和 MySQL。本指南先解释 Docker Compose 是什么，然后一块一块地阅读这个文件，最后给出可以动手试的命令，以及初学者常犯的错误。你不需要任何 Docker 基础。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>文件中的块</th>
+<th>行</th>
+<th>一句话说明它做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name: applab</code></td>
+<td>3</td>
+<td>给项目命名：每个卷和默认网络都以 <code>applab_</code> 开头</td>
+</tr>
+<tr>
+<td><code>gitlab</code></td>
+<td>6–29</td>
+<td>git 服务器、CI/CD 和镜像仓库，地址 http://localhost:8929</td>
+</tr>
+<tr>
+<td><code>runner</code></td>
+<td>31–38</td>
+<td>运行每一个流水线作业的程序，使用你电脑上的 Docker</td>
+</tr>
+<tr>
+<td><code>minio</code></td>
+<td>40–58</td>
+<td>代替云存储桶的 S3 存储，API 在 <code>127.0.0.1:9000</code>，没有网页控制台</td>
+</tr>
+<tr>
+<td><code>mysql</code></td>
+<td>60–84</td>
+<td>所有环境共用的一台 MySQL 服务器，每个环境一个数据库和一个用户，地址 <code>127.0.0.1:3307</code></td>
+</tr>
+<tr>
+<td><code>networks</code></td>
+<td>86–90</td>
+<td>私有网络 <code>app-s3</code> 和 <code>app-db</code>，与预发布环境、各个实验室和开发环境的 back 共用</td>
+</tr>
+<tr>
+<td><code>volumes</code></td>
+<td>92–98</td>
+<td>六个命名的存储位置，数据放在这里，所以重启后仍然存在</td>
+</tr>
+</tbody>
+</table></div>
+<p><img src="../../diagrams/compose-01-what-it-creates.zh.svg" alt="compose.yml 在这台电脑上创建了什么" loading="lazy" /></p>
+<p><strong>怎么读这份指南。</strong> 流程图使用教程的配色（黄色：你，灰色：GitLab、runner 和 Docker，绿色：被保存或正在运行的东西，红色：危险）。当指南让你去 GitLab 的某个页面时，会附上一张截图：上方有一行 <strong>📍 路径</strong>，图片的深色横条里画着同样的路径，带编号的红框标出要点击的地方。GitLab 界面是英文的，所以路径保持英文。每一步都以一个<strong>速查</strong>框结束；第 11 步和第 12 步汇总全部内容，实验环境的其他命令在<a href="CHEATSHEET.zh.html">速查表</a>中。</p>
+<hr />
+<h2 id="第-1-步--用五个词理解-docker-compose">第 1 步 — 用五个词理解 Docker Compose</h2>
+<p><a href="GITLAB-CI.zh.html">流水线指南</a>讲过，<code>.gitlab-ci.yml</code> 是一份由 GitLab 照着执行的菜谱。<code>compose.yml</code> 是同样的思路，只是往下一层：它是一份由你电脑上的 <strong>Docker</strong> 照着执行的菜谱。它说的是“运行这些程序，用这些设置，把它们的数据保存在这里”。你用一条命令运行它，而且随时可以再运行一次：Docker 只会修改与文件不一致的部分。</p>
+<p>五个词就够了：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>词</th>
+<th>含义</th>
+<th>在本实验环境中</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>镜像（image）</strong></td>
+<td>打包好的程序，只读，下载一次</td>
+<td><code>gitlab/gitlab-ce:19.6.2-ce.0</code></td>
+</tr>
+<tr>
+<td><strong>容器（container）</strong></td>
+<td>镜像的一个运行中的副本。可以删除，再重新创建</td>
+<td><code>applab-gitlab</code></td>
+</tr>
+<tr>
+<td><strong>服务（service）</strong></td>
+<td>文件中 <code>services:</code> 下的一项：“这样运行这个镜像”</td>
+<td><code>gitlab</code>、<code>runner</code>、<code>minio</code>、<code>mysql</code></td>
+</tr>
+<tr>
+<td><strong>卷（volume）</strong></td>
+<td>Docker 在容器之外保存的一个文件夹。删除容器，卷仍然保留</td>
+<td><code>applab_gitlab_data</code></td>
+</tr>
+<tr>
+<td><strong>网络（network）</strong></td>
+<td>容器之间的私有网络。在网络上，一个容器通过名字访问另一个容器</td>
+<td><code>app-s3</code>、<code>app-db</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>还有一条规则，能解释这个文件的大部分内容：<strong>容器是可以丢弃的，卷不是。</strong> GitLab 可以被删除，再用它的镜像在一分钟内重新创建；你的仓库、流水线和镜像都在它的卷里，会随它一起回来。</p>
+<p><img src="../../diagrams/compose-03-five-words.zh.svg" alt="镜像、容器、卷、网络：它们怎样配合" loading="lazy" /></p>
+<blockquote>
+<p><strong>速查 — 第 1 步</strong></p>
+<ul>
+<li>📄 <strong>文件：</strong><code>devops-lab/compose.yml</code>；Docker 从你所在的文件夹读取它</li>
+<li>🧱 <strong>五个词</strong>：镜像（程序）、容器（运行中的副本）、服务（文件中的一项）、卷（数据）、网络（谁能和谁通信）</li>
+<li>✅ <strong>记住</strong>：容器可以丢弃，数据在卷里</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-2-步--每天都会用到的四条命令">第 2 步 — 每天都会用到的四条命令</h2>
+<p>在 <code>devops-lab</code>（放着 <code>compose.yml</code> 的文件夹）中打开 PowerShell：</p>
+<pre><code class="language-powershell">docker compose up -d      # 创建缺少的部分并启动全部；-d = 把命令提示符还给我
+docker compose ps         # 正在运行什么、它的状态、它的端口
+docker compose logs -f gitlab   # 持续查看 GitLab 的日志（Ctrl+C 停止查看，不会停止 GitLab）
+docker compose stop       # 停止这四个容器；什么都不会被删除
+</code></pre>
+<p><code>docker compose ps</code> 的输出类似这样：</p>
+<pre><code>NAME            STATUS                    PORTS
+applab-gitlab   Up 22 hours (healthy)     127.0.0.1:5050-&gt;5050/tcp, 127.0.0.1:8929-&gt;8929/tcp
+applab-minio    Up 19 hours               127.0.0.1:9000-&gt;9000/tcp
+applab-mysql    Up 36 minutes (healthy)   127.0.0.1:3307-&gt;3306/tcp
+applab-runner   Up 22 hours
+</code></pre>
+<ul>
+<li><code>(healthy)</code>：GitLab 镜像每隔几秒检查一次自己。刚执行 <code>up</code> 之后，三到五分钟内会显示 <code>(health: starting)</code>。在这段时间里，http://localhost:8929 会回应 “502”：GitLab 没有坏，它正在启动。MySQL 也有健康检查，写在文件里（第 7 步）；它在一分钟内就会变成健康。</li>
+<li><code>127.0.0.1:8929-&gt;8929/tcp</code>：你电脑的 8929 端口通向容器的 8929 端口（第 4 步）。</li>
+<li>runner 没有端口：没有谁需要访问它。是它主动去 GitLab 那里领作业。</li>
+</ul>
+<p>等 <code>ps</code> 显示 <code>(healthy)</code> 之后，http://localhost:8929 就能打开了。以 <code>root</code> 登录，然后打开群组 <strong>App Lab</strong>：</p>
+<p>📍 <strong>App Lab</strong></p>
+<p><img src="../../img/01-group.png" alt="GitLab 已经启动：群组 App Lab 和它的三个仓库" loading="lazy" /></p>
+<blockquote>
+<p><strong>速查 — 第 2 步</strong></p>
+<ul>
+<li>▶️ <strong>启动：</strong><code>docker compose up -d</code> · ⏸️ <strong>停止：</strong><code>docker compose stop</code>（不会丢失任何东西）</li>
+<li>👀 <strong>查看：</strong><code>docker compose ps</code> · <code>docker compose logs -f gitlab</code></li>
+<li>⏳ <strong>GitLab 回应 502？</strong> 它正在启动：等到 <code>ps</code> 显示 <code>(healthy)</code></li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-3-步--文件开头注释和项目名">第 3 步 — 文件开头：注释和项目名</h2>
+<pre><code class="language-yaml"># Local DevOps lab: GitLab (git + CI + registry), one runner, MinIO (fake S3) and one shared MySQL.
+# Everything listens on 127.0.0.1 only. Start: docker compose up -d   Stop: docker compose stop
+name: applab
+
+services:
+</code></pre>
+<ul>
+<li>以 <code>#</code> 开头的行是注释。前两行说明这个文件是什么、怎么用。</li>
+<li><code>name: applab</code> 是<strong>项目名</strong>。Compose 会把它放在所有由它自己命名的东西前面：卷变成 <code>applab_gitlab_data</code>……，默认网络变成 <code>applab_default</code>。如果没有这一行，项目会以文件夹的名字命名（<code>devops-lab</code>）。</li>
+<li><code>services:</code> 开始程序列表。它下面的每一项就是一个服务。</li>
+</ul>
+<blockquote>
+<p><strong>速查 — 第 3 步</strong></p>
+<ul>
+<li>🏷️ <strong>项目名：</strong><code>applab</code> → 卷 <code>applab_*</code>，网络 <code>applab_default</code></li>
+<li>✅ <strong>记住：</strong><code>#</code> 开始一段注释；缩进（两个空格）表示“属于上面那一行”</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-4-步--gitlab-服务">第 4 步 — <code>gitlab</code> 服务</h2>
+<pre><code class="language-yaml">  gitlab:
+    image: gitlab/gitlab-ce:19.6.2-ce.0
+    container_name: applab-gitlab
+    shm_size: 256m
+</code></pre>
+<ul>
+<li><code>image</code>：GitLab 社区版，<strong>精确版本</strong> <code>19.6.2</code>。这里绝不用 <code>latest</code>：GitLab 升级会改动它的数据库，所以由你通过修改这一行来决定升级的时间。</li>
+<li><code>container_name</code>：容器的名字，固定不变。没有它，Compose 会取名为 <code>applab-gitlab-1</code>。固定的名字更容易输入：<code>docker exec -it applab-gitlab bash</code>。</li>
+<li><code>shm_size: 256m</code>：比 Docker 默认值（64 MB）更多的共享内存。GitLab 自己的文档要求这样设置；内存不够时，它的某些部分会以奇怪的方式出错。</li>
+</ul>
+<h3 id="端口你的浏览器如何访问它">端口：你的浏览器如何访问它</h3>
+<pre><code class="language-yaml">    ports:
+      - &quot;127.0.0.1:8929:8929&quot;   # web + API + git over HTTP
+      - &quot;127.0.0.1:5050:5050&quot;   # container registry
+</code></pre>
+<p>从左往右读 <code>&quot;127.0.0.1:8929:8929&quot;</code>：<strong>你电脑的地址 : 你电脑的端口 : 容器里的端口。</strong></p>
+<ul>
+<li><code>127.0.0.1</code> 表示“只有这台电脑”。你网络中的其他电脑访问不到实验环境。如果不写它（<code>&quot;8929:8929&quot;</code>），这个端口会向整个网络开放。</li>
+<li><code>8929</code>：网页、API，以及通过 HTTP 的 <code>git push</code>。<code>5050</code>：镜像仓库，<code>image:build</code> 把镜像推送到这里。</li>
+<li>加引号是 YAML 的习惯：由数字和冒号组成的值，不加引号可能会被误读。</li>
+</ul>
+<p><img src="../../diagrams/compose-04-ports-volumes.zh.svg" alt="怎样读端口行和卷行" loading="lazy" /></p>
+<p>5050 端口提供的内容：<code>image:build</code> 推送的镜像，每个提交一个标签。</p>
+<p>📍 <strong>App Lab › back › Deploy › Container registry › back</strong></p>
+<p><img src="../../img/06-registry.png" alt="5050 端口上的镜像仓库：每次构建过的提交一个标签" loading="lazy" /></p>
+<h3 id="环境变量设置以及来自-env-的密码">环境变量：设置，以及来自 <code>.env</code> 的密码</h3>
+<pre><code class="language-yaml">    environment:
+      GITLAB_ROOT_PASSWORD: ${GITLAB_ROOT_PASSWORD}
+      GITLAB_OMNIBUS_CONFIG: |
+        external_url 'http://localhost:8929'
+        registry_external_url 'http://localhost:5050'
+        ...
+</code></pre>
+<ul>
+<li><code>environment</code> 把变量交给容器里的程序。</li>
+<li><code>${GITLAB_ROOT_PASSWORD}</code>：Compose 用 <code>compose.yml</code> 旁边的 <strong><code>.env</code></strong> 文件中的值替换它。密码就是这样留在文件之外、也留在 git 之外的（<code>.env</code> 写在 <code>.gitignore</code> 里）。</li>
+<li>⚠️ GitLab <strong>只在第一次</strong>启动时读取 <code>GITLAB_ROOT_PASSWORD</code>，用来创建用户 <code>root</code>。之后在 <code>.env</code> 中修改它不会有任何效果：要在 GitLab 里修改密码。</li>
+<li><code>GITLAB_OMNIBUS_CONFIG</code> 存放 GitLab 自己的设置（Ruby 语法）。<code>|</code> 让这些行保持原样：</li>
+</ul>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>external_url 'http://localhost:8929'</code></td>
+<td>GitLab 在链接和克隆地址中使用的地址。其中的端口还让 GitLab 在容器里监听 8929，所以端口那一行写的是 <code>8929:8929</code></td>
+</tr>
+<tr>
+<td><code>registry_external_url 'http://localhost:5050'</code></td>
+<td>开启镜像仓库，端口 5050。可以使用普通 HTTP，因为 Docker 信任 <code>localhost</code> 上的镜像仓库</td>
+</tr>
+<tr>
+<td><code>puma['worker_processes'] = 0</code></td>
+<td>只用一个 web 进程而不是多个：节省几百 MB 内存</td>
+</tr>
+<tr>
+<td><code>sidekiq['concurrency'] = 5</code></td>
+<td>更少的后台任务线程：对一个用户来说足够了</td>
+</tr>
+<tr>
+<td><code>prometheus_monitoring['enable'] = false</code></td>
+<td>不启用内置监控：节省内存和磁盘</td>
+</tr>
+<tr>
+<td><code>gitlab_kas['enable'] = false</code></td>
+<td>不启用 Kubernetes 代理：实验环境没有 Kubernetes</td>
+</tr>
+<tr>
+<td><code>gitlab_rails['usage_ping_enabled'] = false</code></td>
+<td>GitLab 不发送使用统计</td>
+</tr>
+<tr>
+<td>两行 <code>MALLOC_CONF</code></td>
+<td>让内存分配器更快地把不用的内存还给系统</td>
+</tr>
+</tbody>
+</table></div>
+<p>即使有这些设置，GitLab 仍然占用大约 2.5 到 3 GB 内存：不用实验环境时请把它停掉。</p>
+<p><img src="../../diagrams/compose-05-env-password.zh.svg" alt="root 密码：从 .env 到 GitLab，只用一次" loading="lazy" /></p>
+<h3 id="卷gitlab-把所有东西保存在哪里">卷：GitLab 把所有东西保存在哪里</h3>
+<pre><code class="language-yaml">    volumes:
+      - gitlab_config:/etc/gitlab
+      - gitlab_logs:/var/log/gitlab
+      - gitlab_data:/var/opt/gitlab
+</code></pre>
+<p>把 <code>gitlab_data:/var/opt/gitlab</code> 读作 <strong>卷 : 容器里的文件夹</strong>。GitLab 写入 <code>/var/opt/gitlab</code> 的一切（仓库、数据库、镜像仓库里的镜像、流水线日志）实际上都进入了卷 <code>applab_gitlab_data</code>。<code>/etc/gitlab</code> 存放它的配置和密钥，<code>/var/log/gitlab</code> 存放它的日志。</p>
+<blockquote>
+<p><strong>速查 — 第 4 步</strong></p>
+<ul>
+<li>🔢 <strong>固定版本：</strong><code>gitlab/gitlab-ce:19.6.2-ce.0</code>；通过修改这一行来升级</li>
+<li>🔌 <strong>端口：</strong><code>&quot;127.0.0.1:8929:8929&quot;</code> = 电脑地址 : 电脑端口 : 容器端口；<code>127.0.0.1</code> = 只有这台电脑</li>
+<li>🔑 <strong>密码：</strong><code>${GITLAB_ROOT_PASSWORD}</code> 来自 <code>.env</code>，只在第一次启动时读取</li>
+<li>💾 <strong>数据</strong>：三个卷；<code>gitlab_data</code> 存放仓库、数据库和镜像仓库</li>
+<li>✅ <strong>记住</strong>：删掉容器、保留卷，GitLab 回来时一切照旧</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-5-步--runner-服务">第 5 步 — <code>runner</code> 服务</h2>
+<pre><code class="language-yaml">  # Host network: the runner and its job containers reach GitLab at the same address as your browser (localhost:8929).
+  runner:
+    image: gitlab/gitlab-runner:alpine-v19.5.3
+    container_name: applab-runner
+    network_mode: host
+    volumes:
+      - runner_config:/etc/gitlab-runner
+      - /var/run/docker.sock:/var/run/docker.sock
+</code></pre>
+<p>runner 是<strong>运行流水线作业</strong>的程序。它很小，却是实验环境中最忙的部分。</p>
+<ul>
+<li><code>image</code>：GitLab Runner，版本 <code>19.5.3</code>，精简的 Alpine 版。runner 的版本应该和 GitLab 保持接近。</li>
+<li><code>network_mode: host</code>：runner 没有自己的私有网络；它共用 Docker 主机的网络。所以对 runner 来说，<code>localhost:8929</code> 和对你的浏览器一样，指的都是 GitLab。服务上方的注释说的正是这一点。</li>
+<li><code>runner_config:/etc/gitlab-runner</code>：runner 的设置文件 <code>config.toml</code>，保存在一个卷里。它是在用 <code>secrets/runner_token</code> 中的令牌注册 runner 时写入的（见<a href="BOOTSTRAP.zh.html">搭建 GitLab</a>）。其中包括：
+<ul>
+<li><code>executor = &quot;docker&quot;</code>：每个作业都在一个<strong>新容器</strong>中运行，使用作业的 <code>image:</code>（作业没有指定时用 <code>alpine:3.20</code>）。</li>
+<li><code>network_mode = &quot;host&quot;</code>：作业容器也共用同一个网络，所以作业通过 <code>127.0.0.1</code> 访问 GitLab 和镜像仓库。</li>
+<li><code>volumes = [&quot;/var/run/docker.sock:/var/run/docker.sock&quot;, …]</code>：作业容器也拿到了 Docker 套接字（见下一点）。</li>
+</ul>
+</li>
+<li><code>/var/run/docker.sock:/var/run/docker.sock</code>：这不是一个卷，而是把<strong>你的 Docker 的一个文件</strong>交给了容器。这个套接字是 <code>docker</code> 命令通向 Docker 的门。有了它，runner 可以启动作业容器，作业也可以运行 <code>docker build</code>、<code>docker push</code>，或启动预发布环境的整组容器。deploy 流水线正是这样创建 <code>app-staging</code>、<code>app-prod-demo</code>、<code>app-demo-vm</code> 和 <code>app-gateway</code> 的：<strong>它们都不在 <code>compose.yml</code> 里。</strong></li>
+</ul>
+<p>⚠️ 谁拿到 Docker 套接字，谁就控制了这台机器上的整个 Docker。在只有你一个用户的实验环境中，这没有问题。在真实项目中，runner 是独立的机器，生产作业运行在受保护的 runner 上。</p>
+<p><img src="../../diagrams/compose-06-runner-socket.zh.svg" alt="runner 和 Docker socket：作业怎样用到 Docker" loading="lazy" /></p>
+<p>GitLab 把这个 runner 看作一台带四个标签的机器。它显示为在线时，说明这个服务正在运行：</p>
+<p>📍 <strong>Admin › CI/CD › Runners</strong></p>
+<p><img src="../../img/20-runner.png" alt="实验环境的 runner：在线，带四个标签" loading="lazy" /></p>
+<blockquote>
+<p><strong>速查 — 第 5 步</strong></p>
+<ul>
+<li>🏃 <strong>runner</strong>：向 GitLab 领取作业，每个作业都在一个全新的容器中运行（<code>executor = &quot;docker&quot;</code>）</li>
+<li>🌐 <strong>network_mode: host</strong>：对 runner 和它的作业来说，<code>localhost:8929</code> 就是 GitLab</li>
+<li>🔧 <strong>docker.sock</strong>：让作业使用你电脑上的 Docker；流水线就是这样创建预发布环境和实验室的</li>
+<li>✅ <strong>记住</strong>：预发布环境、实验室、它的虚拟机和网关都由流水线创建，不由 <code>compose.yml</code> 创建</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-6-步--minio-服务">第 6 步 — <code>minio</code> 服务</h2>
+<pre><code class="language-yaml">  minio:
+    image: bitnamilegacy/minio:latest
+    container_name: applab-minio
+    restart: unless-stopped     # the sites need it, like MySQL: it comes back with Docker
+    ports:
+      - &quot;127.0.0.1:9000:9000&quot;   # S3 API (this MinIO build has no web console: use mc, see docs/local/COMPOSE.md)
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    volumes:
+      - minio_data:/bitnami/minio/data
+    networks:
+      default:
+      s3:
+        aliases: [s3]
+</code></pre>
+<p>MinIO 和云对象存储说同一种语言（“S3 API”）。实验环境用它保存在文档页面中上传的文件，每个环境一个存储桶（<code>app-dev-media</code>、<code>app-staging-media</code>、<code>app-demo-media</code>）。</p>
+<ul>
+<li><code>image: …:latest</code>：“绝不用 <code>latest</code>”的唯一例外。官方镜像已经不再发布，而这个归档版本也不会再变了。在真实项目中你应该固定一个版本。</li>
+<li><code>restart: unless-stopped</code>：Docker Desktop 启动时，MinIO 也随之启动，除非是你自己把它停掉的。网站随 Docker 重启，而且需要它们的文件，所以它们的存储也跟着回来（MySQL 也一样，第 7 步）。GitLab 和 runner 没有这一行：它们等你执行 <code>docker compose up -d</code>。</li>
+<li>一个端口：<code>9000</code>，供程序调用的 S3 API。这个 MinIO 版本<strong>没有网页控制台</strong>，所以不为它发布第二个端口。在容器里用它的命令行工具 <code>mc</code> 查看文件：<code>docker exec applab-minio mc ls --recursive local/app-staging-media</code>。</li>
+<li><code>minio_data:/bitnami/minio/data</code>：存储桶和其中的文件保存在卷 <code>applab_minio_data</code> 中。</li>
+<li><code>networks</code>：MinIO 加入了<strong>两个</strong>网络：
+<ul>
+<li><code>default</code>：Compose 为这个项目创建的网络（<code>applab_default</code>）。除非另有说明，每个服务都在上面（runner 写的是 <code>host</code>）。</li>
+<li><code>s3</code>，别名 <code>s3</code>：在这个网络上，其他容器用名字 <code>s3</code> 访问 MinIO。所以预发布环境和各个实验室的 back 使用 <code>S3_ENDPOINT=http://s3:9000</code>：这个地址看起来像一个存储服务，而不像实验环境里的某个容器。</li>
+</ul>
+</li>
+</ul>
+<blockquote>
+<p><strong>速查 — 第 6 步</strong></p>
+<ul>
+<li>🪣 <strong>MinIO</strong>：模拟的 S3；API <code>127.0.0.1:9000</code>，没有网页控制台：<code>docker exec applab-minio mc ls --recursive local/&lt;存储桶&gt;</code></li>
+<li>💾 <strong>数据</strong>：卷 <code>applab_minio_data</code></li>
+<li>🔁 <strong>restart: unless-stopped</strong>：MinIO 随 Docker 一起回来，因为网站需要它们的文件</li>
+<li>🔗 <strong>两个网络：</strong><code>default</code>（实验环境）和 <code>s3</code>，在后者上它的名字是 <code>s3</code> → back 使用 <code>http://s3:9000</code></li>
+<li>✅ <strong>记住</strong>：这里能用 <code>latest</code>，只是因为这个镜像已经冻结</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-7-步--mysql-服务">第 7 步 — <code>mysql</code> 服务</h2>
+<pre><code class="language-yaml">  # One MySQL server shared by every environment, like a managed database service: one database and one user per
+  # environment (app_dev, app_staging, app_demo), and a user can open its own database only. Terraform creates them
+  # for staging and the labs, bootstrap.py for the dev stack. The backs reach it as &quot;mysql:3306&quot; on the network app-db.
+  mysql:
+    image: mysql:8.4.13
+    container_name: applab-mysql
+    restart: unless-stopped
+    command: [&quot;--innodb-buffer-pool-size=128M&quot;, &quot;--performance-schema=OFF&quot;, &quot;--max-connections=300&quot;]
+    ports:
+      - &quot;127.0.0.1:3307:3306&quot;   # for Terraform in the pipeline and for a SQL client (3306 is often taken on a PC)
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: [&quot;CMD-SHELL&quot;, &quot;mysqladmin ping -h 127.0.0.1 -uroot -p\&quot;$$MYSQL_ROOT_PASSWORD\&quot; --silent&quot;]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+    networks:
+      default:
+      # The private network of the database: only the backs (and the dev stack) join it.
+      db:
+        aliases: [mysql]
+</code></pre>
+<p>MySQL 保存演示应用的表：文档、访问记录、已应用迁移的列表。实验环境为所有环境只运行<strong>一台</strong> MySQL 服务器，就像云上的托管数据库服务一样，并在其中给每个环境一个自己的数据库和一个自己的用户。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>image: mysql:8.4.13</code></td>
+<td>精确版本，和 GitLab 一样：新的 MySQL 版本可能会改变数据文件，所以由你来决定升级的时间</td>
+</tr>
+<tr>
+<td><code>container_name: applab-mysql</code></td>
+<td>固定的名字，容易输入：<code>docker exec -it applab-mysql mysql -uroot -p</code></td>
+</tr>
+<tr>
+<td><code>restart: unless-stopped</code></td>
+<td>Docker Desktop 启动时，MySQL 也随之启动，除非是你自己把它停掉的。即使 GitLab 关着，网站也需要它（MinIO 也有同样的一行，第 6 步）</td>
+</tr>
+<tr>
+<td><code>command: [...]</code></td>
+<td>MySQL 自己的设置：128 MB 的内存缓存，关闭性能统计（节省内存），最多同时 300 个连接（每个环境的每个 back 都会打开自己的连接）</td>
+</tr>
+<tr>
+<td><code>&quot;127.0.0.1:3307:3306&quot;</code></td>
+<td>MySQL 在容器里监听 3306；这台电脑把它发布为 <strong>3307</strong>，因为 Windows 上安装的 MySQL 经常占着 3306。流水线中的 Terraform 用它来创建数据库和用户，你也可以用 SQL 客户端连接它。back 从不使用它：它们在网络 <code>app-db</code> 上</td>
+</tr>
+<tr>
+<td><code>MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}</code></td>
+<td><code>root</code>（MySQL 的管理员）的密码，来自 <code>.env</code>（由 <code>bootstrap.py</code> 写入）。和 GitLab 的一样，它只在<strong>第一次</strong>启动、卷还是空的时候被读取</td>
+</tr>
+<tr>
+<td><code>mysql_data:/var/lib/mysql</code></td>
+<td>所有数据库都保存在卷 <code>applab_mysql_data</code> 中</td>
+</tr>
+<tr>
+<td><code>healthcheck</code></td>
+<td>每 5 秒运行一次 <code>mysqladmin ping</code>：<code>(healthy)</code> 表示 MySQL 接受连接。<code>start_period: 20s</code> 给它启动的时间，在此之前检查失败不算数</td>
+</tr>
+<tr>
+<td><code>$$MYSQL_ROOT_PASSWORD</code></td>
+<td><code>$$</code> 对 Compose 来说就是一个普通的 <code>$</code>：变量在容器<strong>内部</strong>读取，而不是从 <code>.env</code> 填进来</td>
+</tr>
+<tr>
+<td><code>networks</code>，别名 <code>mysql</code></td>
+<td>和 MinIO 一样：在网络 <code>app-db</code> 上，back 用名字 <code>mysql</code> 访问它，所以它们的地址是 <code>mysql:3306</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="一台服务器每个环境一个数据库和一个用户">一台服务器，每个环境一个数据库和一个用户</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>环境</th>
+<th>数据库</th>
+<th>用户</th>
+<th>密码</th>
+<th>由谁创建</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>开发环境</td>
+<td><code>app_dev</code></td>
+<td><code>app_dev</code></td>
+<td><code>dev-password</code>（假的值）</td>
+<td><code>bootstrap.py</code>（<code>python bootstrap.py dev</code>），用 MySQL 自己的 root 登录（<a href="DEV.zh.html">开发环境</a>）</td>
+</tr>
+<tr>
+<td>预发布环境</td>
+<td><code>app_staging</code></td>
+<td><code>app_staging</code></td>
+<td>CI/CD 变量 <code>STAGING_DB_PASSWORD</code></td>
+<td>Terraform（<code>terraform/staging</code>），作业 <code>storage:staging</code></td>
+</tr>
+<tr>
+<td>demo 实验室</td>
+<td><code>app_demo</code></td>
+<td><code>app_demo</code></td>
+<td>CI/CD 变量 <code>PROD_DEMO_DB_PASSWORD</code></td>
+<td>Terraform（<code>terraform/instances/labo</code>），作业 <code>demo:infra</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>一个用户<strong>只能打开自己的数据库</strong>（对这个数据库 <code>GRANT ALL</code>，别的什么都没有）：预发布环境的 back 读不到实验室的数据，即使出错也不会。作业 <code>storage:staging</code> 每次运行都会证明这一点（<code>app_staging -&gt; database app_demo : refused</code>）。名为 <code>&lt;lab&gt;</code> 的新实验室会得到数据库和用户 <code>app_&lt;lab&gt;</code>（短横线变成下划线）。每个 back 拿到的是 <code>DATABASE_URL=mysql://&lt;用户&gt;:&lt;密码&gt;@mysql:3306/&lt;数据库&gt;</code>。</p>
+<p><img src="../../diagrams/compose-08-one-mysql.zh.svg" alt="一台 MySQL 服务器，每个环境一个数据库和一个用户" loading="lazy" /></p>
+<p>以开发环境的用户（密码 <code>dev-password</code>）打开一个 SQL 提示符，看看它只有自己的数据库：</p>
+<pre><code class="language-powershell">docker exec -it applab-mysql mysql -u app_dev -p app_dev
+</code></pre>
+<pre><code>mysql&gt; SHOW DATABASES;
++--------------------+
+| Database           |
++--------------------+
+| app_dev            |
+| information_schema |
+| performance_schema |
++--------------------+
+mysql&gt; USE app_staging;
+ERROR 1044 (42000): Access denied for user 'app_dev'@'%' to database 'app_staging'
+</code></pre>
+<p>输入 <code>exit</code> 退出。</p>
+<p><code>docker exec -it applab-mysql mysql -uroot -p</code> 以 <code>root</code> 身份打开它，密码是 <code>.env</code> 中的 <code>MYSQL_ROOT_PASSWORD</code>：能看到所有数据库，所以在那里要小心。</p>
+<blockquote>
+<p><strong>速查 — 第 7 步</strong></p>
+<ul>
+<li>🐬 <strong>MySQL</strong>：所有环境共用一台服务器；从这台电脑是 <code>127.0.0.1:3307</code>，在 <code>app-db</code> 上是 <code>mysql:3306</code></li>
+<li>🗄️ <strong>每个环境</strong>：数据库和用户 <code>app_dev</code>、<code>app_staging</code>、<code>app_demo</code>；每个用户只能打开自己的数据库</li>
+<li>💾 <strong>数据</strong>：卷 <code>applab_mysql_data</code>；root 密码是 <code>.env</code> 中的 <code>MYSQL_ROOT_PASSWORD</code>，只在第一次启动时读取</li>
+<li>✅ <strong>记住</strong>：<code>restart: unless-stopped</code>：MySQL 随 Docker 一起回来，因为网站需要它</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-8-步--networks-和-volumes-两块">第 8 步 — <code>networks</code> 和 <code>volumes</code> 两块</h2>
+<p>文件末尾声明了服务用到的网络和卷。</p>
+<pre><code class="language-yaml">networks:
+  s3:
+    name: app-s3
+  db:
+    name: app-db
+
+volumes:
+  gitlab_config:
+  gitlab_logs:
+  gitlab_data:
+  runner_config:
+  minio_data:
+  mysql_data:
+</code></pre>
+<p><strong><code>networks</code>。</strong> 服务里写的是 <code>s3</code> 和 <code>db</code>；这一块说明它们的真实名字是 <code>app-s3</code> 和 <code>app-db</code>。有了 <code>name:</code>，网络<strong>不会</strong>加上 <code>applab_</code> 前缀，所以其他 Compose 文件可以用固定的名字找到它们。deploy 仓库中预发布环境和实验室的那几组容器（<code>repos/deploy/compose/staging/compose.yml</code>、<code>…/prod/compose.yml</code>）以及开发环境（<code>repos/docker-compose.yml</code>）这样加入它们：</p>
+<pre><code class="language-yaml">networks:
+  s3:
+    name: app-s3
+    external: true      # “它已经存在，是别人创建的：不要创建它，也不要删除它”
+  db:
+    name: app-db
+    external: true
+</code></pre>
+<p>这两个网络上各自只有这个文件中的一个服务和 back（以及几个短暂运行的辅助容器，比如运行迁移的那个），别的什么都没有：front 和网关访问不到数据库，也访问不到存储。<code>default</code> 网络不需要声明：Compose 总会创建它。</p>
+<p><img src="../../diagrams/compose-07-networks.zh.svg" alt="网络：谁能访问谁，用什么名字" loading="lazy" /></p>
+<p><strong><code>volumes</code>。</strong> 这里列出的每个名字都会变成一个<strong>命名卷</strong> <code>applab_&lt;名字&gt;</code>。值为空（冒号后面什么都没有）表示“使用 Docker 的默认设置”。这些文件保存在 Docker 自己的磁盘中；你不能用 Windows 资源管理器打开它们。要查看它们：</p>
+<pre><code class="language-powershell">docker volume ls                                  # 所有的卷，其中包括 applab_*
+docker volume inspect applab_gitlab_data          # 详细信息，以及 Docker 把它存放在哪里
+docker system df -v                               # 每个卷的大小
+</code></pre>
+<blockquote>
+<p><strong>速查 — 第 8 步</strong></p>
+<ul>
+<li>🔗 <strong>name: app-s3、name: app-db</strong>：固定名字，没有 <code>applab_</code> 前缀，所以其他组容器可以用 <code>external: true</code> 加入它们</li>
+<li>💾 <strong>六个卷：</strong><code>applab_gitlab_config</code>、<code>_logs</code>、<code>_data</code>、<code>applab_runner_config</code>、<code>applab_minio_data</code>、<code>applab_mysql_data</code></li>
+<li>✅ <strong>记住：</strong><code>docker volume ls</code> 和 <code>docker system df -v</code> 能告诉你会失去什么</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-9-步--composeyml-不启动的东西">第 9 步 — <code>compose.yml</code> 不启动的东西</h2>
+<p>再看一下本指南开头那张图的右侧一列。运行 <code>docker ps</code>，你会看到比这个文件中的四个更多的容器：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>容器</th>
+<th>由谁创建</th>
+<th>如何再次启动</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>applab-gitlab</code>、<code>applab-runner</code></td>
+<td><code>compose.yml</code></td>
+<td><code>docker compose up -d</code></td>
+</tr>
+<tr>
+<td><code>applab-minio</code>、<code>applab-mysql</code></td>
+<td><code>compose.yml</code></td>
+<td>随 Docker 自动启动（<code>restart: unless-stopped</code>）</td>
+</tr>
+<tr>
+<td><code>app-staging-front-1</code>、<code>-back-1</code></td>
+<td>作业 <code>deploy:staging</code>（deploy 仓库）</td>
+<td>随 Docker 自动启动</td>
+</tr>
+<tr>
+<td><code>app-prod-demo-front-1</code>、<code>-front-2</code>、<code>-back-1</code>、<code>-back-2</code>（<a href="SCALING.zh.html">自动扩缩容程序</a>添加副本时还会更多）</td>
+<td>作业 <code>demo:deployer</code>（Ansible），在 <code>demo:infra</code> 创建的虚拟机 <code>app-demo-vm</code> 里启动</td>
+<td>随 Docker 自动启动</td>
+</tr>
+<tr>
+<td><code>app-demo-vm</code></td>
+<td>作业 <code>demo:infra</code>（Terraform）</td>
+<td>随 Docker 自动启动</td>
+</tr>
+<tr>
+<td><code>app-gateway</code></td>
+<td>作业 <code>gateway:apply</code></td>
+<td>随 Docker 自动启动</td>
+</tr>
+<tr>
+<td><code>app-dev-front-1</code>、<code>-back-1</code></td>
+<td>你，在 <code>repos/</code> 中（<a href="DEV.zh.html">开发环境</a>）</td>
+<td>在 <code>repos/</code> 中运行 <code>docker compose up -d</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>没有哪个网站有自己的数据库容器：它们的数据在 <code>applab-mysql</code>（第 7 步）和 <code>applab-minio</code> 中。</p>
+<p>这正是整个实验环境的要点：<code>compose.yml</code> 搭建的是<strong>工具</strong>（GitLab、一个 runner、一个存储、一个数据库）。其他一切都由<strong>流水线</strong>根据 deploy 仓库中的文件搭建，就像在真实项目中一样。所以 <code>docker compose stop</code> 停止的是工具，而不是网站：https://staging.localhost 仍然可以访问。但网站用到了其中两个工具：MinIO 和 MySQL 停止期间，网站上读取文件或数据的页面会出错。README 的 <strong>启动与停止</strong> 一节给出了把网站也停掉的命令。</p>
+<blockquote>
+<p><strong>速查 — 第 9 步</strong></p>
+<ul>
+<li>🧰 <strong>compose.yml</strong>：工具（GitLab、runner、MinIO、MySQL）</li>
+<li>🚀 <strong>流水线</strong>：预发布环境、实验室、它的虚拟机、网关</li>
+<li>✅ <strong>记住：</strong><code>docker compose stop</code> 不会停止网站，但会停止它们的数据库和存储</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-10-步--启动停止删除每条命令会保留什么">第 10 步 — 启动、停止、删除：每条命令会保留什么</h2>
+<p><img src="../../diagrams/compose-02-lifecycle.zh.svg" alt="启动、停止、删除：每条命令会保留什么" loading="lazy" /></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>命令</th>
+<th>容器</th>
+<th>卷（你的数据）</th>
+<th>什么时候用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>docker compose up -d</code></td>
+<td>缺少就创建，然后启动</td>
+<td>保留</td>
+<td>每天早上；修改 <code>compose.yml</code> 之后</td>
+</tr>
+<tr>
+<td><code>docker compose stop</code></td>
+<td>停止</td>
+<td>保留</td>
+<td>每天晚上：释放 3 GB 内存</td>
+</tr>
+<tr>
+<td><code>docker compose start</code></td>
+<td>同样的容器重新启动</td>
+<td>保留</td>
+<td>在 <code>stop</code> 之后（<code>up -d</code> 也可以）</td>
+</tr>
+<tr>
+<td><code>docker compose restart gitlab</code></td>
+<td>停止后再启动</td>
+<td>保留</td>
+<td>某个服务不正常时</td>
+</tr>
+<tr>
+<td><code>docker compose down</code></td>
+<td><strong>删除</strong>，连同 <code>applab_default</code></td>
+<td>保留</td>
+<td>很少用：<code>up -d</code> 会用镜像重新创建它们</td>
+</tr>
+<tr>
+<td><code>docker compose down -v</code></td>
+<td><strong>删除</strong></td>
+<td><strong>删除</strong></td>
+<td>只在从零重建实验环境时使用</td>
+</tr>
+</tbody>
+</table></div>
+<p>⚠️ <code>down -v</code> 会删除那六个卷：实验环境中的每个仓库、流水线、镜像、存储桶和数据库，包括预发布环境、demo 实验室和开发环境的。无法撤销。README 的 <strong>从零开始重建</strong> 一节列出了之后要做的事。</p>
+<p>两个细节：</p>
+<ul>
+<li>修改 <code>compose.yml</code> 之后，<code>docker compose up -d</code> <strong>只会</strong>重新创建设置有变化的服务。它们的卷会保留，所以重新创建的 GitLab 仍然有你的仓库。</li>
+<li><code>down</code> 还会尝试删除网络 <code>app-s3</code> 和 <code>app-db</code>。只要预发布环境、实验室或开发环境的 back 还连在上面，Docker 就会拒绝，并打印 <code>Resource is still in use</code>：这是预期的行为，不会影响其他任何东西。</li>
+</ul>
+<blockquote>
+<p><strong>速查 — 第 10 步</strong></p>
+<ul>
+<li>⏸️ <strong>日常</strong>：晚上 <code>stop</code>，早上 <code>up -d</code></li>
+<li>♻️ <strong>重新创建</strong>：先 <code>down</code> 再 <code>up -d</code>，数据仍然保留</li>
+<li>🧨 <strong>down -v</strong>：删除全部数据，无法撤销</li>
+<li>✅ <strong>记住</strong>：修改后执行 <code>up -d</code>，只会改动修改涉及的部分</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-11-步--自己动手试试">第 11 步 — 自己动手试试</h2>
+<p>每个练习只需几分钟，什么都不会弄坏。在 <code>devops-lab</code> 中的 PowerShell 里运行。</p>
+<ol>
+<li><strong>查看状态。</strong> 运行 <code>docker compose ps</code>。哪些服务有健康检查？哪个服务没有端口，为什么？</li>
+<li><strong>跟踪日志。</strong> 运行 <code>docker compose logs -f --tail 20 runner</code>，然后在 <code>repos/front</code> 中推送任意一个提交。观察 runner 领取作业（<code>Checking for jobs... received</code>），同时作业在 GitLab 中开始运行（📍 App Lab › front › Build › Pipelines）。按 Ctrl+C 停止查看。</li>
+<li><strong>看看 Docker 眼中的文件。</strong> 运行：<pre><code class="language-powershell">docker compose config --services
+docker compose config --no-interpolate
+</code></pre>
+第一条列出所有服务。第二条打印整个文件，<code>${…}</code> 保持原样。
+⚠️ 不带参数的 <code>docker compose config</code> 打印的文件<strong>已经填入了 <code>.env</code> 中的值</strong>，包括密码：不要把它的输出粘贴到任何地方。</li>
+<li><strong>运行两次。</strong> 在实验环境运行时执行 <code>docker compose up -d</code>。Compose 对每个服务都打印 <code>Running</code>，什么都不改变：文件和现状已经一致。</li>
+<li><strong>切断存储，看 back 发现问题。</strong> 停止 MinIO，询问预发布环境的 back，再启动 MinIO：<pre><code class="language-powershell">docker compose stop minio
+docker exec app-staging-back-1 wget -qO- &quot;http://127.0.0.1/api/v1/health?storage=1&quot;
+docker compose start minio
+docker exec app-staging-back-1 wget -qO- &quot;http://127.0.0.1/api/v1/health?storage=1&quot;
+</code></pre>
+第一次请求以 503 错误失败：back 仍在运行，但它访问不到自己的存储桶。第二次回应 <code>{&quot;status&quot;:&quot;ok&quot;, … &quot;storage&quot;:{&quot;status&quot;:&quot;ok&quot;}}</code>。</li>
+<li><strong>衡量你会失去什么。</strong> 运行 <code>docker system df -v</code>，找到六个 <code>applab_*</code> 卷。最大的是 <code>applab_gitlab_data</code>。</li>
+<li><strong>看看谁在数据库的网络上。</strong> 运行：<pre><code class="language-powershell">docker network inspect app-db --format &quot;{{range .Containers}}{{.Name}} {{end}}&quot;
+</code></pre>
+它列出 <code>applab-mysql</code> 和各个 back（<code>app-staging-back-1</code>、<code>app-prod-demo-back-1</code>、<code>-back-2</code> 以及自动扩缩容程序添加的副本，开发环境运行时还有 <code>app-dev-back-1</code>）：没有 front，也没有网关。</li>
+</ol>
+<hr />
+<h2 id="第-12-步--关键字速查表">第 12 步 — 关键字速查表</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>关键字</th>
+<th>含义</th>
+<th>实验环境中的例子</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code>（顶层）</td>
+<td>项目名，卷和默认网络的前缀</td>
+<td><code>applab</code></td>
+</tr>
+<tr>
+<td><code>services</code></td>
+<td>要运行的程序列表</td>
+<td><code>gitlab</code>、<code>runner</code>、<code>minio</code>、<code>mysql</code></td>
+</tr>
+<tr>
+<td><code>image</code></td>
+<td>哪个镜像、哪个版本</td>
+<td><code>gitlab/gitlab-ce:19.6.2-ce.0</code></td>
+</tr>
+<tr>
+<td><code>container_name</code></td>
+<td>容器的固定名字</td>
+<td><code>applab-gitlab</code></td>
+</tr>
+<tr>
+<td><code>ports</code></td>
+<td><code>&quot;电脑地址:电脑端口:容器端口&quot;</code></td>
+<td><code>&quot;127.0.0.1:8929:8929&quot;</code></td>
+</tr>
+<tr>
+<td><code>environment</code></td>
+<td>交给容器中程序的变量</td>
+<td><code>MINIO_ROOT_USER</code></td>
+</tr>
+<tr>
+<td><code>${NAME}</code></td>
+<td>被 <code>.env</code> 中的值替换</td>
+<td><code>${GITLAB_ROOT_PASSWORD}</code></td>
+</tr>
+<tr>
+<td><code>|</code></td>
+<td>让下面的行保持原样</td>
+<td><code>GITLAB_OMNIBUS_CONFIG: |</code></td>
+</tr>
+<tr>
+<td><code>volumes</code>（服务中）</td>
+<td><code>卷:容器中的文件夹</code>，或 <code>电脑上的文件:容器中的文件</code></td>
+<td><code>gitlab_data:/var/opt/gitlab</code>、<code>/var/run/docker.sock:…</code></td>
+</tr>
+<tr>
+<td><code>volumes</code>（顶层）</td>
+<td>声明命名卷</td>
+<td><code>gitlab_data:</code></td>
+</tr>
+<tr>
+<td><code>networks</code>（服务中）</td>
+<td>容器加入哪些网络</td>
+<td><code>default</code>、<code>s3</code>、<code>db</code></td>
+</tr>
+<tr>
+<td><code>aliases</code></td>
+<td>容器在该网络上的另一个名字</td>
+<td><code>s3</code>、<code>mysql</code></td>
+</tr>
+<tr>
+<td><code>networks</code>（顶层）+ <code>name</code></td>
+<td>声明一个网络，使用固定名字</td>
+<td><code>app-s3</code>、<code>app-db</code></td>
+</tr>
+<tr>
+<td><code>external: true</code></td>
+<td>“已经存在：使用它，不要创建也不要删除”</td>
+<td>deploy 仓库中预发布环境和实验室的那几组容器，开发环境</td>
+</tr>
+<tr>
+<td><code>network_mode: host</code></td>
+<td>没有私有网络：共用主机的网络</td>
+<td><code>runner</code></td>
+</tr>
+<tr>
+<td><code>shm_size</code></td>
+<td>容器的共享内存</td>
+<td><code>256m</code></td>
+</tr>
+<tr>
+<td><code>restart</code></td>
+<td>Docker 是否自动再次启动这个容器</td>
+<td><code>unless-stopped</code>（<code>minio</code>、<code>mysql</code>）</td>
+</tr>
+<tr>
+<td><code>command</code></td>
+<td>替换镜像默认的命令，或给它加上选项</td>
+<td><code>--max-connections=300</code></td>
+</tr>
+<tr>
+<td><code>healthcheck</code></td>
+<td>Docker 运行的一条命令，用来知道服务是否就绪：<code>(healthy)</code></td>
+<td><code>mysqladmin ping</code></td>
+</tr>
+<tr>
+<td><code>$$</code></td>
+<td>一个留给容器的普通 <code>$</code>，Compose 不读取它</td>
+<td><code>$$MYSQL_ROOT_PASSWORD</code></td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="第-13-步--每个初学者都会犯的错误">第 13 步 — 每个初学者都会犯的错误</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>现象</th>
+<th>原因</th>
+<th>解决办法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>no configuration file provided: not found</code></td>
+<td>命令是在别的文件夹中运行的</td>
+<td>先 <code>cd devops-lab</code>，<code>compose.yml</code> 在那里</td>
+</tr>
+<tr>
+<td><code>The &quot;GITLAB_ROOT_PASSWORD&quot; variable is not set</code></td>
+<td><code>.env</code> 不存在或名字拼错了</td>
+<td>在 <code>compose.yml</code> 旁边创建 <code>.env</code>：<a href="BOOTSTRAP.zh.html">搭建 GitLab</a> 第 2 步说明了怎么做</td>
+</tr>
+<tr>
+<td><code>The &quot;MYSQL_ROOT_PASSWORD&quot; variable is not set</code>，而且 <code>applab-mysql</code> 不停重启</td>
+<td>在新电脑上，MySQL 在 <code>bootstrap.py</code> 把它的 root 密码写入 <code>.env</code> 之前就启动了</td>
+<td><code>docker compose stop mysql</code>，运行 <code>python bootstrap.py</code>，然后 <code>docker compose up -d mysql</code>（<a href="BOOTSTRAP.zh.html">搭建 GitLab</a> 第 2 步）</td>
+</tr>
+<tr>
+<td>http://localhost:8929 回应 502</td>
+<td>GitLab 还在启动</td>
+<td>等到 <code>docker compose ps</code> 显示 <code>(healthy)</code>：三到五分钟</td>
+</tr>
+<tr>
+<td><code>Bind for 127.0.0.1:8929 failed: port is already allocated</code></td>
+<td>另一个程序占用了这个端口</td>
+<td>停掉那个程序，或修改端口那一行<strong>左边</strong>的数字（以及 <code>external_url</code>）</td>
+</tr>
+<tr>
+<td><code>Bind for 127.0.0.1:3307 failed: port is already allocated</code></td>
+<td>本地的 MySQL，或者一个仍然在 3307 上带着自己 MySQL 的旧开发环境</td>
+<td>用 <code>docker ps</code> 找出谁占着它；停掉它（旧开发环境：在 <code>repos/</code> 中运行 <code>docker compose down</code>），然后 <code>docker compose up -d mysql</code></td>
+</tr>
+<tr>
+<td>预发布环境能访问，但有数据的页面出错</td>
+<td><code>applab-mysql</code> 停止了（<code>docker compose stop</code>）</td>
+<td><code>docker compose up -d mysql</code>；用 <code>docker compose ps</code> 确认它是 <code>(healthy)</code></td>
+</tr>
+<tr>
+<td><code>.env</code> 中新的 root 密码不起作用</td>
+<td>GitLab 只在第一次启动时读取它</td>
+<td>在 GitLab 中修改：📍 User settings › Password（右上角你的头像）</td>
+</tr>
+<tr>
+<td><code>docker</code> 命令失败：<code>cannot connect to the Docker daemon</code></td>
+<td>Docker Desktop 没有运行</td>
+<td>启动 Docker Desktop，等它准备好，再试一次</td>
+</tr>
+<tr>
+<td>流水线一直是 <code>pending</code></td>
+<td>runner 停止了</td>
+<td><code>docker compose up -d</code>（或 <code>start runner</code>）；用 <code>docker compose ps</code> 检查，并查看 📍 Admin › CI/CD › Runners</td>
+</tr>
+<tr>
+<td>电脑很慢</td>
+<td>GitLab 占用大约 3 GB 内存</td>
+<td>不用实验环境时执行 <code>docker compose stop</code></td>
+</tr>
+<tr>
+<td>执行 <code>down</code> 之后一切都没了</td>
+<td>其实执行的是 <code>down -v</code></td>
+<td>只有 <code>-v</code> 会删除卷；按照 README 重建</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="在真实项目中">在真实项目中</h2>
+<p>GitLab、它的 runner、存储和数据库并不是由笔记本电脑上的一个文件启动的。GitLab 运行在自己的服务器上（例如 <code>https://gitlab.example.com</code>），并且有备份。每个 runner 都是一台独立的机器，有自己的 <code>config.toml</code>，生产作业交给受保护的 runner。存储是云上的 S3 服务，每个环境一个存储桶、一把密钥；数据库是托管的 MySQL 服务，和这里一样，每个环境一个数据库、一个用户。这个文件中的思路在那里依然适用：固定版本，数据放在卷里而不是容器里，密钥放在一个永远不提交的文件中，端口只在必须开放的地方开放。Docker Compose 本身常用于小型服务器，以及每个开发者在本地运行的应用副本。</p>
+
+<footer>由 <code>docs/local/COMPOSE.zh.md</code> 生成。请修改 Markdown 文件，然后重新运行 <code>python docs/html/build_html.py</code>。</footer>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>实验环境的扩缩容：多个副本，以及一个自动扩缩容程序</title>
+<style>
+:root { --fg:#1f2328; --muted:#59636e; --line:#d1d9e0; --soft:#f6f8fa; --accent:#0969da; --quote:#eef6ff; }
+* { box-sizing: border-box; }
+html { scroll-padding-top: 16px; }
+body { margin: 0; color: var(--fg); background: #fff; line-height: 1.75; font-size: 16px;
+  font-family: -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC",
+  "Helvetica Neue", Arial, sans-serif; }
+.layout { display: flex; max-width: 1400px; margin: 0 auto; }
+nav.toc { position: sticky; top: 0; align-self: flex-start; width: 270px; flex: none; max-height: 100vh; overflow: auto;
+  padding: 24px 16px 24px 24px; font-size: 14px; border-right: 1px solid var(--line); }
+nav.toc .home { display: block; margin-bottom: 12px; font-weight: 600; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; }
+nav.toc li { margin: 4px 0; line-height: 1.45; }
+nav.toc a { color: var(--muted); text-decoration: none; }
+nav.toc a:hover { color: var(--accent); }
+main { flex: 1; min-width: 0; padding: 24px 48px 64px; max-width: 1100px; }
+h1, h2, h3, h4 { line-height: 1.35; margin: 1.6em 0 .6em; }
+h1 { font-size: 2em; margin-top: .4em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h2 { font-size: 1.5em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h3 { font-size: 1.25em; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+p, ul, ol, blockquote, pre, .table { margin: 0 0 1em; }
+code { font-family: Consolas, "SFMono-Regular", Menlo, "Microsoft YaHei", monospace; font-size: .88em;
+  background: rgba(175,184,193,.2); padding: .15em .35em; border-radius: 5px; }
+pre { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow: auto;
+  line-height: 1.5; }
+pre code { background: none; padding: 0; font-size: .86em; }
+blockquote { margin-left: 0; padding: 10px 16px; background: var(--quote); border-left: 4px solid var(--accent);
+  border-radius: 0 8px 8px 0; }
+blockquote > :last-child { margin-bottom: 0; }
+.table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .95em; }
+th, td { border: 1px solid var(--line); padding: 6px 12px; vertical-align: top; text-align: left; }
+th { background: var(--soft); font-weight: 600; }
+tr:nth-child(2n) td { background: #fbfcfd; }
+img { max-width: 100%; height: auto; }
+p > img:only-child { display: block; margin: 8px auto; border: 1px solid var(--line); border-radius: 10px; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
+@media (max-width: 900px) { nav.toc { display: none; } main { padding: 16px 20px 48px; } }
+@media print { nav.toc { display: none; } main { max-width: none; padding: 0; } a { color: inherit; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc"><a class="home" href="../index.html">← 全部指南</a>
+<ol>
+<li><a href="#第-1-步--更多副本还是更大的机器">第 1 步 — 更多副本，还是更大的机器？</a></li>
+<li><a href="#第-2-步--运行多个副本">第 2 步 — 运行多个副本</a></li>
+<li><a href="#第-3-步--网关把访客分配给各个-front">第 3 步 — 网关把访客分配给各个 front</a></li>
+<li><a href="#第-4-步--front-把调用分配给各个-back">第 4 步 — front 把调用分配给各个 back</a></li>
+<li><a href="#第-5-步--当一个副本消失时">第 5 步 — 当一个副本消失时</a></li>
+<li><a href="#第-6-步--自动扩缩容程序测量决定执行">第 6 步 — 自动扩缩容程序：测量、决定、执行</a></li>
+<li><a href="#第-7-步--负载loadtestpy">第 7 步 — 负载：loadtest.py</a></li>
+<li><a href="#第-8-步--演示一步一步来">第 8 步 — 演示，一步一步来</a></li>
+<li><a href="#第-9-步--这个演示的局限">第 9 步 — 这个演示的局限</a></li>
+<li><a href="#第-10-步--术语">第 10 步 — 术语</a></li>
+<li><a href="#第-11-步--每个初学者都会犯的错误">第 11 步 — 每个初学者都会犯的错误</a></li>
+<li><a href="#在-vsphere-上同样的副本没有自动扩缩容程序">在 vSphere 上：同样的副本，没有自动扩缩容程序</a></li>
+<li><a href="#在真实项目中">在真实项目中</a></li>
+</ol>
+</nav>
+<main>
+<h1 id="实验环境的扩缩容多个副本以及一个自动扩缩容程序">实验环境的扩缩容：多个副本，以及一个自动扩缩容程序</h1>
+<p><a href="../../local/SCALING.md">English</a> · <strong>中文</strong> · 返回<a href="TUTORIAL.zh.html">教程</a></p>
+<p>当一个站点的访客多到一个程序副本服务不过来时，你可以并排运行<strong>多个副本</strong>，把访客分配给它们。当负载在一天中变化时，可以让一个程序自己增加和删除副本：这就是<strong>自动扩缩容程序（autoscaler</strong>）。实验室 <code>demo</code> 两样都做到了。本指南用一次真实运行的数据说明是怎么做的，并让你自己重复一遍。你不需要任何扩缩容的基础。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>什么</th>
+<th>在哪里</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>一次部署启动多少副本，以及最多允许多少</td>
+<td><code>repos/deploy/clients/demo/instance.yml</code> 中的 <code>replicas: 2</code> 和 <code>max_replicas: 4</code></td>
+</tr>
+<tr>
+<td>副本本身</td>
+<td><code>repos/deploy/compose/prod/compose.yml</code> 中的 <code>deploy: replicas:</code></td>
+</tr>
+<tr>
+<td>谁把访客分配给各个 front</td>
+<td>网关：<code>scripts/gateway-render.sh</code> 中的 <code>server-template</code></td>
+</tr>
+<tr>
+<td>谁把 front 的调用分配给各个 back</td>
+<td>Docker 的 DNS：名字 <code>back</code> 通向每一个 back</td>
+</tr>
+<tr>
+<td>实验室唯一的数据库</td>
+<td>共享 MySQL <code>applab-mysql</code> 上的 <code>app_demo</code></td>
+</tr>
+<tr>
+<td>自动扩缩容程序</td>
+<td><code>devops-lab/autoscale.py</code></td>
+</tr>
+<tr>
+<td>用来测试它的负载</td>
+<td><code>devops-lab/loadtest.py</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><img src="../../diagrams/scaling-01-copies.zh.svg" alt="多个副本，以及谁来分配工作" loading="lazy" /></p>
+<p><strong>怎么读这份指南。</strong> 流程图使用教程的配色（黄色：访客，灰色：网关，蓝色：副本，虚线：负载高时加上的副本，紫色：自动扩缩容程序，绿色：数据）。每一步都以一个<strong>速查</strong>框结束；第 10 步和第 11 步汇总全部内容。</p>
+<hr />
+<h2 id="第-1-步--更多副本还是更大的机器">第 1 步 — 更多副本，还是更大的机器？</h2>
+<p>要服务更多访客，有两种方式：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th></th>
+<th>更大的机器（纵向）</th>
+<th>更多副本（横向）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>你做什么</td>
+<td>给这一个副本更多 CPU 和内存</td>
+<td>并排运行 2 个、3 个、10 个副本</td>
+</tr>
+<tr>
+<td>上限</td>
+<td>你能拿到的最大机器</td>
+<td>几乎没有，只要程序允许</td>
+</tr>
+<tr>
+<td>某个副本出故障</td>
+<td>站点就停了</td>
+<td>其他副本继续服务</td>
+</tr>
+<tr>
+<td>需要什么</td>
+<td>没什么特别的</td>
+<td>前面有一个<strong>负载均衡器</strong>，而且程序不在自己的内存里保存任何东西</td>
+</tr>
+</tbody>
+</table></div>
+<p>最后一行是关键。实验室的 front 和 back 在容器里<strong>什么都不</strong>保存：front 根本没有数据，back 把记录放在 MySQL 中、把文件放在 S3 中。任何副本都能回答任何请求，所以可以随意复制它们。这样的程序叫作<strong>无状态（stateless</strong>）程序。</p>
+<p>数据库正好相反：它<strong>就是</strong>状态本身。两个各自接受写入的 MySQL 副本很快就会不一致。所以实验环境只保留<strong>一台</strong>数据库服务器 <code>applab-mysql</code>，由所有环境共用，每个环境一个数据库和一个用户（<code>app_dev</code>、<code>app_staging</code>、<code>app_demo</code>）。让数据库变强是另一件事：先换更大的服务器，再考虑只读副本、集群或托管服务，而且要提前规划，绝不按请求临时启动。</p>
+<blockquote>
+<p><strong>速查 — 第 1 步</strong></p>
+<ul>
+<li>↕️ <strong>纵向</strong>：更大的机器 · ↔️ <strong>横向</strong>：更多副本</li>
+<li>🧳 <strong>无状态</strong>：容器里不保存任何东西 → 可以复制（front、back）</li>
+<li>🗄️ <strong>数据库</strong>：一台服务器，用其他方式扩展，绝不按请求扩展</li>
+<li>✅ <strong>记住</strong>：副本前面需要一个负载均衡器</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-2-步--运行多个副本">第 2 步 — 运行多个副本</h2>
+<p>三个文件一起工作：</p>
+<ol>
+<li><strong><code>clients/demo/instance.yml</code></strong> 说明要多少个：<pre><code class="language-yaml">replicas: 2
+max_replicas: 4
+</code></pre>
+<code>replicas</code> 是一次部署启动的数量；<code>max_replicas</code> 是自动扩缩容程序的上限。两者都是可选的（默认 1 和 1）。<code>validate</code> 会拒绝不满足 <code>1 &lt;= replicas &lt;= max_replicas &lt;= 8</code> 的值。</li>
+<li><strong><code>ansible/templates/env.j2</code></strong> 把它们作为 <code>FRONT_REPLICAS</code> 和 <code>BACK_REPLICAS</code> 写进实验室的 <code>/opt/app/.env</code>。</li>
+<li><strong><code>compose/prod/compose.yml</code></strong> 使用它们：<pre><code class="language-yaml">back:
+  deploy:
+    replicas: ${BACK_REPLICAS:-1}
+front:
+  deploy:
+    replicas: ${FRONT_REPLICAS:-1}
+</code></pre>
+</li>
+</ol>
+<p>然后 Docker Compose 启动 <code>app-prod-demo-front-1</code>、<code>-front-2</code>、<code>-back-1</code> 和 <code>-back-2</code>。front 的每个副本在网关的网络上都用同一个名字（<code>app-prod-demo-front</code>），back 的每个副本在实验室的网络上也都用同一个名字（<code>back</code>）。正是这个共用的名字让分配成为可能。</p>
+<blockquote>
+<p><strong>速查 — 第 2 步</strong></p>
+<ul>
+<li>🔢 <strong>instance.yml：</strong><code>replicas</code>（启动的数量）和 <code>max_replicas</code>（上限），最多 8</li>
+<li>🧾 <strong>env.j2 → .env：</strong><code>FRONT_REPLICAS</code>、<code>BACK_REPLICAS</code></li>
+<li>🐳 <strong>compose：</strong><code>deploy: replicas:</code>；各副本在网络上共用一个名字</li>
+<li>✅ <strong>记住</strong>：下一次部署会把数量设回 <code>replicas</code></li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-3-步--网关把访客分配给各个-front">第 3 步 — 网关把访客分配给各个 front</h2>
+<p>网关配置中实验室的那条路由：</p>
+<pre><code>backend lab-demo
+    mode http
+    balance roundrobin
+    retry-on conn-failure empty-response
+    http-request disable-l7-retry unless METH_GET
+    server-template front 8 app-prod-demo-front:3000 check resolvers docker init-addr none
+</code></pre>
+<ul>
+<li><code>server-template front 8 …</code> 准备了 <strong>8 个服务器位置</strong>，从 <code>front1</code> 到 <code>front8</code>。HAProxy 一次又一次地向 Docker 的 DNS 询问 <code>app-prod-demo-front</code>，每得到一个地址就填满一个位置。新的副本几秒钟内就会填进一个位置；被删除的副本会让位置空出来。</li>
+<li><code>balance roundrobin</code>：每个新请求依次交给下一个副本。</li>
+<li>在状态页（http://localhost:8404 ）上，实验室显示 <code>front1</code> 和 <code>front2</code> 为 <strong>UP</strong>，六个空位置显示为 <code>MAINT (resolution)</code>：它们没有问题，只是在等副本。</li>
+</ul>
+<p>在下面的演示中，网关的计数器显示 <code>front1</code> 收到 <strong>1334</strong> 个请求，<code>front2</code> 收到 <strong>1333</strong> 个，<code>front3</code> 在它存在期间收到 <strong>570</strong> 个：分配得很均匀。</p>
+<blockquote>
+<p><strong>速查 — 第 3 步</strong></p>
+<ul>
+<li>🎰 <strong>server-template</strong>：8 个位置，根据 Docker 的 DNS 填充</li>
+<li>🔁 <strong>roundrobin</strong>：每个副本轮流一个请求</li>
+<li>🟦 <strong>MAINT (resolution)</strong>：一个空位置，不是故障</li>
+<li>✅ <strong>记住</strong>：副本来来去去时，网关不需要任何修改</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-4-步--front-把调用分配给各个-back">第 4 步 — front 把调用分配给各个 back</h2>
+<p>front 通过 <code>http://back/api/v1/</code> 调用 back。在实验室的网络上，Docker 的 DNS 用<strong>每一个</strong> back 的地址来回答名字 <code>back</code>，而且顺序不断变化，所以新的连接会落到不同的 back 上。</p>
+<p>这比网关的分配要粗略：front 会保持一个连接并重复使用它，所以一个 front 往往会在一段时间里一直使用同一个 back。在负载测试中，两个 back 分别使用了大约 <strong>3 %</strong> 和 <strong>6 %</strong> 的 CPU：两个都在工作，只是不均匀。当层与层之间需要均匀分配时，真实项目会在中间再放一个负载均衡器。对这个实验环境来说，DNS 就够了。</p>
+<blockquote>
+<p><strong>速查 — 第 4 步</strong></p>
+<ul>
+<li>🧭 <strong>名字 <code>back</code></strong>：Docker 的 DNS 返回每一个 back 的地址</li>
+<li>⚖️ <strong>分配</strong>：粗略（连接会被重复使用），但每个 back 都在工作</li>
+<li>✅ <strong>记住</strong>：层与层之间要均匀分配，就需要它自己的负载均衡器</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-5-步--当一个副本消失时">第 5 步 — 当一个副本消失时</h2>
+<p>一个副本随时可能消失：被自动扩缩容程序删除、崩溃、或者被人停掉。访客不应该察觉到。测试方法：在负载进行中停掉一个 front，统计失败的请求数。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th></th>
+<th>网关规则</th>
+<th>失败的请求</th>
+<th>下降</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>之前</td>
+<td>每 2 秒检查一次，失败 3 次才算下线；连接超时 5 秒</td>
+<td>966 个中有 <strong>6</strong> 个</td>
+<td>10 秒内只有大约 5 个请求/秒</td>
+</tr>
+<tr>
+<td>之后</td>
+<td>每秒检查一次，失败 2 次就算下线；连接超时 2 秒；重试</td>
+<td>1427 个中 <strong>0</strong> 个</td>
+<td>没有</td>
+</tr>
+</tbody>
+</table></div>
+<p>起作用的规则，在网关的 <code>defaults</code> 和每条网页路由中：</p>
+<pre><code>timeout connect 2s
+default-server inter 1s fall 2 rise 2
+option redispatch
+retries 2
+retry-on conn-failure empty-response
+http-request disable-l7-retry unless METH_GET
+</code></pre>
+<ul>
+<li><code>inter 1s fall 2 rise 2</code>：每秒敲一次每个副本的门；失败 2 次 = 下线，成功 2 次 = 重新上线。</li>
+<li><code>option redispatch</code> 和 <code>retries 2</code>：连接失败的请求会被交给<strong>另一个</strong>副本。</li>
+<li><code>retry-on … empty-response</code> 加上 <code>disable-l7-retry unless METH_GET</code>：一个副本没有回答就关闭连接时，请求也会被交给别的副本，但只限于 <code>GET</code>（和 <code>HEAD</code>）。表单（<code>POST</code>）绝不会被发送两次：那样会把一个文档上传两次。</li>
+</ul>
+<blockquote>
+<p><strong>速查 — 第 5 步</strong></p>
+<ul>
+<li>🩺 <strong>快速发现</strong>：每秒检查一次，失败 2 次就下线</li>
+<li>🔀 <strong>换一个副本重试</strong>：连接失败总会重试；空回答只对 GET 重试</li>
+<li>✅ <strong>记住</strong>：绝不重试表单：它会执行两次</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-6-步--自动扩缩容程序测量决定执行">第 6 步 — 自动扩缩容程序：测量、决定、执行</h2>
+<p><code>devops-lab/autoscale.py</code> 每 10 秒重复三件事：</p>
+<ol>
+<li><strong>测量。</strong> 它以表格形式读取网关的状态页（<code>http://127.0.0.1:8404/;csv</code>）：实验室到目前为止收到的请求总数（<code>req_tot</code>），以及有多少个 front 是 <code>UP</code>。和上一次读数的差，除以时间，就得到<strong>每秒请求数</strong>。</li>
+<li><strong>决定。</strong> 需要的副本数 = 每秒请求数 ÷ <code>--target</code>（默认 20），向上取整，并限制在 <code>replicas</code> 和 <code>max_replicas</code> 之间。然后：
+<ul>
+<li>需要更多副本 → <strong>立即</strong>加上；</li>
+<li>需要更少副本 → 等到负载持续低于目标 <code>--cooldown</code> 秒（默认 60），再删除<strong>一个</strong>副本，然后再等。短暂的下降绝不会让副本每隔几秒就被创建又删除。</li>
+</ul>
+</li>
+<li><strong>执行。</strong> 通过 SSH、经过网关，以用户 <code>deploy</code> 的身份（和 Ansible 一样）：<pre><code>cd /opt/app &amp;&amp; sudo -n docker compose up -d --no-recreate --scale front=N --scale back=N
+</code></pre>
+<code>--no-recreate</code> 不动正在运行的副本：只改变数量。网关会自己发现变化（第 3 步）。</li>
+</ol>
+<p>front 和 back 一起扩缩容：简单，而且对这个应用是合适的，因为每个页面都会询问 back。<a href="AUTOSCALE.zh.html">自动扩缩容程序</a>指南一步一步地讲解它，并附有更多真实运行的输出。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>默认值</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--lab</code></td>
+<td><code>demo</code></td>
+<td>哪个实验室（它的 <code>clients/&lt;lab&gt;/instance.yml</code>）</td>
+</tr>
+<tr>
+<td><code>--target</code></td>
+<td><code>20</code></td>
+<td>一个副本应该处理的每秒请求数</td>
+</tr>
+<tr>
+<td><code>--interval</code></td>
+<td><code>10</code></td>
+<td>两次测量之间的秒数</td>
+</tr>
+<tr>
+<td><code>--cooldown</code></td>
+<td><code>60</code></td>
+<td>删除一个副本之前，负载需要持续低多少秒</td>
+</tr>
+<tr>
+<td><code>--once</code></td>
+<td></td>
+<td>只测量和决定一次，不做任何修改</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p><strong>速查 — 第 6 步</strong></p>
+<ul>
+<li>📏 <strong>测量</strong>：从网关读取 <code>req_tot</code> 和在线的 front 数量</li>
+<li>🧮 <strong>决定</strong>：⌈速率 ÷ 目标⌉，限制在 replicas 和 max_replicas 之间；立即扩容，冷却之后逐个缩容</li>
+<li>🛠️ <strong>执行</strong>：SSH → <code>docker compose up -d --no-recreate --scale …</code></li>
+<li>✅ <strong>记住：</strong><code>--once</code> 只显示决定，不执行</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-7-步--负载loadtestpy">第 7 步 — 负载：<code>loadtest.py</code></h2>
+<p><code>devops-lab/loadtest.py</code> 启动 <code>--workers</code> 个线程（默认 20），在 <code>--seconds</code> 秒（默认 90）内一个接一个地发送请求，并每 10 秒打印一次速率（<a href="LOADTEST.zh.html">负载测试</a>一步一步地讲解它）：</p>
+<pre><code class="language-powershell">python loadtest.py --workers 4 --seconds 60
+</code></pre>
+<pre><code>4 workers on https://demo.localhost/documents for 60s
+12:06:33    47.5 requests/s   (so far 200: 475)
+12:06:43    47.1 requests/s   (so far 200: 946)
+…
+</code></pre>
+<ul>
+<li>它用实验室的名字，通过 HTTPS 访问 <code>127.0.0.1:443</code> 上的网关，并用实验环境自己的颁发机构（<code>secrets/gateway_ca.crt</code>）检查证书，就像一个信任它的浏览器那样。</li>
+<li>默认页面 <code>/documents</code> 让每个 front 询问一个 back，而 back 会读取数据库：整条链都在工作。它<strong>什么都不写入</strong>。首页 <code>/</code> 会为每个请求在实验室的数据库中记录一次访问。</li>
+<li>在一台电脑上，四个线程大约产生<strong>每秒 48 个请求</strong>：足以让使用 <code>--target 20</code> 的自动扩缩容程序采取行动。</li>
+</ul>
+<blockquote>
+<p><strong>速查 — 第 7 步</strong></p>
+<ul>
+<li>🏋️ <strong>loadtest.py：</strong><code>--workers</code>、<code>--seconds</code>、<code>--path</code>（默认 <code>/documents</code>，只读）</li>
+<li>🔐 <strong>HTTPS</strong>：访问网关，用实验环境的颁发机构检查证书</li>
+<li>✅ <strong>记住</strong>：不要对 <code>/</code> 施加负载：每个请求都会写入一次访问</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-8-步--演示一步一步来">第 8 步 — 演示，一步一步来</h2>
+<p><img src="../../diagrams/scaling-02-demo-run.zh.svg" alt="真实的演示：负载、扩容、冷却、缩容" loading="lazy" /></p>
+<p>在 <code>devops-lab</code> 中打开两个 PowerShell 窗口，并在浏览器中保持 http://localhost:8404 打开。</p>
+<ol>
+<li><strong>窗口 1，自动扩缩容程序</strong>（冷却时间短一些，这样演示只需三分钟）：<pre><code class="language-powershell">python autoscale.py --interval 10 --cooldown 40
+</code></pre>
+</li>
+<li><strong>窗口 2，负载</strong>，在自动扩缩容程序打印出第一行之后：<pre><code class="language-powershell">python loadtest.py --workers 4 --seconds 60
+</code></pre>
+</li>
+<li><strong>观察。</strong> 真实的运行结果：<pre><code>lab demo: between 2 and 4 copies, 20 requests/s per copy, measure every 10s, remove a copy after 40s of low load
+12:06:21     0.0 requests/s  2 copies up  -&gt; keep 2
+12:06:41    47.8 requests/s  2 copies up  -&gt; scale up to 3
+12:07:17    47.9 requests/s  3 copies up  -&gt; keep 3
+12:07:37     0.0 requests/s  3 copies up  -&gt; low load for 10s of 40s: keep 3
+12:08:07     0.0 requests/s  3 copies up  -&gt; scale down to 2
+12:08:18     0.0 requests/s  2 copies up  -&gt; keep 2
+</code></pre>
+每秒 48 个请求 ÷ 20 = 2.4，向上取整为 <strong>3</strong>。在状态页上，<code>front3</code> 变绿。负载停止后，自动扩缩容程序等待 40 秒，然后回到 <strong>2</strong>，也就是 <code>instance.yml</code> 中的 <code>replicas</code>。</li>
+<li><strong>确认没有人察觉</strong>：负载测试以 <code>done: 2783 requests</code> 结束，在增加和删除副本期间，每一个请求都得到了 <code>200</code> 回应。</li>
+<li>用 Ctrl+C <strong>停止自动扩缩容程序</strong>：<code>stopped: the lab keeps the copies it has now</code>。</li>
+</ol>
+<blockquote>
+<p><strong>速查 — 第 8 步</strong></p>
+<ul>
+<li>🪟 <strong>窗口 1：</strong><code>python autoscale.py --interval 10 --cooldown 40</code></li>
+<li>🪟 <strong>窗口 2：</strong><code>python loadtest.py --workers 4 --seconds 60</code></li>
+<li>👀 <strong>观察</strong>：http://localhost:8404 ，<code>front3</code> 出现又消失</li>
+<li>✅ <strong>记住</strong>：副本变化期间，每个请求都得到了回答</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-9-步--这个演示的局限">第 9 步 — 这个演示的局限</h2>
+<p>这个自动扩缩容程序用来讲解思路，不是为真实的生产环境打造的：</p>
+<ul>
+<li><strong>它运行在你的电脑上。</strong> 关掉窗口，就没有任何扩缩容了。编排工具会把它作为一个会自动重启的服务来运行。</li>
+<li><strong>一个实验室，一条规则。</strong> 它只看一个数字（每秒请求数）。真实的自动扩缩容程序还会看 CPU、内存或响应时间，并能同时管理多个服务。</li>
+<li><strong>下一次部署会把它重置</strong>为 <code>replicas</code>：Ansible 写入的是它知道的数量。</li>
+<li><strong>平稳地停止。</strong> front 收到 <code>SIGTERM</code> 后，会先处理完手上的请求再停止。back 运行在 PHP 内置的 web 服务器上，它会立刻停止；真实的 back 运行在一个能平稳停止的真正 web 服务器后面。</li>
+<li><strong>数据库不会变大。</strong> 所有副本共用一个 MySQL（实验环境中 <code>--max-connections=300</code>）。在更大的负载下，数据库通常是第一个瓶颈，而且它是一个单点故障。</li>
+</ul>
+<blockquote>
+<p><strong>速查 — 第 9 步</strong></p>
+<ul>
+<li>🖥️ <strong>运行在你的终端里</strong>，一个实验室，一个测量指标</li>
+<li>🔁 <strong>每次部署都会重置</strong></li>
+<li>🗄️ <strong>数据库</strong>只有一台服务器：下一个瓶颈</li>
+<li>✅ <strong>记住</strong>：真实项目把这件事交给编排工具</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-10-步--术语">第 10 步 — 术语</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>术语</th>
+<th>含义</th>
+<th>在实验环境中</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>副本（replica）</td>
+<td>一个程序的多个运行容器之一</td>
+<td><code>app-prod-demo-front-2</code></td>
+</tr>
+<tr>
+<td>横向 / 纵向扩展</td>
+<td>更多副本 / 更大的机器</td>
+<td><code>replicas</code></td>
+</tr>
+<tr>
+<td>无状态（stateless）</td>
+<td>容器里不保存任何东西，所以任何副本都能回答</td>
+<td>front 和 back</td>
+</tr>
+<tr>
+<td>负载均衡器</td>
+<td>把请求分配给各个副本</td>
+<td>网关</td>
+</tr>
+<tr>
+<td>轮询（round robin）</td>
+<td>每个副本轮流一个请求</td>
+<td><code>balance roundrobin</code></td>
+</tr>
+<tr>
+<td>健康检查</td>
+<td>定期询问每个副本是否有回应</td>
+<td><code>check</code>、<code>inter 1s fall 2</code></td>
+</tr>
+<tr>
+<td>自动扩缩容程序（autoscaler）</td>
+<td>根据测量结果改变副本数量的程序</td>
+<td><code>autoscale.py</code></td>
+</tr>
+<tr>
+<td>冷却时间（cooldown）</td>
+<td>删除一个副本之前，负载需要持续低多久</td>
+<td><code>--cooldown 60</code></td>
+</tr>
+<tr>
+<td>负载测试</td>
+<td>故意发送大量请求，看系统如何表现</td>
+<td><code>loadtest.py</code></td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="第-11-步--每个初学者都会犯的错误">第 11 步 — 每个初学者都会犯的错误</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>现象</th>
+<th>原因</th>
+<th>解决办法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>autoscale.py</code>：<code>scaling failed: … Permission denied</code></td>
+<td>SSH 密钥或网关的 SSH 端口没有回应</td>
+<td><code>ssh -i secrets/lab_ssh_key -p 2222 deploy@127.0.0.1 hostname</code> 必须打印 <code>app-demo</code></td>
+</tr>
+<tr>
+<td>有负载时 <code>autoscale.py</code> 一直显示 <code>keep 2</code></td>
+<td>负载低于 <code>--target</code> × 副本数</td>
+<td>调低 <code>--target</code>，或者给负载测试加线程</td>
+</tr>
+<tr>
+<td>一个新副本始终收不到请求</td>
+<td>副本数超过了网关的 8 个位置</td>
+<td>让 <code>max_replicas</code> 保持在 8 或以下（<code>validate</code> 会检查）</td>
+</tr>
+<tr>
+<td><code>loadtest.py</code>：<code>CERTIFICATE_VERIFY_FAILED</code></td>
+<td><code>secrets/gateway_ca.crt</code> 不存在或是别的颁发机构</td>
+<td>使用实验环境自己的 <code>secrets/gateway_ca.crt</code></td>
+</tr>
+<tr>
+<td>实验室的访问计数暴涨</td>
+<td>负载测试访问的是 <code>/</code></td>
+<td>使用默认的 <code>--path /documents</code></td>
+</tr>
+<tr>
+<td>数量自己回到了 2</td>
+<td>运行了一次部署（<code>demo:lancer</code>）</td>
+<td>这是预期的：它写入 <code>instance.yml</code> 中的 <code>replicas</code></td>
+</tr>
+<tr>
+<td>每个请求都得到 <code>503</code></td>
+<td>没有任何 front 副本回应</td>
+<td>先看状态页，再 <code>docker ps</code>；一次部署会重新启动这些副本</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="在-vsphere-上同样的副本没有自动扩缩容程序">在 vSphere 上：同样的副本，没有自动扩缩容程序</h2>
+<p><a href="../cloud/CLOUD.zh.html">vSphere 上的实验环境站点</a>给生产环境一台自己的 VM <code>prod</code>，它位于一个运行 HAProxy 的 pfSense 防火墙后面。副本的工作方式和本指南一样：<code>deploy-cloud</code> 的 <code>clients/demo/instance.yml</code> 中的 <code>replicas</code> 决定 <code>demo:deployer</code> 启动多少个 front 和 back，front 用名称 <code>back</code> 找到 back，HAProxy 把访客分配给通过健康检查的 front。有三点不同：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>在你 PC 上的实验环境中</th>
+<th>在 vSphere 上</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>网关为每个实验室准备了 8 个位置：<code>max_replicas</code> 最多为 8</td>
+<td>pfSense 的后端 <code>demo</code> 认识 4 台服务器，即 VM 的端口 <code>3000</code> 到 <code>3003</code>：<code>validate</code> 拒绝超过 4</td>
+</tr>
+<tr>
+<td><code>autoscale.py</code> 在有负载时增加和删除副本</td>
+<td><strong>没有任何东西会自动扩缩容。</strong> 无论负载如何，生产环境保持上一次部署的副本数</td>
+</tr>
+<tr>
+<td>状态页：http://localhost:8404</td>
+<td>pfSense，📍 <strong>Services › HAProxy › Stats</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p><code>autoscale.py</code> 没有搬过去：它读取实验环境网关的状态页，并经过这个网关的 <code>2222</code> 端口到达 VM，而在那里这两样都不存在。要改变副本数，编辑 <code>replicas</code>，通过一个合并请求提交，然后点击 ▸ <code>demo:lancer</code>。所有副本共享唯一一台 VM <code>prod</code> 的 CPU 和内存，所以第 1 步的选择仍然成立：在那里，真正的处理能力来自更多的 VM，而不是更多的副本。完整的说明见该指南的<a href="../cloud/CLOUD.zh.html#%E6%89%A9%E7%BC%A9%E5%AE%B9%E5%89%AF%E6%9C%AC%E6%95%B0%E7%94%B1%E8%B0%81%E5%86%B3%E5%AE%9A">扩缩容</a>。</p>
+<blockquote>
+<p><strong>速查 — 在 vSphere 上</strong></p>
+<ul>
+<li>🔢 <strong>同样的副本</strong>：<code>instance.yml</code> 中的 <code>replicas</code>，由 <code>demo:deployer</code> 设置</li>
+<li>🧱 <strong>上限</strong>：4，即 pfSense 认识的端口 <code>3000</code> 到 <code>3003</code></li>
+<li>🚫 <strong>没有自动扩缩容程序</strong>：手动改变副本数，然后 ▸ <code>demo:lancer</code></li>
+<li>✅ <strong>记住</strong>：副本共享一台 VM；更强的处理能力意味着更多的 VM</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="在真实项目中">在真实项目中</h2>
+<p>思路相同，工具更结实。<strong>Kubernetes</strong> 把副本作为 <em>pod</em> 运行在一个 <em>Service</em> 后面，它的 <em>HorizontalPodAutoscaler</em> 根据 CPU 或请求速率增加或删除 pod，也有最小值、最大值，以及类似 <code>--cooldown</code> 的稳定窗口。<strong>云服务商</strong>为虚拟机（负载均衡器后面的自动扩缩容组）和容器提供同样的功能。数据库则另外扩展：更大的服务器、只读副本或托管集群，例如 <code>db.example.com</code>，并根据测量结果提前规划。无论用什么工具，本指南的规则都不变：无状态的副本，带健康检查的负载均衡器，最小值和最大值，删除之前先冷却，以及绝不把表单发送两次。</p>
+
+<footer>由 <code>docs/local/SCALING.zh.md</code> 生成。请修改 Markdown 文件，然后重新运行 <code>python docs/html/build_html.py</code>。</footer>
+</main>
+</div>
+</body>
+</html>

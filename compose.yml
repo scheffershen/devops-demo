@@ -1,0 +1,98 @@
+# Local DevOps lab: GitLab (git + CI + registry), one runner, MinIO (fake S3) and one shared MySQL.
+# Everything listens on 127.0.0.1 only. Start: docker compose up -d   Stop: docker compose stop
+name: applab
+
+services:
+  gitlab:
+    image: gitlab/gitlab-ce:19.6.2-ce.0
+    container_name: applab-gitlab
+    shm_size: 256m
+    ports:
+      - "127.0.0.1:8929:8929"   # web + API + git over HTTP
+      - "127.0.0.1:5050:5050"   # container registry
+    environment:
+      GITLAB_ROOT_PASSWORD: ${GITLAB_ROOT_PASSWORD}
+      GITLAB_OMNIBUS_CONFIG: |
+        external_url 'http://localhost:8929'
+        registry_external_url 'http://localhost:5050'
+        # Small-memory settings (this is a one-user lab).
+        puma['worker_processes'] = 0
+        sidekiq['concurrency'] = 5
+        prometheus_monitoring['enable'] = false
+        gitlab_kas['enable'] = false
+        gitlab_rails['usage_ping_enabled'] = false
+        gitlab_rails['env'] = { 'MALLOC_CONF' => 'dirty_decay_ms:1000,muzzy_decay_ms:1000' }
+        gitaly['env'] = { 'MALLOC_CONF' => 'dirty_decay_ms:1000,muzzy_decay_ms:1000' }
+    volumes:
+      - gitlab_config:/etc/gitlab
+      - gitlab_logs:/var/log/gitlab
+      - gitlab_data:/var/opt/gitlab
+
+  # Host network: the runner and its job containers reach GitLab at the same address as your browser (localhost:8929).
+  runner:
+    image: gitlab/gitlab-runner:alpine-v19.5.3
+    container_name: applab-runner
+    network_mode: host
+    volumes:
+      - runner_config:/etc/gitlab-runner
+      - /var/run/docker.sock:/var/run/docker.sock
+
+  # S3-compatible storage (stands in for cloud S3 buckets). The official minio/minio image is no longer published;
+  # this is Bitnami's archived build, fine for a lab.
+  minio:
+    image: bitnamilegacy/minio:latest
+    container_name: applab-minio
+    restart: unless-stopped     # the sites need it, like MySQL: it comes back with Docker
+    ports:
+      - "127.0.0.1:9000:9000"   # S3 API (this MinIO build has no web console: use mc, see docs/local/COMPOSE.md)
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    volumes:
+      - minio_data:/bitnami/minio/data
+    networks:
+      default:
+      # The private network of the S3 storage: the backs of staging and of the labs join it to reach "s3:9000",
+      # like a cloud storage reached by its address. Nothing else is on it.
+      s3:
+        aliases: [s3]
+
+  # One MySQL server shared by every environment, like a managed database service: one database and one user per
+  # environment (app_dev, app_staging, app_demo), and a user can open its own database only. Terraform creates them
+  # for staging and the labs, bootstrap.py for the dev stack. The backs reach it as "mysql:3306" on the network app-db.
+  mysql:
+    image: mysql:8.4.13
+    container_name: applab-mysql
+    restart: unless-stopped
+    command: ["--innodb-buffer-pool-size=128M", "--performance-schema=OFF", "--max-connections=300"]
+    ports:
+      - "127.0.0.1:3307:3306"   # for Terraform in the pipeline and for a SQL client (3306 is often taken on a PC)
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+    networks:
+      default:
+      # The private network of the database: only the backs (and the dev stack) join it.
+      db:
+        aliases: [mysql]
+
+networks:
+  s3:
+    name: app-s3
+  db:
+    name: app-db
+
+volumes:
+  gitlab_config:
+  gitlab_logs:
+  gitlab_data:
+  runner_config:
+  minio_data:
+  mysql_data:

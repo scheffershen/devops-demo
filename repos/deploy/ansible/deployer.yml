@@ -1,0 +1,137 @@
+# Deploys one release on one lab VM, then checks from outside that the site serves exactly that release.
+# Order: settings -> pull -> backup if migrations are pending -> migrations -> start -> checks.
+# Until "Start or update the stack", the previous version keeps serving the site: a failure before it changes nothing.
+# Variables (-e): lab, release, front_tag, back_tag, host, bucket, s3_endpoint, s3_access_key, db_name, replicas,
+# brand_name, registry.
+# The lab's database lives on the shared MySQL (network app-db), reached with the lab's own user (db_name).
+# The secret key of the lab's S3 user comes from the environment (S3_SECRET_KEY), like the database password.
+# Secrets (registry token, database passwords) are read from the job's environment, never passed on the command line.
+- name: Deploy a release on a lab VM
+  hosts: all
+  become: true
+  gather_facts: false
+  vars:
+    app_dir: /opt/app
+    project: "app-prod-{{ lab }}"
+    backup_file: "backups/pre-migrate-{{ release }}-{{ lookup('pipe', 'date -u +%Y%m%dT%H%M%SZ') }}.sql.gz"
+
+  tasks:
+    - name: Copy the Compose file of the stack
+      ansible.builtin.copy:
+        src: ../compose/prod/compose.yml
+        dest: "{{ app_dir }}/compose.yml"
+        owner: deploy
+        group: deploy
+        mode: "0640"
+
+    - name: Write the settings of this lab and this release
+      ansible.builtin.template:
+        src: templates/env.j2
+        dest: "{{ app_dir }}/.env"
+        owner: deploy
+        group: deploy
+        mode: "0600"
+      no_log: true
+
+    - name: Create the backups folder
+      ansible.builtin.file:
+        path: "{{ app_dir }}/backups"
+        state: directory
+        owner: deploy
+        group: deploy
+        mode: "0700"
+
+    - name: Log in to the image registry
+      ansible.builtin.command:
+        cmd: "docker login -u {{ lookup('env', 'REGISTRY_PULL_USER') }} --password-stdin {{ registry }}"
+        stdin: "{{ lookup('env', 'REGISTRY_PULL_TOKEN') }}"
+      no_log: true
+      changed_when: false
+
+    - name: Pull the images of the release
+      ansible.builtin.command:
+        cmd: docker compose pull
+        chdir: "{{ app_dir }}"
+      changed_when: false
+
+    # Asked to the NEW back image, in a throwaway container. "none" = a release from before the database existed.
+    - name: Count the pending migrations
+      ansible.builtin.command:
+        cmd: >-
+          docker compose run --rm --no-deps back sh -c
+          'if [ -f bin/migrate.php ]; then php bin/migrate.php --pending; else echo none; fi'
+        chdir: "{{ app_dir }}"
+      register: pending_raw
+      changed_when: false
+
+    - name: Remember what the release needs
+      ansible.builtin.set_fact:
+        has_migrations: "{{ pending_raw.stdout_lines[-1] != 'none' }}"
+        pending: "{{ 0 if pending_raw.stdout_lines[-1] == 'none' else pending_raw.stdout_lines[-1] | int }}"
+
+    # Every migration is preceded by a backup: if it goes wrong, this file is the way back.
+    # A throwaway MySQL client container on the network app-db dumps the lab's database with the lab's own user,
+    # whose password stays in the environment, never on a command line.
+    - name: Back up the database before migrating
+      ansible.builtin.shell:
+        cmd: >-
+          set -o pipefail;
+          docker run --rm --network app-db -e MYSQL_PWD mysql:8.4.13
+          mysqldump --single-transaction --no-tablespaces -h mysql -u {{ db_name }} {{ db_name }}
+          | gzip > {{ backup_file }}
+        chdir: "{{ app_dir }}"
+        executable: /bin/bash
+      environment:
+        MYSQL_PWD: "{{ lookup('env', 'DB_PASSWORD') }}"
+      when: pending | int > 0
+
+    - name: Apply the migrations
+      ansible.builtin.command:
+        cmd: docker compose run --rm --no-deps back php bin/migrate.php
+        chdir: "{{ app_dir }}"
+      register: migrate
+      when: pending | int > 0
+
+    - name: Show what was migrated
+      ansible.builtin.debug:
+        msg: "{{ migrate.stdout_lines if pending | int > 0 else 'No pending migration: no backup, nothing applied.' }}"
+
+    - name: Start or update the stack
+      ansible.builtin.command:
+        cmd: docker compose up -d --remove-orphans
+        chdir: "{{ app_dir }}"
+      register: up
+      changed_when: "'Started' in up.stderr or 'Recreated' in up.stderr or 'Created' in up.stderr"
+
+    # Asked from the job, through the gateway, over HTTPS, under the public name: the whole path a visitor takes.
+    - name: Wait until the site serves this release
+      ansible.builtin.uri:
+        url: "https://{{ host }}/versions"
+        ca_path: "{{ lookup('env', 'GATEWAY_CA_CERT') }}"
+        return_content: true
+      register: versions
+      until: >-
+        versions.status == 200
+        and versions.json.front == front_tag
+        and versions.json.back == back_tag
+      retries: 30
+      delay: 2
+      delegate_to: localhost
+      become: false
+
+    # Asked to the back itself, inside its container: 200 only if it reaches its database and the schema is migrated,
+    # and only if its key opens its own bucket.
+    - name: Check the back reaches its database and its bucket
+      ansible.builtin.command:
+        cmd: docker compose exec -T back wget -qO- 'http://127.0.0.1/api/v1/health?db=1&storage=1'
+        chdir: "{{ app_dir }}"
+      register: db_health
+      changed_when: false
+      when: has_migrations | bool
+
+    - name: Report
+      ansible.builtin.debug:
+        msg: >-
+          Lab {{ lab }} serves release {{ release }} (front {{ versions.json.front }}, back {{ versions.json.back }})
+          on https://{{ host }}.
+          Database and storage: {{ db_health.stdout if has_migrations | bool else 'this release does not use them' }}

@@ -1,0 +1,69 @@
+// Configuration of the agent (Grafana Alloy). Three blocks of work, each one ends with "send it to the ops VM".
+// AGENT_HOST, PROMETHEUS_URL and LOKI_URL come from the environment (compose/agent/compose.yml).
+
+// ── 1. The VM's numbers: CPU, memory, disk, network ────────────────────────────────────────────────────────────────
+prometheus.exporter.unix "vm" {
+  procfs_path = "/host/proc"
+  sysfs_path  = "/host/sys"
+  rootfs_path = "/host"
+
+  // The textfiles contain backup results, configured replica counts and Docker health snapshots.
+  textfile {
+    directory = "/var/lib/app-metrics"
+  }
+}
+
+prometheus.scrape "vm" {
+  targets         = prometheus.exporter.unix.vm.targets
+  scrape_interval = "30s"
+  forward_to      = [prometheus.relabel.vm.receiver]
+}
+
+// The exporter labels its numbers job="integrations/unix": the alert rules and the dashboard look for job="node".
+prometheus.relabel "vm" {
+  forward_to = [prometheus.remote_write.ops.receiver]
+
+  rule {
+    target_label = "job"
+    replacement  = "node"
+  }
+}
+
+// Discover the containers on this VM for log collection.
+discovery.docker "containers" {
+  host = "unix:///var/run/docker.sock"
+}
+
+// Docker names a container "/app-staging-front-1": the label `container` keeps the name without the slash.
+discovery.relabel "containers" {
+  targets = discovery.docker.containers.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+}
+
+// ── 3. The containers' logs ────────────────────────────────────────────────────────────────────────────────────────
+loki.source.docker "containers" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.relabel.containers.output
+  labels     = {host = sys.env("AGENT_HOST")}
+  forward_to = [loki.write.ops.receiver]
+}
+
+// ── Where it all goes: the ops VM ──────────────────────────────────────────────────────────────────────────────────
+prometheus.remote_write "ops" {
+  external_labels = {host = sys.env("AGENT_HOST")}
+
+  endpoint {
+    url = sys.env("PROMETHEUS_URL")
+  }
+}
+
+loki.write "ops" {
+  endpoint {
+    url = sys.env("LOKI_URL")
+  }
+}

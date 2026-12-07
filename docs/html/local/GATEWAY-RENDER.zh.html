@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>写出网关的配置：一步一步看 gateway-render.sh</title>
+<style>
+:root { --fg:#1f2328; --muted:#59636e; --line:#d1d9e0; --soft:#f6f8fa; --accent:#0969da; --quote:#eef6ff; }
+* { box-sizing: border-box; }
+html { scroll-padding-top: 16px; }
+body { margin: 0; color: var(--fg); background: #fff; line-height: 1.75; font-size: 16px;
+  font-family: -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC",
+  "Helvetica Neue", Arial, sans-serif; }
+.layout { display: flex; max-width: 1400px; margin: 0 auto; }
+nav.toc { position: sticky; top: 0; align-self: flex-start; width: 270px; flex: none; max-height: 100vh; overflow: auto;
+  padding: 24px 16px 24px 24px; font-size: 14px; border-right: 1px solid var(--line); }
+nav.toc .home { display: block; margin-bottom: 12px; font-weight: 600; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; }
+nav.toc li { margin: 4px 0; line-height: 1.45; }
+nav.toc a { color: var(--muted); text-decoration: none; }
+nav.toc a:hover { color: var(--accent); }
+main { flex: 1; min-width: 0; padding: 24px 48px 64px; max-width: 1100px; }
+h1, h2, h3, h4 { line-height: 1.35; margin: 1.6em 0 .6em; }
+h1 { font-size: 2em; margin-top: .4em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h2 { font-size: 1.5em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h3 { font-size: 1.25em; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+p, ul, ol, blockquote, pre, .table { margin: 0 0 1em; }
+code { font-family: Consolas, "SFMono-Regular", Menlo, "Microsoft YaHei", monospace; font-size: .88em;
+  background: rgba(175,184,193,.2); padding: .15em .35em; border-radius: 5px; }
+pre { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow: auto;
+  line-height: 1.5; }
+pre code { background: none; padding: 0; font-size: .86em; }
+blockquote { margin-left: 0; padding: 10px 16px; background: var(--quote); border-left: 4px solid var(--accent);
+  border-radius: 0 8px 8px 0; }
+blockquote > :last-child { margin-bottom: 0; }
+.table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .95em; }
+th, td { border: 1px solid var(--line); padding: 6px 12px; vertical-align: top; text-align: left; }
+th { background: var(--soft); font-weight: 600; }
+tr:nth-child(2n) td { background: #fbfcfd; }
+img { max-width: 100%; height: auto; }
+p > img:only-child { display: block; margin: 8px auto; border: 1px solid var(--line); border-radius: 10px; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
+@media (max-width: 900px) { nav.toc { display: none; } main { padding: 16px 20px 48px; } }
+@media print { nav.toc { display: none; } main { max-width: none; padding: 0; } a { color: inherit; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc"><a class="home" href="../index.html">← 全部指南</a>
+<ol>
+<li><a href="#第-1-步--一个由程序写出的文件">第 1 步 — 一个由程序写出的文件</a></li>
+<li><a href="#第-2-步--运行它">第 2 步 — 运行它</a></li>
+<li><a href="#第-3-步--它读取什么">第 3 步 — 它读取什么</a></li>
+<li><a href="#第-4-步--工具here-document">第 4 步 — 工具：here-document</a></li>
+<li><a href="#第-5-步--三个遍历实验室的循环">第 5 步 — 三个遍历实验室的循环</a></li>
+<li><a href="#第-6-步--91-行一块一块地看">第 6 步 — 91 行，一块一块地看</a></li>
+<li><a href="#第-7-步--添加一个实验室">第 7 步 — 添加一个实验室</a></li>
+<li><a href="#第-8-步--修改模板-的陷阱">第 8 步 — 修改模板：$ 的陷阱</a></li>
+<li><a href="#第-9-步--从脚本到网关">第 9 步 — 从脚本到网关</a></li>
+<li><a href="#第-10-步--一次安全的修改从头到尾">第 10 步 — 一次安全的修改，从头到尾</a></li>
+<li><a href="#第-11-步--动手试试">第 11 步 — 动手试试</a></li>
+<li><a href="#第-12-步--命令速查表">第 12 步 — 命令速查表</a></li>
+<li><a href="#第-13-步--术语">第 13 步 — 术语</a></li>
+<li><a href="#第-14-步--每个初学者都会犯的错误">第 14 步 — 每个初学者都会犯的错误</a></li>
+<li><a href="#在真实项目中">在真实项目中</a></li>
+</ol>
+</nav>
+<main>
+<h1 id="写出网关的配置一步一步看-gateway-rendersh">写出网关的配置：一步一步看 <code>gateway-render.sh</code></h1>
+<p><a href="../../local/GATEWAY-RENDER.md">English</a> · <strong>中文</strong> · 返回<a href="TUTORIAL.zh.html">教程</a></p>
+<p>挡在每个站点前面的网关只读一个文件：<code>haproxy.cfg</code>。没有人手动输入这个文件：一个小脚本 <code>repos/deploy/scripts/gateway-render.sh</code> 在每次流水线运行时根据实验环境的文件把它<strong>写出来</strong>。本指南打开这个脚本：它读取什么，一个 shell 脚本怎样打印出一个 91 行的文件，添加一个实验室时会改变什么，以及怎样修改它而不弄坏网关。所有输出都是真实的。你不需要任何 shell 基础。配置中每一行对 HAProxy 意味着什么，在<a href="GATEWAY.zh.html">网关指南</a>中讲解；这里我们看文本是怎样生成的。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>命令（PowerShell，在 <code>repos/deploy</code> 中）</th>
+<th>它做什么</th>
+<th>会改变什么吗？</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>docker run --rm -v &quot;${PWD}:/repo&quot; -w /repo docker:29.9.3-cli sh scripts/gateway-render.sh</code></td>
+<td>打印仓库所描述的配置</td>
+<td>不会，它只打印</td>
+</tr>
+<tr>
+<td><code>docker exec app-gateway cat /usr/local/etc/haproxy/haproxy.cfg</code></td>
+<td>打印网关现在使用的配置</td>
+<td>不会</td>
+</tr>
+<tr>
+<td>在 <code>main</code> 上 <code>git push</code></td>
+<td>作业 <code>gateway:apply</code> 生成这个文件并交给网关</td>
+<td><strong>会</strong>：网关重新加载</td>
+</tr>
+</tbody>
+</table></div>
+<p><img src="../../diagrams/gwr-01-inputs-output.zh.svg" alt="gateway-render.sh：读入文件，写出一份配置" loading="lazy" /></p>
+<p><strong>怎么读这份指南。</strong> 流程图使用教程的配色（绿色：文件和运行中的网关，紫色：脚本和流水线的作业，灰色：固定文本和网关的文件，蓝色：带变量的文本）。每一步都以一个<strong>速查</strong>框结束；第 12 步汇总所有命令。</p>
+<hr />
+<h2 id="第-1-步--一个由程序写出的文件">第 1 步 — 一个由程序写出的文件</h2>
+<p>想一想邮件合并：一封带空白的信（<code>亲爱的 ___</code>），一份名单，以及一个为名单上每个人打印一封信的程序。<code>gateway-render.sh</code> 对网关做的就是同一件事：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>邮件合并</th>
+<th><code>gateway-render.sh</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>带空白的信</td>
+<td>配置的固定文本，写在脚本里</td>
+</tr>
+<tr>
+<td>名单</td>
+<td><code>STAGING_HOST</code> 和每个 <code>clients/&lt;lab&gt;/instance.yml</code></td>
+</tr>
+<tr>
+<td>打印出来的信</td>
+<td><code>haproxy.cfg</code>，打印在屏幕上</td>
+</tr>
+</tbody>
+</table></div>
+<p>为什么不干脆把 <code>haproxy.cfg</code> 放在仓库里手动编辑？</p>
+<ul>
+<li><strong>描述一个实验室只有一个地方。</strong> 实验室的主机名和 SSH 端口只写一次，写在它的 <code>instance.yml</code> 中。网关的路由、它的证书和实验室的部署都从那里读取。手写的 <code>haproxy.cfg</code> 会是第二份副本，总有人忘记更新它。</li>
+<li><strong>添加一个实验室会自动加上它的路由</strong>（第 7 步）。</li>
+<li><strong>网关永远不被手动编辑。</strong> 它的文件始终是脚本针对仓库某一个提交的输出。第一行就是这样说的：</li>
+</ul>
+<pre><code># Written by scripts/gateway-render.sh. Do not edit on the gateway: the next pipeline overwrites it.
+</code></pre>
+<p>（意思是：由 scripts/gateway-render.sh 写出。不要在网关上编辑：下一条流水线会覆盖它。）这样生成的文件叫作<strong>生成的文件</strong>（generated file），而脚本叫作<strong>模板</strong>（template，或渲染器）。</p>
+<blockquote>
+<p><strong>速查 — 第 1 步</strong></p>
+<ul>
+<li>✉️ <strong>邮件合并：</strong> 固定文本 + 一份清单 → 一个文件</li>
+<li>📍 <strong>每个实验室一个地方：</strong> <code>instance.yml</code>，所有东西都读它</li>
+<li>✅ <strong>记住：</strong> 修改脚本或实验室的文件，永远不要修改网关的文件</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-2-步--运行它">第 2 步 — 运行它</h2>
+<p>脚本只<strong>打印</strong>：它不改变任何东西，不需要秘密，也不需要实验环境在运行。在 PowerShell 中，进入 <code>repos/deploy</code>（<code>docker:29.9.3-cli</code> 镜像带有 <code>sh</code>，而 PowerShell 没有）：</p>
+<pre><code class="language-powershell">docker run --rm -v &quot;${PWD}:/repo&quot; -w /repo docker:29.9.3-cli sh scripts/gateway-render.sh
+</code></pre>
+<p>真实输出的开头几行：</p>
+<pre><code># Written by scripts/gateway-render.sh. Do not edit on the gateway: the next pipeline overwrites it.
+
+global
+    log stdout format raw local0 info
+
+defaults
+    log global
+    timeout connect 2s
+…
+</code></pre>
+<p>一共 91 行。在 Git Bash 中，<code>sh scripts/gateway-render.sh</code> 给出同样的文本。</p>
+<p>现在来证明网关运行的正是这段文本。把打印出来的文件和网关里的文件比较一下：</p>
+<pre><code class="language-powershell">$rendered = docker run --rm -v &quot;${PWD}:/repo&quot; -w /repo docker:29.9.3-cli sh scripts/gateway-render.sh
+$live = docker exec app-gateway cat /usr/local/etc/haproxy/haproxy.cfg
+&quot;rendered: $($rendered.Count) lines, live: $($live.Count) lines&quot;
+Compare-Object $rendered $live
+</code></pre>
+<pre><code>rendered: 91 lines, live: 91 lines
+</code></pre>
+<p><code>Compare-Object</code> 什么都没打印：没有一行不同。（如果你的仓库副本有还没推送的修改，两者就会不同，<code>Compare-Object</code> 会用 <code>&lt;=</code> 标出打印出来的文件中的行，用 <code>=&gt;</code> 标出网关的文件中的行。）</p>
+<blockquote>
+<p><strong>速查 — 第 2 步</strong></p>
+<ul>
+<li>🖨️ <strong>生成：</strong> <code>docker run … sh scripts/gateway-render.sh</code>（或在 Git Bash 中 <code>sh scripts/gateway-render.sh</code>）</li>
+<li>🔍 <strong>在用的文件：</strong> <code>docker exec app-gateway cat /usr/local/etc/haproxy/haproxy.cfg</code></li>
+<li>✅ <strong>记住：</strong> <code>Compare-Object</code> 没有输出 = 网关运行的正是仓库所说的</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-3-步--它读取什么">第 3 步 — 它读取什么</h2>
+<p>脚本读取三类值。其中五个来自 <code>scripts/lib.sh</code>，也就是 deploy 脚本共用的辅助文件：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>变量</th>
+<th>值</th>
+<th>在输出中出现在哪里</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GATEWAY_CONF</code></td>
+<td><code>/usr/local/etc/haproxy</code></td>
+<td>证书的路径：<code>bind :443 ssl crt /usr/local/etc/haproxy/site.pem</code></td>
+</tr>
+<tr>
+<td><code>GATEWAY_SLOTS</code></td>
+<td><code>8</code></td>
+<td>每个站点的位置数：<code>server-template front 8 …</code></td>
+</tr>
+<tr>
+<td><code>GATEWAY_STATS_PORT</code></td>
+<td><code>8404</code></td>
+<td>状态页面：<code>bind :8404</code></td>
+</tr>
+<tr>
+<td><code>GATEWAY_NETWORK</code></td>
+<td><code>app-edge</code></td>
+<td>只出现在一条注释中</td>
+</tr>
+<tr>
+<td><code>STAGING_HOST</code></td>
+<td><code>staging.localhost</code>（除非流水线给出别的值）</td>
+<td>预发布环境的路由：<code>use_backend staging if { … -i staging.localhost }</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>以及每个实验室 <code>clients/&lt;lab&gt;/instance.yml</code> 中的两个键：<code>host</code>（它的网页路由）和 <code>ssh_port</code>（它的 SSH 路由）。没有别的了：不读发布版本，不读存储桶，也不读副本数。</p>
+<p><code>STAGING_HOST</code> 可以从外部给出，这正好展示了这种变量是怎样工作的。在 Git Bash 中：</p>
+<pre><code class="language-sh">STAGING_HOST=preview.localhost sh scripts/gateway-render.sh | grep preview
+</code></pre>
+<pre><code>    use_backend staging if { req.hdr(host),host_only -i preview.localhost }
+</code></pre>
+<p>在 <code>lib.sh</code> 中，<code>STAGING_HOST=&quot;${STAGING_HOST:-staging.localhost}&quot;</code> 这一行的意思是“保留从外部给出的值，否则用 <code>staging.localhost</code>”。流水线在 <code>.gitlab-ci.yml</code> 中设置它，值相同。</p>
+<blockquote>
+<p><strong>速查 — 第 3 步</strong></p>
+<ul>
+<li>🧰 <strong>来自 lib.sh：</strong> <code>GATEWAY_CONF</code>、<code>GATEWAY_SLOTS</code>、<code>GATEWAY_STATS_PORT</code>、<code>GATEWAY_NETWORK</code></li>
+<li>🏷️ <strong>STAGING_HOST：</strong> 预发布环境的名字，<code>${…:-默认值}</code> 保留外部给出的值</li>
+<li>📄 <strong>每个实验室：</strong> <code>host</code> 和 <code>ssh_port</code>，没有别的</li>
+<li>✅ <strong>记住：</strong> <code>instance.yml</code> 的其他键永远不会改变网关</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-4-步--工具here-document">第 4 步 — 工具：here-document</h2>
+<p>几乎整个脚本都由这样的块组成（有删节）：</p>
+<pre><code class="language-sh">cat &lt;&lt;EOF
+    default_backend no-site
+
+# Any other name: a plain 404, so nothing is served by accident.
+backend no-site
+    mode http
+    http-request return status 404 content-type &quot;text/plain&quot; string &quot;No site is published under this name.\n&quot;
+…
+EOF
+</code></pre>
+<p><code>cat &lt;&lt;EOF … EOF</code> 是一个 <strong>here-document</strong>（嵌入文档）：两行 <code>EOF</code> 之间的所有内容都交给 <code>cat</code>，由它打印出来。打印之前，shell 会把每个 <code>$名字</code> 替换成变量的值。这就是全部的“模板引擎”：文本，加上由 shell 填写的 <code>$名字</code> 空白。</p>
+<p>开头的两行定下规则：</p>
+<pre><code class="language-sh">set -eu
+. scripts/lib.sh
+</code></pre>
+<ul>
+<li><code>set -eu</code> 在第一个失败的命令处（<code>-e</code>）和第一个<strong>不存在的变量</strong>处（<code>-u</code>）停止脚本。第二点对模板很重要：拼错的 <code>$GATEWAY_SLOT</code> 会让一切停下，而不是打印出一个空白（第 8 步）。</li>
+<li><code>. scripts/lib.sh</code>（一个点，然后一个文件）把 <code>lib.sh</code> 读进脚本，这样它的变量和函数在这里也存在。</li>
+</ul>
+<blockquote>
+<p><strong>速查 — 第 4 步</strong></p>
+<ul>
+<li>📜 <strong>here-document：</strong> <code>cat &lt;&lt;EOF</code> … <code>EOF</code> 打印两者之间的文本</li>
+<li>🔤 <strong>空白：</strong> 每个 <code>$名字</code> 都由 shell 填写</li>
+<li>🛑 <strong>set -eu：</strong> 缺少变量就会让脚本停止</li>
+<li>✅ <strong>记住：</strong> 模板引擎就是 shell 本身</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-5-步--三个遍历实验室的循环">第 5 步 — 三个遍历实验室的循环</h2>
+<p>依赖实验室的部分由三个 <code>for</code> 循环写出，每个都遍历同一份清单：</p>
+<pre><code class="language-sh">for lab in $(labs); do
+  host=&quot;$(yaml_get &quot;clients/$lab/instance.yml&quot; host)&quot;
+  echo &quot;    use_backend lab-$lab if { req.hdr(host),host_only -i $host }&quot;
+done
+</code></pre>
+<ul>
+<li><code>labs</code>（来自 <code>lib.sh</code>）打印 <code>clients/</code> 下每个含有 <code>instance.yml</code> 的文件夹名，每行一个，按字母顺序。<code>$( … )</code> 把这份清单放进 <code>for</code>。</li>
+<li><code>yaml_get 文件 键</code>（也来自 <code>lib.sh</code>）读取文件中的一行 <code>key: value</code>。</li>
+<li><code>echo</code> 为每个实验室打印一行。</li>
+</ul>
+<p>第二个循环为每个实验室打印一节 <code>backend lab-&lt;lab&gt;</code>，第三个为每个实验室打印一节 <code>listen ssh-&lt;lab&gt;</code>：</p>
+<pre><code class="language-sh">for lab in $(labs); do
+  port=&quot;$(yaml_get &quot;clients/$lab/instance.yml&quot; ssh_port)&quot;
+  cat &lt;&lt;EOF
+listen ssh-$lab
+    mode tcp
+    bind :$port
+    option tcplog
+    timeout client 1h
+    timeout server 1h
+    server vm app-$lab-vm:22 resolvers docker init-addr none
+
+EOF
+done
+</code></pre>
+<p>为什么是三个循环而不是一个？因为 HAProxy 要求这些片段放在不同的位置：每一行 <code>use_backend</code> 都在 <code>frontend https</code> 里面，然后是各个 <code>backend</code> 节，然后是 SSH 的各节。脚本从上到下打印文件，所以它要把实验室遍历三遍。</p>
+<p>容器名只来自实验室的名字：站点是 <code>app-prod-&lt;lab&gt;-front</code>，VM 是 <code>app-&lt;lab&gt;-vm</code>。这正是实验室的部署给它的容器起的名字。</p>
+<blockquote>
+<p><strong>速查 — 第 5 步</strong></p>
+<ul>
+<li>🔁 <strong>labs：</strong> 每个含有 <code>instance.yml</code> 的 <code>clients/*/</code>，按字母顺序</li>
+<li>📄 <strong>yaml_get：</strong> 文件中的一个 <code>key: value</code></li>
+<li>3️⃣ <strong>三个循环：</strong> use_backend 行、backend 节、SSH 节</li>
+<li>✅ <strong>记住：</strong> 文件从上到下打印，所以实验室要遍历三遍</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-6-步--91-行一块一块地看">第 6 步 — 91 行，一块一块地看</h2>
+<p><img src="../../diagrams/gwr-02-pieces.zh.svg" alt="91 行，一块一块地看：每一块从哪里来" loading="lazy" /></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>输出中的片段</th>
+<th>由什么生成</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>global</code>、<code>defaults</code>、<code>resolvers docker</code></td>
+<td>固定文本（注释中提到 <code>$GATEWAY_NETWORK</code>）</td>
+</tr>
+<tr>
+<td><code>frontend http</code>（重定向到 HTTPS）</td>
+<td>固定文本</td>
+</tr>
+<tr>
+<td><code>frontend https</code></td>
+<td>固定文本 + <code>$GATEWAY_CONF</code> + <code>$STAGING_HOST</code></td>
+</tr>
+<tr>
+<td>每个实验室一行 <code>use_backend lab-&lt;lab&gt;</code></td>
+<td>循环 1（<code>host</code>）</td>
+</tr>
+<tr>
+<td><code>default_backend no-site</code> 和 <code>backend no-site</code></td>
+<td>固定文本</td>
+</tr>
+<tr>
+<td><code>backend staging</code></td>
+<td>固定文本 + <code>$GATEWAY_SLOTS</code></td>
+</tr>
+<tr>
+<td>每个实验室一节 <code>backend lab-&lt;lab&gt;</code></td>
+<td>循环 2</td>
+</tr>
+<tr>
+<td>每个实验室一节 <code>listen ssh-&lt;lab&gt;</code></td>
+<td>循环 3（<code>ssh_port</code>）</td>
+</tr>
+<tr>
+<td><code>frontend stats</code></td>
+<td>固定文本 + <code>$GATEWAY_STATS_PORT</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>输出中的注释（<code># The sites are other containers…</code>）也是固定文本的一部分：它们写在脚本里，让任何读网关文件的人都能知道每一部分是做什么的。每一节对 HAProxy 意味着什么，在<a href="GATEWAY.zh.html#%E7%AC%AC-3-%E6%AD%A5--%E9%98%85%E8%AF%BB-haproxycfg">网关指南第 3 步</a>中讲解。</p>
+<blockquote>
+<p><strong>速查 — 第 6 步</strong></p>
+<ul>
+<li>⬜ <strong>固定的：</strong> global、defaults、resolvers、http、no-site</li>
+<li>🟦 <strong>带变量的：</strong> https、staging、stats</li>
+<li>🟪 <strong>每个实验室一份：</strong> use_backend 行、backend、listen ssh</li>
+<li>✅ <strong>记住：</strong> 网关文件中的注释来自脚本</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-7-步--添加一个实验室">第 7 步 — 添加一个实验室</h2>
+<p><img src="../../diagrams/gwr-03-add-a-lab.zh.svg" alt="新文件夹 clients/acme/：出现三块，其他什么都不变" loading="lazy" /></p>
+<p>在仓库的一个副本中，添加了一个文件夹 <code>clients/acme/</code>：它是复制的 <code>clients/demo/</code>，设置了 <code>host: acme.localhost</code>、<code>ssh_port: 2223</code> 和它自己的存储桶。再运行一次脚本，比较两次的输出（真实的 <code>diff</code>，只保留改变的部分）：</p>
+<pre><code class="language-diff">     use_backend staging if { req.hdr(host),host_only -i staging.localhost }
++    use_backend lab-acme if { req.hdr(host),host_only -i acme.localhost }
+     use_backend lab-demo if { req.hdr(host),host_only -i demo.localhost }
+…
++backend lab-acme
++    mode http
++    balance roundrobin
++    retry-on conn-failure empty-response
++    http-request disable-l7-retry unless METH_GET
++    server-template front 8 app-prod-acme-front:3000 check resolvers docker init-addr none
++
+ backend lab-demo
+…
++listen ssh-acme
++    mode tcp
++    bind :2223
++    option tcplog
++    timeout client 1h
++    timeout server 1h
++    server vm app-acme-vm:22 resolvers docker init-addr none
++
+ listen ssh-demo
+</code></pre>
+<p>从 91 行变成 107 行：一行、一个 7 行的节和一个 8 行的节，各来自一个循环。<code>acme</code> 排在 <code>demo</code> 前面，因为 <code>labs</code> 按字母顺序列出文件夹。没有人为新实验室写一行 HAProxy。</p>
+<p>添加实验室的其余工作（它在 <code>.gitlab-ci.yml</code> 中的阶段、一个空闲的端口、一个新的存储桶）在 <a href="DEPLOY.zh.html">deploy 仓库指南</a>中；<code>validate</code> 会拒绝主机名或端口已被使用的实验室（<a href="VALIDATE.zh.html">部署之前先检查</a>，第 6 步）。</p>
+<blockquote>
+<p><strong>速查 — 第 7 步</strong></p>
+<ul>
+<li>➕ <strong>新实验室：</strong> +1 行 <code>use_backend</code>，+1 节 <code>backend</code>，+1 节 <code>listen ssh</code></li>
+<li>🔤 <strong>顺序：</strong> 按文件夹名的字母顺序</li>
+<li>✅ <strong>记住：</strong> 实验室的路由只来自它自己的文件夹</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-8-步--修改模板-的陷阱">第 8 步 — 修改模板：<code>$</code> 的陷阱</h2>
+<p>改变网关的行为（一个超时、一个请求头）意味着修改脚本中的固定文本。那里有一个陷阱在等着你：<strong>shell 会填写 here-document 中的每一个 <code>$</code></strong>，即使你是写给 HAProxy 的。</p>
+<p>HAProxy 自己可以读取环境变量，写法是 <code>${NAME}</code>。下面是在仓库的一个副本中，把这样一行加进模板后发生的事：</p>
+<pre><code>    http-request set-header X-Gateway ${HOSTNAME_OF_GATEWAY}
+</code></pre>
+<p>shell 试图填写 <code>${HOSTNAME_OF_GATEWAY}</code>，找不到这个变量，于是 <code>set -u</code> 让脚本停止（真实输出，在 <code>docker:29.9.3-cli</code> 镜像中）：</p>
+<pre><code>scripts/gateway-render.sh: line 8: HOSTNAME_OF_GATEWAY: parameter not set
+</code></pre>
+<p>注意行号：<strong>8</strong>，也就是 here-document 开始的地方（<code>cat &lt;&lt;EOF</code>），而不是 <code>$</code> 所在的地方。当 shell 报出的是一个 here-document 的第一行时，就在整个块里找 <code>$</code>。</p>
+<p>解决办法是在 <code>$</code> 前面加一个反斜杠，它告诉 shell“把这个 <code>$</code> 原样打印”：</p>
+<pre><code>    http-request set-header X-Gateway \${HOSTNAME_OF_GATEWAY}
+</code></pre>
+<p>打印出来是</p>
+<pre><code>    http-request set-header X-Gateway ${HOSTNAME_OF_GATEWAY}
+</code></pre>
+<p>这些块的另外两条规则：</p>
+<ul>
+<li>反斜杠后面跟一个字母会被保留：404 信息末尾的 <code>\n</code> 以 <code>\n</code> 的形式到达 HAProxy，由 HAProxy 把它变成换行。</li>
+<li>设置保持四个空格的缩进，节的名字不缩进：输出就是两行 <code>EOF</code> 之间的文本，一字不差。</li>
+</ul>
+<blockquote>
+<p><strong>速查 — 第 8 步</strong></p>
+<ul>
+<li>💲 在 <code>cat &lt;&lt;EOF</code> 中<strong>每个 <code>$</code> 都会被填写</strong></li>
+<li>↩️ <strong><code>\$</code></strong> 为 HAProxy 保留一个 <code>$</code></li>
+<li>🔎 <strong>错误报在 <code>cat &lt;&lt;EOF</code> 那一行：</strong> 在块里找 <code>$</code></li>
+<li>✅ <strong>记住：</strong> 两行 <code>EOF</code> 之间的内容会被原样打印</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-9-步--从脚本到网关">第 9 步 — 从脚本到网关</h2>
+<p>打印出的文本通过 deploy 流水线中的两个作业到达网关：</p>
+<ol>
+<li>
+<p><strong><code>validate</code></strong>（每条流水线）生成文件，并让 HAProxy <strong>检查</strong>它，不启动任何东西：在网关自己的镜像中运行 <code>haproxy -c</code>。HAProxy 拒绝的文件会让流水线变红（<a href="VALIDATE.zh.html">部署之前先检查</a>，第 8 步）。</p>
+</li>
+<li>
+<p><strong><code>gateway:apply</code></strong>（在 <code>main</code> 上）再生成一次文件，并和网关当前的文件比较：</p>
+<ul>
+<li>相同：<code>configuration: unchanged</code>（配置：未改变），什么都不发生；</li>
+<li>不同：HAProxy 再检查一次，然后网关<strong>重新加载</strong>（读取新文件而不切断已打开的连接），如果端口清单变了（比如添加了新实验室之后）则<strong>重新创建</strong>。</li>
+</ul>
+<p>它的五个步骤在<a href="GATEWAY.zh.html#%E7%AC%AC-6-%E6%AD%A5--gatewayapply-%E7%9A%84%E4%BA%94%E4%B8%AA%E6%AD%A5%E9%AA%A4">网关指南第 6 步</a>中讲述，详细内容在<a href="GATEWAY-APPLY.zh.html">让网关保持最新</a>中。</p>
+</li>
+</ol>
+<p>因为同样的文件总是给出同样的文本，再运行一次流水线不会改变任何东西。也因为网关只接收这段文本，在网关里手动做的修改会在下一条流水线时消失。</p>
+<blockquote>
+<p><strong>速查 — 第 9 步</strong></p>
+<ul>
+<li>✅ <strong>validate：</strong> 每条流水线都对生成的文件运行 <code>haproxy -c</code></li>
+<li>🔄 <strong>gateway:apply：</strong> 未改变 → 什么都不做 · 改变 → 检查、重新加载（新端口则重新创建）</li>
+<li>✅ <strong>记住：</strong> 同样的文件，同样的文本，什么都不用做</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-10-步--一次安全的修改从头到尾">第 10 步 — 一次安全的修改，从头到尾</h2>
+<p>假设你想让网关等待慢站点 90 秒，而不是 60 秒。在 <code>repos/deploy</code> 中：</p>
+<ol>
+<li><strong>修改模板。</strong> 在 <code>scripts/gateway-render.sh</code> 的 <code>defaults</code> 块中：<code>timeout server 60s</code> → <code>timeout server 90s</code>。</li>
+<li><strong>看看结果。</strong> 生成文件并找到那一行：<pre><code class="language-powershell">docker run --rm -v &quot;${PWD}:/repo&quot; -w /repo docker:29.9.3-cli sh scripts/gateway-render.sh | Select-String &quot;timeout server&quot;
+</code></pre>
+</li>
+<li><strong>让 HAProxy 检查它。</strong> 运行 <code>validate</code>（命令在<a href="VALIDATE.zh.html">部署之前先检查</a>第 3 步中）。<code>Everything is valid.</code> 表示 HAProxy 接受新文件。</li>
+<li><strong>推送一个分支，打开一个合并请求。</strong> 它的流水线运行 <code>validate</code>；只有它是绿色时才能合并。</li>
+<li><strong>合并。</strong> <code>main</code> 的流水线运行 <code>gateway:apply</code>，它会让网关重新加载。</li>
+<li><strong>检查网关。</strong> <code>docker exec app-gateway cat /usr/local/etc/haproxy/haproxy.cfg | Select-String &quot;timeout server&quot;</code> 显示 <code>90s</code>，而第 2 步的比较又没有输出了。</li>
+</ol>
+<p>对模板的任何修改都走同一条路：编辑、生成、检查、合并，然后让流水线把它送达。</p>
+<blockquote>
+<p><strong>速查 — 第 10 步</strong></p>
+<ul>
+<li>✏️ <strong>编辑</strong>脚本 · 🖨️ <strong>生成</strong> · ✅ <strong>validate</strong> · 🔀 <strong>合并请求</strong> · 🚀 <strong>main</strong></li>
+<li>✅ <strong>记住：</strong> 只有 <code>gateway:apply</code> 会改变网关</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-11-步--动手试试">第 11 步 — 动手试试</h2>
+<p>全部在 <code>repos/deploy</code> 中进行；每次修改都用 <code>git restore</code> 撤销（或删除你添加的文件夹），最后运行 <code>git status</code>。</p>
+<ol>
+<li><strong>生成并计数。</strong> 运行第 2 步的命令，并加上 <code>| Measure-Object -Line</code>：是 91 吗？</li>
+<li><strong>和网关比较。</strong> 运行第 2 步的 <code>Compare-Object</code> 那几行。没有输出吗？</li>
+<li><strong>添加一个实验室。</strong> <code>Copy-Item -Recurse clients/demo clients/acme</code>，然后在 <code>clients/acme/instance.yml</code> 中设置 <code>host: acme.localhost</code> 和 <code>ssh_port: 2223</code>。再生成一次：找到三个新的片段。撤销：<code>Remove-Item -Recurse clients/acme</code>。</li>
+<li><strong>触发陷阱。</strong> 在某个 <code>cat &lt;&lt;EOF</code> 块里一行的末尾加上 <code>${NOTHING}</code>，生成，读一读错误和它的行号。然后写成 <code>\${NOTHING}</code> 再生成一次。撤销：<code>git restore scripts/gateway-render.sh</code>。</li>
+<li><strong>临时改变预发布环境的名字。</strong> 在 Git Bash 中：<code>STAGING_HOST=preview.localhost sh scripts/gateway-render.sh</code>。哪一行变了？</li>
+</ol>
+<hr />
+<h2 id="第-12-步--命令速查表">第 12 步 — 命令速查表</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>我想要……</th>
+<th>命令（PowerShell，在 <code>repos/deploy</code> 中）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>打印仓库的配置</td>
+<td><code>docker run --rm -v &quot;${PWD}:/repo&quot; -w /repo docker:29.9.3-cli sh scripts/gateway-render.sh</code></td>
+</tr>
+<tr>
+<td>同样的事，在 Git Bash 中</td>
+<td><code>sh scripts/gateway-render.sh</code></td>
+</tr>
+<tr>
+<td>打印网关当前的文件</td>
+<td><code>docker exec app-gateway cat /usr/local/etc/haproxy/haproxy.cfg</code></td>
+</tr>
+<tr>
+<td>比较两者</td>
+<td>第 2 步的 <code>$rendered</code> / <code>$live</code> / <code>Compare-Object</code> 那几行</td>
+</tr>
+<tr>
+<td>在输出中找一行</td>
+<td>加上 <code>| Select-String &quot;&lt;文本&gt;&quot;</code></td>
+</tr>
+<tr>
+<td>让 HAProxy 检查它</td>
+<td><code>validate</code>（<a href="VALIDATE.zh.html">部署之前先检查</a>，第 3 步）</td>
+</tr>
+<tr>
+<td>撤销测试时的修改</td>
+<td><code>git restore scripts/gateway-render.sh</code></td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="第-13-步--术语">第 13 步 — 术语</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>术语</th>
+<th>含义</th>
+<th>在实验环境中</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>生成的文件（generated file）</td>
+<td>由程序写出、从不手写的文件</td>
+<td><code>haproxy.cfg</code></td>
+</tr>
+<tr>
+<td>模板（template）</td>
+<td>带有待填空白的固定文本</td>
+<td><code>gateway-render.sh</code></td>
+</tr>
+<tr>
+<td>渲染 / 生成（render）</td>
+<td>填写模板并打印结果</td>
+<td>运行这个脚本</td>
+</tr>
+<tr>
+<td>here-document（嵌入文档）</td>
+<td>夹在两个标记之间、交给一个命令的一块文本</td>
+<td><code>cat &lt;&lt;EOF</code> … <code>EOF</code></td>
+</tr>
+<tr>
+<td>变量展开（variable expansion）</td>
+<td>shell 把 <code>$名字</code> 替换成它的值</td>
+<td><code>$GATEWAY_SLOTS</code> → <code>8</code></td>
+</tr>
+<tr>
+<td>转义（escape）</td>
+<td>让一个字符保持原样的反斜杠</td>
+<td><code>\$</code></td>
+</tr>
+<tr>
+<td>唯一可信来源（single source of truth）</td>
+<td>一件事实只写在一个地方</td>
+<td>实验室的 <code>instance.yml</code></td>
+</tr>
+<tr>
+<td>重新加载（reload）</td>
+<td>程序不停止就重新读取它的配置</td>
+<td><code>gateway:apply</code>、<code>docker kill -s HUP</code></td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="第-14-步--每个初学者都会犯的错误">第 14 步 — 每个初学者都会犯的错误</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>症状</th>
+<th>原因</th>
+<th>解决办法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>在网关里做的修改消失了</td>
+<td>下一条流水线重新写出了这个文件</td>
+<td>修改脚本，然后合并</td>
+</tr>
+<tr>
+<td><code>line 8: …: parameter not set</code>（在 Git Bash 中是 <code>unbound variable</code>）</td>
+<td><code>cat &lt;&lt;EOF</code> 块里有一个本该给 HAProxy 的 <code>$</code>，或者变量名拼错了</td>
+<td>给 HAProxy 的写成 <code>\$</code>；脚本自己的变量检查拼写</td>
+</tr>
+<tr>
+<td>PowerShell 不认识 <code>sh</code></td>
+<td>PowerShell 没有 <code>sh</code></td>
+<td>使用 <code>docker run … sh scripts/gateway-render.sh</code> 命令，或者 Git Bash</td>
+</tr>
+<tr>
+<td><code>cat: can't open 'D:/Program Files/Git/usr/local/…'</code></td>
+<td>Git Bash 把网关里的路径变成了 Windows 路径</td>
+<td>在 PowerShell 中运行 <code>docker exec</code> 命令（或在 Git Bash 中设置 <code>MSYS_NO_PATHCONV=1</code>）</td>
+</tr>
+<tr>
+<td>新实验室没有路由</td>
+<td>它的文件夹里没有 <code>instance.yml</code>，或者里面没有 <code>host</code></td>
+<td><code>labs</code> 只列出含有 <code>instance.yml</code> 的文件夹；<code>validate</code> 会指出缺少的键</td>
+</tr>
+<tr>
+<td><code>validate</code>：<code>HAProxy refuses the configuration written by scripts/gateway-render.sh</code></td>
+<td>模板中有笔误</td>
+<td>读 <code>[ALERT]</code> 行；它们的行号指向打印出来的文件</td>
+</tr>
+<tr>
+<td>打印出来的文件和网关的文件不同</td>
+<td>你的副本有还没合并的修改，或者 <code>gateway:apply</code> 之后还没运行过</td>
+<td>合并，然后等 <code>main</code> 的流水线结束</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="在真实项目中">在真实项目中</h2>
+<p>生成的配置无处不在。<strong>Ansible</strong> 填写 Jinja2 模板（用 <code>{{ host }}</code> 代替 <code>$host</code>），实验环境自己的部署就是这样生成 <code>.env</code> 的。<strong>Helm</strong> 根据模板和一个值文件生成 Kubernetes 文件。<strong>consul-template</strong> 之类的工具会在服务清单变化时重写代理的配置。在 Kubernetes 上，<strong>入口控制器</strong>（ingress controller）更进一步：你把一条路由描述成一个小对象（“把 <code>www.example.com</code> 送到这个服务”），控制器就自己写出并重新加载 HAProxy 或 NGINX 的配置。本指南的思路不变：一个地方描述每个站点，一个程序写出配置，使用之前先检查，没有人手动编辑结果。</p>
+
+<footer>由 <code>docs/local/GATEWAY-RENDER.zh.md</code> 生成。请修改 Markdown 文件，然后重新运行 <code>python docs/html/build_html.py</code>。</footer>
+</main>
+</div>
+</body>
+</html>

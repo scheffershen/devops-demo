@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>让网关保持最新：一步一步看 gateway-apply.sh</title>
+<style>
+:root { --fg:#1f2328; --muted:#59636e; --line:#d1d9e0; --soft:#f6f8fa; --accent:#0969da; --quote:#eef6ff; }
+* { box-sizing: border-box; }
+html { scroll-padding-top: 16px; }
+body { margin: 0; color: var(--fg); background: #fff; line-height: 1.75; font-size: 16px;
+  font-family: -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC",
+  "Helvetica Neue", Arial, sans-serif; }
+.layout { display: flex; max-width: 1400px; margin: 0 auto; }
+nav.toc { position: sticky; top: 0; align-self: flex-start; width: 270px; flex: none; max-height: 100vh; overflow: auto;
+  padding: 24px 16px 24px 24px; font-size: 14px; border-right: 1px solid var(--line); }
+nav.toc .home { display: block; margin-bottom: 12px; font-weight: 600; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; }
+nav.toc li { margin: 4px 0; line-height: 1.45; }
+nav.toc a { color: var(--muted); text-decoration: none; }
+nav.toc a:hover { color: var(--accent); }
+main { flex: 1; min-width: 0; padding: 24px 48px 64px; max-width: 1100px; }
+h1, h2, h3, h4 { line-height: 1.35; margin: 1.6em 0 .6em; }
+h1 { font-size: 2em; margin-top: .4em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h2 { font-size: 1.5em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h3 { font-size: 1.25em; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+p, ul, ol, blockquote, pre, .table { margin: 0 0 1em; }
+code { font-family: Consolas, "SFMono-Regular", Menlo, "Microsoft YaHei", monospace; font-size: .88em;
+  background: rgba(175,184,193,.2); padding: .15em .35em; border-radius: 5px; }
+pre { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow: auto;
+  line-height: 1.5; }
+pre code { background: none; padding: 0; font-size: .86em; }
+blockquote { margin-left: 0; padding: 10px 16px; background: var(--quote); border-left: 4px solid var(--accent);
+  border-radius: 0 8px 8px 0; }
+blockquote > :last-child { margin-bottom: 0; }
+.table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .95em; }
+th, td { border: 1px solid var(--line); padding: 6px 12px; vertical-align: top; text-align: left; }
+th { background: var(--soft); font-weight: 600; }
+tr:nth-child(2n) td { background: #fbfcfd; }
+img { max-width: 100%; height: auto; }
+p > img:only-child { display: block; margin: 8px auto; border: 1px solid var(--line); border-radius: 10px; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
+@media (max-width: 900px) { nav.toc { display: none; } main { padding: 16px 20px 48px; } }
+@media print { nav.toc { display: none; } main { max-width: none; padding: 0; } a { color: inherit; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc"><a class="home" href="../index.html">← 全部指南</a>
+<ol>
+<li><a href="#第-1-步--描述结果而不是动作">第 1 步 — 描述结果，而不是动作</a></li>
+<li><a href="#第-2-步--它在哪里运行需要什么">第 2 步 — 它在哪里运行，需要什么</a></li>
+<li><a href="#第-3-步--接触网关的文件vol">第 3 步 — 接触网关的文件：vol</a></li>
+<li><a href="#第-4-步--仓库要求什么">第 4 步 — 仓库要求什么</a></li>
+<li><a href="#第-5-步--15-网络">第 5 步 — 1/5 网络</a></li>
+<li><a href="#第-6-步--25-证书">第 6 步 — 2/5 证书</a></li>
+<li><a href="#第-7-步--35-配置">第 7 步 — 3/5 配置</a></li>
+<li><a href="#第-8-步--45-容器重新加载还是重新创建">第 8 步 — 4/5 容器：重新加载还是重新创建</a></li>
+<li><a href="#第-9-步--55-检查像访客一样提问">第 9 步 — 5/5 检查：像访客一样提问</a></li>
+<li><a href="#第-10-步--三次真实的运行">第 10 步 — 三次真实的运行</a></li>
+<li><a href="#第-11-步--阅读代码">第 11 步 — 阅读代码</a></li>
+<li><a href="#第-12-步--动手试试">第 12 步 — 动手试试</a></li>
+<li><a href="#第-13-步--命令速查表">第 13 步 — 命令速查表</a></li>
+<li><a href="#第-14-步--术语">第 14 步 — 术语</a></li>
+<li><a href="#第-15-步--每个初学者都会犯的错误">第 15 步 — 每个初学者都会犯的错误</a></li>
+<li><a href="#在真实项目中">在真实项目中</a></li>
+</ol>
+</nav>
+<main>
+<h1 id="让网关保持最新一步一步看-gateway-applysh">让网关保持最新：一步一步看 <code>gateway-apply.sh</code></h1>
+<p><a href="../../local/GATEWAY-APPLY.md">English</a> · <strong>中文</strong> · 返回<a href="TUTORIAL.zh.html">教程</a></p>
+<p>网关是实验环境唯一的一扇门：每个站点和每台实验室 VM 都通过它到达。在 deploy 仓库 <code>main</code> 的每一条流水线上，作业 <code>gateway:apply</code> 都会运行 <code>repos/deploy/scripts/gateway-apply.sh</code>，让网关和仓库保持一致：它的网络、它的 HTTPS 证书、它的配置、它的容器。它分五步完成，每一步<strong>只做缺少的事</strong>，所以大多数运行都以 <code>Nothing changed.</code>（什么都没改变）结束。本指南用三次运行的真实日志走一遍这五个步骤：一次什么都没改变，一次让网关重新加载，一次不得不重新创建网关。你不需要任何 shell 基础。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>在哪里</th>
+<th>你看到什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>main</code> 上的 deploy 流水线</td>
+<td>作业 <code>gateway:apply</code>，在 <code>prepare</code> 之后、部署预发布环境之前</td>
+</tr>
+<tr>
+<td><code>python status.py --log deploy gateway:apply</code>（在 <code>devops-lab</code> 中）</td>
+<td>它日志的末尾（<a href="STATUS.zh.html">在终端里查看流水线</a>）</td>
+</tr>
+<tr>
+<td>http://localhost:8404</td>
+<td>网关运行后的状态页面</td>
+</tr>
+</tbody>
+</table></div>
+<p><img src="../../diagrams/gwa-01-five-steps.zh.svg" alt="gateway:apply：五个步骤，每一步只做缺少的事" loading="lazy" /></p>
+<p><strong>怎么读这份指南。</strong> 流程图使用教程的配色（紫色：作业的步骤，绿色：无事可做或运行中的站点，蓝色：做了某件事，灰色：问题和当前状态）。每一步都以一个<strong>速查</strong>框结束；第 13 步汇总所有命令。网关的配置本身在<a href="GATEWAY.zh.html">网关指南</a>中讲解，写出配置的脚本在<a href="GATEWAY-RENDER.zh.html">写出网关的配置</a>中讲解。</p>
+<hr />
+<h2 id="第-1-步--描述结果而不是动作">第 1 步 — 描述结果，而不是动作</h2>
+<p>写一个设置服务器的脚本有两种方式：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>一串动作</th>
+<th>对结果的描述</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>“创建网络。生成证书。启动网关。”</td>
+<td>“必须有一个网络、一张对这些名字有效的证书、这份配置，以及一个带这些端口的网关。”</td>
+</tr>
+<tr>
+<td>第二次运行会失败：网络已经存在</td>
+<td>第二次运行发现一切都在，什么都不做</td>
+</tr>
+<tr>
+<td>运行到一半中断会留下一团糟</td>
+<td>运行到一半中断，下一次会把它补完</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>gateway-apply.sh</code> 是用第二种方式写的。每一步都<strong>先看</strong>，只有缺少了什么或者过时了才动手。再运行一次总是安全的。这样的脚本叫作<strong>幂等的</strong>（idempotent）：运行一次还是十次，结果都一样。</p>
+<p>所以日志通常的结尾是：</p>
+<pre><code>Nothing changed.
+Status page: http://localhost:8404
+</code></pre>
+<p>而当做了某件事时，最后一行会说出来，例如 <code>Changed: configuration container</code>（改变了：配置、容器）。</p>
+<blockquote>
+<p><strong>速查 — 第 1 步</strong></p>
+<ul>
+<li>🎯 <strong>描述结果：</strong> 先看，只在需要时动手</li>
+<li>🔁 <strong>幂等：</strong> 运行一次还是十次，结果相同</li>
+<li>✅ <strong>记住：</strong> <code>Nothing changed.</code> 是正常的结尾</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-2-步--它在哪里运行需要什么">第 2 步 — 它在哪里运行，需要什么</h2>
+<p>这个作业在 <code>repos/deploy/.gitlab-ci.yml</code> 中：</p>
+<pre><code class="language-yaml">gateway:apply:
+  stage: gateway
+  tags: [deploy-runner]
+  rules: !reference [.on-main, rules]
+  # Two pipelines never change the gateway at the same time.
+  resource_group: gateway
+  environment:
+    name: gateway
+    url: http://localhost:8404
+  before_script:
+    - apk add --no-cache curl openssl &gt;/dev/null
+  script:
+    - sh scripts/gateway-apply.sh
+</code></pre>
+<ul>
+<li><strong>只在 <code>main</code> 上</strong>（<code>.on-main</code>）：分支或合并请求永远不会碰网关。</li>
+<li><strong><code>resource_group: gateway</code></strong>：如果 <code>main</code> 的两条流水线同时运行，第二个 <code>gateway:apply</code> 会等第一个结束。两个作业同时编辑同一个网关可能会把它们的文件搞混。</li>
+<li><strong><code>environment: gateway</code></strong>：GitLab 在 <strong>Operate ▸ Environments</strong> 中列出网关，带有指向状态页面的链接和每次运行的历史。</li>
+<li>作业的镜像中加上了 <strong><code>curl</code> 和 <code>openssl</code></strong>：<code>curl</code> 用于第 5 步的检查，<code>openssl</code> 用于证书。</li>
+</ul>
+<p>脚本需要两个<strong>文件</strong>（File）类型的 CI/CD 变量，由 <code>bootstrap.py</code> 创建：<code>GATEWAY_CA_KEY</code> 和 <code>GATEWAY_CA_CERT</code>，也就是实验环境的证书颁发机构。它们是<strong>受保护的</strong>：只有 <code>main</code> 的流水线能拿到它们，这也是这个作业只在 <code>main</code> 上运行的又一个原因。脚本开头的几行确保它们存在：</p>
+<pre><code class="language-sh">: &quot;${GATEWAY_CA_KEY:?File variable GATEWAY_CA_KEY missing}&quot; &quot;${GATEWAY_CA_CERT:?File variable GATEWAY_CA_CERT missing}&quot;
+</code></pre>
+<p><code>${名字:?信息}</code> 在变量为空时带着这条信息停止脚本；前面的 <code>:</code> 是一个什么都不做的命令。然后是一个私有的工作文件夹，无论发生什么都会被删除：</p>
+<pre><code class="language-sh">work=&quot;$(mktemp -d)&quot;
+trap 'rm -rf &quot;$work&quot;' EXIT
+</code></pre>
+<p><code>trap '…' EXIT</code> 在脚本结束时运行这条命令，即使是出错之后：在这个文件夹中生成的站点私钥永远不会留在 runner 上。</p>
+<blockquote>
+<p><strong>速查 — 第 2 步</strong></p>
+<ul>
+<li>🌿 <strong>只在 main 上</strong>，一次一个（<code>resource_group: gateway</code>）</li>
+<li>🧭 <strong>Operate ▸ Environments ▸ gateway：</strong> 每次运行，以及状态页面</li>
+<li>🔐 <strong>需要：</strong> 文件变量 <code>GATEWAY_CA_KEY</code> 和 <code>GATEWAY_CA_CERT</code></li>
+<li>✅ <strong>记住：</strong> 工作文件夹在结束时被删除，即使出错也一样</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-3-步--接触网关的文件vol">第 3 步 — 接触网关的文件：<code>vol</code></h2>
+<p>网关把它的文件放在一个 Docker <strong>卷</strong>（volume）<code>app-gateway-conf</code> 上，挂载在 <code>/usr/local/etc/haproxy</code>。作业的容器不能直接打开这个卷：它能和 Docker 对话，但卷属于 Docker，而不属于作业。所以每次读写都要经过一个小小的辅助函数：</p>
+<pre><code class="language-sh">vol() { docker run --rm -i -u 0 -v &quot;$GATEWAY_VOLUME:$GATEWAY_CONF&quot; --entrypoint sh &quot;$GATEWAY_IMAGE&quot; -c &quot;$1&quot;; }
+</code></pre>
+<p><code>vol &quot;cat … &quot;</code> 用网关自己的镜像启动一个挂载了这个卷的一次性容器，在里面运行一条 shell 命令，然后删除它。有了 <code>-i</code>，作业通过管道送进来的内容会交给这条命令：文件就是这样写到卷上的。</p>
+<p>你可以用同样的方式只读地查看这个卷。在 PowerShell 中：</p>
+<pre><code class="language-powershell">docker run --rm -v app-gateway-conf:/c:ro alpine:3.20 ls -l /c
+</code></pre>
+<pre><code>total 16
+drwxr-xr-x    2 root     root          4096 Nov 30 15:34 errors
+-rw-r--r--    1 root     root          3983 Dec  1 11:13 haproxy.cfg
+-rw-------    1 99       99             980 Nov 30 15:34 site.pem
+-rw-r--r--    1 root     root            68 Nov 30 15:34 site.sans
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>文件</th>
+<th>它是什么</th>
+<th>由谁写入</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>haproxy.cfg</code></td>
+<td>配置</td>
+<td>第 3/5 步</td>
+</tr>
+<tr>
+<td><code>site.pem</code></td>
+<td>证书和它的私钥，只有 HAProxy 的用户（<code>99</code>）能读</td>
+<td>第 2/5 步</td>
+</tr>
+<tr>
+<td><code>site.sans</code></td>
+<td>生成证书时所用的名字清单</td>
+<td>第 2/5 步</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p><strong>速查 — 第 3 步</strong></p>
+<ul>
+<li>📦 <strong>卷：</strong> <code>app-gateway-conf</code> → <code>/usr/local/etc/haproxy</code></li>
+<li>🧰 <strong>vol &quot;…&quot;：</strong> 一个挂载了卷的一次性容器，一条命令</li>
+<li>✅ <strong>记住：</strong> 三个文件：<code>haproxy.cfg</code>、<code>site.pem</code>、<code>site.sans</code></li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-4-步--仓库要求什么">第 4 步 — 仓库要求什么</h2>
+<p>在五个步骤之前，脚本从仓库收集两份清单：</p>
+<pre><code class="language-sh">hosts=&quot;$STAGING_HOST&quot;
+ports=&quot;80 443 $GATEWAY_STATS_PORT&quot;
+for lab in $(labs); do
+  hosts=&quot;$hosts $(yaml_get &quot;clients/$lab/instance.yml&quot; host)&quot;
+  ports=&quot;$ports $(yaml_get &quot;clients/$lab/instance.yml&quot; ssh_port)&quot;
+done
+</code></pre>
+<p>在今天的实验环境中：主机名 <code>staging.localhost demo.localhost</code>，端口 <code>80 443 8404 2222</code>。</p>
+<p>它根据主机名构建出证书必须覆盖的名字清单，叫作 <strong>SAN</strong>（Subject Alternative Names，主题备用名称），并为按地址进行的检查加上 <code>localhost</code> 和 <code>127.0.0.1</code>：</p>
+<pre><code>DNS:staging.localhost,DNS:demo.localhost,DNS:localhost,IP:127.0.0.1
+</code></pre>
+<p>这两份清单就是“仓库要求的东西”。每一步都把它们和网关已有的东西比较。</p>
+<blockquote>
+<p><strong>速查 — 第 4 步</strong></p>
+<ul>
+<li>🏷️ <strong>hosts：</strong> STAGING_HOST + 每个实验室的 <code>host</code> → 证书的名字</li>
+<li>🔌 <strong>ports：</strong> 80、443、8404 + 每个实验室的 <code>ssh_port</code> → 容器的端口</li>
+<li>✅ <strong>记住：</strong> 每一步都把它们和已有的东西比较</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-5-步--15-网络">第 5 步 — 1/5 网络</h2>
+<pre><code>===== 1/5 network =====
+network app-edge: already there
+</code></pre>
+<p><code>docker network inspect app-edge</code> 回答这个网络是否存在；如果不存在，<code>docker network create app-edge</code> 会创建它，日志会说 <code>created</code>。网关和每个站点的 front 共享这个网络，所以网关可以按名字找到它们。</p>
+<blockquote>
+<p><strong>速查 — 第 5 步</strong></p>
+<ul>
+<li>🌐 <strong>app-edge：</strong> 先查看，只在缺少时创建</li>
+<li>✅ <strong>记住：</strong> 网关和 front 在这个网络上相遇</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-6-步--25-证书">第 6 步 — 2/5 证书</h2>
+<p><img src="../../diagrams/gwa-02-certificate.zh.svg" alt="第 2 步：四个问题决定是否更新证书" loading="lazy" /></p>
+<p>一张 HTTPS 证书覆盖所有站点的名字。只有当四个问题之一的回答是“否”时，脚本才会生成一张新的，并且日志会说是哪一个：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>问题</th>
+<th>回答为否时的日志行</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>卷上有证书吗？</td>
+<td><code>new certificate: there is none yet</code>（还没有）</td>
+</tr>
+<tr>
+<td><code>site.sans</code> 和仓库要求的名字清单相同吗？</td>
+<td><code>new certificate: the list of host names changed</code>（主机名清单变了）</td>
+</tr>
+<tr>
+<td>它是由这个机构签发的吗（<code>openssl verify</code>）？</td>
+<td><code>new certificate: the current one is not signed by this authority</code>（不是由这个机构签发的）</td>
+</tr>
+<tr>
+<td>它还能用 30 天以上吗（<code>openssl x509 -checkend 2592000</code>，单位是秒）？</td>
+<td><code>new certificate: the current one expires in less than 30 days</code>（30 天内过期）</td>
+</tr>
+</tbody>
+</table></div>
+<p>否则：<code>certificate: kept</code>（证书：保留）。无论哪种情况，日志随后都会显示正在使用的证书（真实输出）：</p>
+<pre><code>===== 2/5 certificate =====
+certificate: kept
+subject=CN=staging.localhost
+issuer=CN=App Lab local CA
+notAfter=Nov 30 15:34:32 2027 GMT
+X509v3 Subject Alternative Name: 
+    DNS:staging.localhost, DNS:demo.localhost, DNS:localhost, IP Address:127.0.0.1
+</code></pre>
+<p><code>issuer</code> 是实验环境的机构，<code>notAfter</code> 是有效期的结束（一年），最后一行是它覆盖的名字。</p>
+<p>你可以自己只读地问其中最快的两个问题：</p>
+<pre><code class="language-powershell">docker run --rm -v app-gateway-conf:/usr/local/etc/haproxy:ro --entrypoint sh haproxy:3.0-alpine -c &quot;cat /usr/local/etc/haproxy/site.sans&quot;
+docker run --rm -v app-gateway-conf:/usr/local/etc/haproxy:ro --entrypoint sh haproxy:3.0-alpine -c &quot;sed -n '/BEGIN CERTIFICATE/,/END CERTIFICATE/p' /usr/local/etc/haproxy/site.pem&quot; | docker run --rm -i docker:29.9.3-cli sh -c &quot;apk add --no-cache openssl &gt;/dev/null; openssl x509 -noout -checkend 2592000&quot;
+</code></pre>
+<pre><code>DNS:staging.localhost,DNS:demo.localhost,DNS:localhost,IP:127.0.0.1
+Certificate will not expire
+</code></pre>
+<p><strong>需要时，新证书是这样生成的：</strong></p>
+<ol>
+<li>在作业的工作文件夹中为站点生成一把新的<strong>私钥</strong>，以及一个以 <code>staging.localhost</code> 命名的<strong>请求</strong>（CSR）。</li>
+<li>实验环境的机构（<code>GATEWAY_CA_KEY</code>、<code>GATEWAY_CA_CERT</code>）用第 4 步的 SAN 为它<strong>签名</strong>，有效期 365 天。</li>
+<li><code>openssl verify</code> 用机构检查结果。</li>
+<li>证书和私钥写成一个文件 <code>site.pem</code>，只有 HAProxy 的用户能读；名字清单写到 <code>site.sans</code>。</li>
+</ol>
+<p>机构自己的私钥只用来签名，永远不会到网关上。而且因为名字来自实验室的文件，<strong>添加一个有新主机名的实验室会自动更新证书</strong>。修改实验室的 SSH 端口则不会：端口不在证书里。</p>
+<blockquote>
+<p><strong>速查 — 第 6 步</strong></p>
+<ul>
+<li>❓ <strong>四个问题：</strong> 存在吗？名字相同吗？是我们的机构吗？还有 30 天以上吗？</li>
+<li>🆕 <strong>新证书：</strong> 站点私钥在作业中生成，由实验环境的机构签名，<code>site.pem</code> + <code>site.sans</code></li>
+<li>✅ <strong>记住：</strong> 新的主机名会更新证书；新的端口不会</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-7-步--35-配置">第 7 步 — 3/5 配置</h2>
+<p>配置由 <code>gateway-render.sh</code> 打印出来，然后要过三道关：</p>
+<pre><code class="language-sh">sh scripts/gateway-render.sh &gt; &quot;$work/haproxy.cfg&quot;
+vol &quot;cat &gt; $GATEWAY_CONF/haproxy.cfg.new&quot; &lt; &quot;$work/haproxy.cfg&quot;
+# HAProxy reads the new file without starting. If it refuses it, the gateway keeps its current configuration.
+if ! docker run --rm -v &quot;$GATEWAY_VOLUME:$GATEWAY_CONF:ro&quot; &quot;$GATEWAY_IMAGE&quot; haproxy -c -f &quot;$GATEWAY_CONF/haproxy.cfg.new&quot;; then
+</code></pre>
+<ol>
+<li>新文件写在当前文件的<strong>旁边</strong>，名为 <code>haproxy.cfg.new</code>。</li>
+<li>HAProxy 检查它（<code>haproxy -c</code>）。如果拒绝，<code>.new</code> 文件被删除，作业以 <code>HAProxy refuses this configuration: the gateway keeps the one it has.</code>（HAProxy 拒绝这份配置：网关保留它现有的那份）失败，网关继续使用当前的文件。坏的配置永远到不了正在运行的网关。</li>
+<li><code>cmp -s</code> 逐字节比较两个文件。相同：删除 <code>.new</code> 文件，<code>configuration: unchanged</code>（配置：未改变）。不同：它取代当前的文件，<code>configuration: replaced</code>（配置：已替换）。</li>
+</ol>
+<p>两次运行中的真实日志行：</p>
+<pre><code>===== 3/5 configuration =====
+configuration: unchanged
+</code></pre>
+<pre><code>===== 3/5 configuration =====
+configuration: replaced
+</code></pre>
+<p>第二次是在网关学会把失败的请求重试到另一个副本之后的那次运行（deploy 仓库的提交 <code>c2db3c3</code>）：模板变了，所以文件也变了。</p>
+<blockquote>
+<p><strong>速查 — 第 7 步</strong></p>
+<ul>
+<li>📝 <strong>写在旁边：</strong> <code>haproxy.cfg.new</code></li>
+<li>🛡️ <strong>haproxy -c：</strong> 拒绝 → 当前文件保留，作业失败</li>
+<li>⚖️ <strong>cmp：</strong> 相同 → unchanged · 不同 → replaced</li>
+<li>✅ <strong>记住：</strong> 被拒绝的文件永远到不了正在运行的网关</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-8-步--45-容器重新加载还是重新创建">第 8 步 — 4/5 容器：重新加载还是重新创建</h2>
+<p><img src="../../diagrams/gwa-03-reload-or-recreate.zh.svg" alt="第 4 步：重新加载网关，还是重新创建它" loading="lazy" /></p>
+<p>脚本用一行读出正在运行的网关的三个事实：</p>
+<pre><code class="language-sh">state=&quot;$(docker inspect -f '{{.State.Running}}|{{.Config.Image}}|{{index .Config.Labels &quot;app.gateway.ports&quot;}}' &quot;$GATEWAY_NAME&quot; 2&gt;/dev/null)&quot; || state=missing
+</code></pre>
+<p>它是否在运行、用的是哪个镜像、发布了哪些端口。端口保存在容器的一个<strong>标签</strong>（label）<code>app.gateway.ports</code> 中，在创建容器时写入。你可以读出同样的一行：</p>
+<pre><code class="language-powershell">docker inspect -f '{{.State.Running}}|{{.Config.Image}}|{{index .Config.Labels &quot;app.gateway.ports&quot;}}' app-gateway
+</code></pre>
+<pre><code>true|haproxy:3.0-alpine|80 443 8404 2222
+</code></pre>
+<p>然后它和仓库要求的 <code>true|haproxy:3.0-alpine|&lt;第 4 步的端口&gt;</code> 比较：</p>
+<ul>
+<li><strong>相同，并且第 1–3 步什么都没改变：</strong> <code>app-gateway: running, nothing to reload</code>（正在运行，无需重新加载）。</li>
+<li><strong>相同，但有东西改变了</strong>（新证书或新配置）：<code>docker kill -s HUP app-gateway</code>，然后 <code>app-gateway: reloaded</code>（已重新加载）。<code>HUP</code> 是一个让 HAProxy 重新读取文件的信号。这是<strong>重新加载</strong>，不是重启：已经打开的连接，比如部署的 SSH 会话，不会被切断。</li>
+<li><strong>不同</strong>（缺失、已停止、换了镜像、换了端口）：删除容器并重新创建，每个端口都带上 <code>-p 127.0.0.1:&lt;端口&gt;:&lt;端口&gt;</code>。Docker 在创建容器时就固定了它的端口，所以新端口需要一个新容器。日志会说 <code>replacing app-gateway (was: …)</code>（替换 app-gateway，之前是：…），然后是 <code>created, ports …</code>（已创建，端口 …）。</li>
+</ul>
+<blockquote>
+<p><strong>速查 — 第 8 步</strong></p>
+<ul>
+<li>🔎 <strong>状态：</strong> <code>是否运行|镜像|端口标签</code></li>
+<li>🔄 <strong>相同 + 有改变：</strong> 用 <code>HUP</code> 重新加载，已打开的连接保留</li>
+<li>🆕 <strong>不同：</strong> 删除，用 <code>docker run</code> 带上每个绑定在 <code>127.0.0.1</code> 上的端口</li>
+<li>✅ <strong>记住：</strong> 新端口总是意味着新容器</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-9-步--55-检查像访客一样提问">第 9 步 — 5/5 检查：像访客一样提问</h2>
+<p>最后，脚本像访客那样向网关提问：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>问题</th>
+<th>期望</th>
+<th>失败时</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>https://127.0.0.1/</code>，用实验环境的机构检查证书</td>
+<td><code>404</code>：没有站点叫这个名字，所以是网关自己的回答，经由有效的 HTTPS</td>
+<td><code>the gateway does not answer over HTTPS after 30s</code>，并附上网关最后 20 行日志</td>
+</tr>
+<tr>
+<td><code>http://staging.localhost/</code></td>
+<td><code>301</code> 跳转到 <code>https://staging.localhost/</code></td>
+<td><code>plain HTTP is not redirected to HTTPS (got: …)</code></td>
+</tr>
+<tr>
+<td><code>https://&lt;每个主机名&gt;/versions</code></td>
+<td><code>200</code>（站点在运行）或 <code>503</code>（路由存在，站点还没部署）</td>
+<td><code>https://&lt;主机名&gt; : no route (status …)</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>放弃之前它会重复询问一段时间（第一个问题 15 次，每次间隔 2 秒；每个主机名 10 次）：刚创建或刚重新加载的网关需要一点时间。真实的日志行：</p>
+<pre><code>===== 5/5 check =====
+HTTPS answers, certificate accepted with the lab's authority
+plain HTTP is redirected to HTTPS
+https://staging.localhost : routed, site up
+https://demo.localhost : routed, site up
+</code></pre>
+<p><code>503</code> 是有意接受的：在一个新实验室的第一条流水线上，网关是在实验室的站点部署<strong>之前</strong>设置好的，检查只证明路由存在。</p>
+<blockquote>
+<p><strong>速查 — 第 9 步</strong></p>
+<ul>
+<li>🔐 <strong>按地址：</strong> 经由有效 HTTPS 的 404</li>
+<li>↪️ <strong>HTTP：</strong> 301 跳转到 HTTPS</li>
+<li>🛣️ <strong>每个主机名：</strong> 200，或者站点还没部署时的 503</li>
+<li>✅ <strong>记住：</strong> 只有网关这样回答时，作业才是绿色的</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-10-步--三次真实的运行">第 10 步 — 三次真实的运行</h2>
+<p>GitLab 保存每个作业的日志。下面是实验环境中三次 <code>gateway:apply</code> 运行的对比：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>作业</th>
+<th>运行的原因</th>
+<th>1/5</th>
+<th>2/5</th>
+<th>3/5</th>
+<th>4/5</th>
+<th>最后一行</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>402</td>
+<td>修改了 <code>validate.sh</code>，与网关无关</td>
+<td>already there</td>
+<td>kept</td>
+<td>unchanged</td>
+<td>nothing to reload</td>
+<td><code>Nothing changed.</code></td>
+</tr>
+<tr>
+<td>382</td>
+<td><code>gateway-render.sh</code> 中网关的重试规则改变了</td>
+<td>already there</td>
+<td>kept</td>
+<td>replaced</td>
+<td>reloaded</td>
+<td><code>Changed: configuration</code></td>
+</tr>
+<tr>
+<td>260</td>
+<td>一次测试：demo 实验室的 <code>ssh_port</code> 设为 <code>2223</code></td>
+<td>already there</td>
+<td>kept</td>
+<td>replaced</td>
+<td>先替换，再创建</td>
+<td><code>Changed: configuration container</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>作业 260 中容器的部分，真实输出：</p>
+<pre><code>===== 4/5 container =====
+replacing app-gateway (was: true|haproxy:3.0-alpine|80 443 8404 2222)
+app-gateway: created, ports 80 443 8404 2223
+</code></pre>
+<p>下一个提交撤销了这次测试，下一次运行做了相反的事：<code>was: …2223</code>，<code>created, ports 80 443 8404 2222</code>。注意两次运行都保留了证书：端口不是名字。</p>
+<blockquote>
+<p><strong>速查 — 第 10 步</strong></p>
+<ul>
+<li>😴 <strong>没有新东西：</strong> <code>Nothing changed.</code></li>
+<li>📝 <strong>模板改变了：</strong> <code>replaced</code> + <code>reloaded</code></li>
+<li>🔌 <strong>端口改变了：</strong> <code>replaced</code> + 新容器，证书保留</li>
+<li>✅ <strong>记住：</strong> 最后一行说明这次运行做了什么</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-11-步--阅读代码">第 11 步 — 阅读代码</h2>
+<p>这个脚本有三个习惯值得借鉴：</p>
+<p><strong>每个改变一个词。</strong> 一个变量收集做过的事，结尾把它打印出来：</p>
+<pre><code class="language-sh">changed=&quot;&quot;
+</code></pre>
+<pre><code class="language-sh">  changed=&quot;$changed certificate&quot;
+</code></pre>
+<pre><code class="language-sh">if [ -n &quot;$changed&quot; ]; then echo &quot;Changed:$changed&quot;; else echo &quot;Nothing changed.&quot;; fi
+</code></pre>
+<p><strong>用一个 <code>case</code> 判断一行事实。</strong> 不是三个单独的测试，而是把状态写成一个字符串，把期望的状态写成一个模式：</p>
+<pre><code class="language-sh">case &quot;$state&quot; in
+  &quot;true|$GATEWAY_IMAGE|$ports&quot;)
+</code></pre>
+<p><strong>失败之前再问一次。</strong> 检查使用带计数器的 <code>until … do … done</code>，这样一个需要两秒才能启动的网关不会让作业失败：</p>
+<pre><code class="language-sh">until code=&quot;$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 --cacert &quot;$GATEWAY_CA_CERT&quot; https://127.0.0.1/)&quot; &amp;&amp; [ &quot;$code&quot; = 404 ]; do
+</code></pre>
+<blockquote>
+<p><strong>速查 — 第 11 步</strong></p>
+<ul>
+<li>🧾 <strong>changed：</strong> 每做一件事记一个词</li>
+<li>🧩 <strong>case：</strong> 一个事实字符串，一个模式</li>
+<li>⏳ <strong>until：</strong> 再问一次，然后带着清楚的信息失败</li>
+<li>✅ <strong>记住：</strong> 说清楚你做了什么，以及为什么失败</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-12-步--动手试试">第 12 步 — 动手试试</h2>
+<p>下面这些都只读；没有任何一个会改变网关。</p>
+<ol>
+<li><strong>读最后一次运行。</strong> 在 <code>devops-lab</code> 中：<code>python status.py --log deploy gateway:apply 40</code>。找到五个标题和最后一行。</li>
+<li><strong>打开环境。</strong> 在 GitLab 中打开 deploy 项目，然后 <strong>Operate ▸ Environments ▸ gateway</strong>：<code>gateway:apply</code> 的每次运行都列在那里。</li>
+<li><strong>查看卷。</strong> <code>docker run --rm -v app-gateway-conf:/c:ro alpine:3.20 ls -l /c</code>。哪个文件只有 HAProxy 的用户能读？</li>
+<li><strong>问证书的问题。</strong> 运行第 6 步的两条命令。如果有一个名为 <code>acme</code>、主机名为 <code>acme.localhost</code> 的实验室，<code>site.sans</code> 会变成什么？</li>
+<li><strong>读容器的事实。</strong> 运行第 8 步的 <code>docker inspect</code> 命令。如果一个实验室的 <code>ssh_port</code> 变成 <code>2223</code>，哪一部分会改变，下一次运行会做什么？</li>
+</ol>
+<p>要真正再运行一次这个作业，请用 GitLab：打开 <code>main</code> 的最后一条流水线，重试 <code>gateway:apply</code>。如果仓库里没有新东西，它会以 <code>Nothing changed.</code> 结束。</p>
+<hr />
+<h2 id="第-13-步--命令速查表">第 13 步 — 命令速查表</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>我想要……</th>
+<th>命令</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>读最后一次运行的日志</td>
+<td><code>python status.py --log deploy gateway:apply 40</code>（在 <code>devops-lab</code> 中）</td>
+</tr>
+<tr>
+<td>列出网关的文件</td>
+<td><code>docker run --rm -v app-gateway-conf:/c:ro alpine:3.20 ls -l /c</code></td>
+</tr>
+<tr>
+<td>查看证书的名字</td>
+<td><code>docker run --rm -v app-gateway-conf:/usr/local/etc/haproxy:ro --entrypoint sh haproxy:3.0-alpine -c &quot;cat /usr/local/etc/haproxy/site.sans&quot;</code></td>
+</tr>
+<tr>
+<td>查看正在运行的网关的事实</td>
+<td><code>docker inspect -f '{{.State.Running}}|{{.Config.Image}}|{{index .Config.Labels &quot;app.gateway.ports&quot;}}' app-gateway</code></td>
+</tr>
+<tr>
+<td>查看正在使用的配置</td>
+<td><code>docker exec app-gateway cat /usr/local/etc/haproxy/haproxy.cfg</code></td>
+</tr>
+<tr>
+<td>查看网关自己的日志</td>
+<td><code>docker logs --tail 20 app-gateway</code></td>
+</tr>
+<tr>
+<td>打开状态页面</td>
+<td>http://localhost:8404</td>
+</tr>
+<tr>
+<td>再运行一次作业</td>
+<td>GitLab：<code>main</code> 的最后一条流水线 ▸ <code>gateway:apply</code> ▸ 重试</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="第-14-步--术语">第 14 步 — 术语</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>术语</th>
+<th>含义</th>
+<th>在实验环境中</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>幂等（idempotent）</td>
+<td>再运行一次得到同样的结果</td>
+<td><code>Nothing changed.</code></td>
+</tr>
+<tr>
+<td>卷（volume）</td>
+<td>由 Docker 保存、在任何容器之外的存储</td>
+<td><code>app-gateway-conf</code></td>
+</tr>
+<tr>
+<td>证书颁发机构（certificate authority）</td>
+<td>为浏览器应该信任的证书签名的密钥</td>
+<td><code>GATEWAY_CA_KEY</code>、<code>GATEWAY_CA_CERT</code></td>
+</tr>
+<tr>
+<td>SAN</td>
+<td>证书对其有效的一个名字</td>
+<td><code>DNS:demo.localhost</code></td>
+</tr>
+<tr>
+<td>CSR</td>
+<td>发给机构的证书请求</td>
+<td>工作文件夹中的 <code>site.csr</code></td>
+</tr>
+<tr>
+<td>重新加载（reload）</td>
+<td>不停止就重新读取配置</td>
+<td><code>docker kill -s HUP</code></td>
+</tr>
+<tr>
+<td>标签（label）</td>
+<td>附在容器上的一条注记</td>
+<td><code>app.gateway.ports</code></td>
+</tr>
+<tr>
+<td>资源组（resource group）</td>
+<td>GitLab 让作业一次只运行一个的方式</td>
+<td><code>resource_group: gateway</code></td>
+</tr>
+<tr>
+<td>环境（environment）</td>
+<td>GitLab 知道某个作业部署到的地方</td>
+<td><strong>Operate ▸ Environments ▸ gateway</strong></td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="第-15-步--每个初学者都会犯的错误">第 15 步 — 每个初学者都会犯的错误</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>症状</th>
+<th>原因</th>
+<th>解决办法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>File variable GATEWAY_CA_KEY missing</code></td>
+<td>机构的 CI/CD 变量不存在，或者类型不是 File</td>
+<td>再运行一次 <code>python bootstrap.py</code>（<a href="BOOTSTRAP.zh.html">搭建 GitLab</a>）</td>
+</tr>
+<tr>
+<td><code>HAProxy refuses this configuration: the gateway keeps the one it has.</code></td>
+<td><code>gateway-render.sh</code> 中有错误</td>
+<td>读它上面的 <code>[ALERT]</code> 行；<code>validate</code> 在合并之前就会显示同样的内容（<a href="VALIDATE.zh.html">部署之前先检查</a>）</td>
+</tr>
+<tr>
+<td><code>the gateway does not answer over HTTPS after 30s</code></td>
+<td>网关没有启动，或者它的证书被拒绝了</td>
+<td>读它下面打印的 20 行日志；<code>docker logs app-gateway</code></td>
+</tr>
+<tr>
+<td><code>plain HTTP is not redirected to HTTPS</code></td>
+<td>80 端口上回答的是别的东西</td>
+<td>电脑上是否有别的程序在用 80 端口？</td>
+</tr>
+<tr>
+<td><code>https://&lt;主机名&gt; : no route (status 404)</code></td>
+<td>网关不认识这个名字</td>
+<td>它的实验室没有 <code>instance.yml</code> 或没有 <code>host</code>；或者还没有重新加载</td>
+</tr>
+<tr>
+<td>创建网关时出现 <code>port is already allocated</code></td>
+<td>另一个程序或容器在用其中一个端口</td>
+<td>释放那个端口，或者另选一个 <code>ssh_port</code></td>
+</tr>
+<tr>
+<td>在网关里做的修改消失了</td>
+<td>下一次运行重新写入了文件</td>
+<td>改为修改仓库</td>
+</tr>
+<tr>
+<td>添加新实验室后浏览器对证书发出警告</td>
+<td>这个浏览器不信任实验环境的机构</td>
+<td>一次性信任 <code>secrets/gateway_ca.crt</code>（<a href="GATEWAY.zh.html">网关指南</a>，第 5 步）</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="在真实项目中">在真实项目中</h2>
+<p>同样的思路，配上专门的工具。<strong>Ansible</strong> 的任务就像这些步骤一样工作：每个任务报告 <code>ok</code>（无事可做）或 <code>changed</code>（已改变），而一个“处理器”（handler）只在有东西改变时才重新加载服务。证书通常通过 <strong>ACME</strong> 从公共机构获得，例如用 <strong>certbot</strong> 或 Kubernetes 的 <strong>cert-manager</strong> 从 Let's Encrypt 获得，它们会在证书到期前大约 30 天自动续期，用于 <code>www.example.com</code> 这样的名字。在 <strong>Kubernetes</strong> 上，一个控制器一直在运行一个和这个脚本很像的循环：比较要求的和已有的，修复两者的差别。HAProxy 和 NGINX 都能在不切断已打开连接的情况下重新加载，就像这里一样。无论用什么工具：先看再动手，使用之前先检查配置，重新加载而不是重启，并且清楚地说出改变了什么。</p>
+
+<footer>由 <code>docs/local/GATEWAY-APPLY.zh.md</code> 生成。请修改 Markdown 文件，然后重新运行 <code>python docs/html/build_html.py</code>。</footer>
+</main>
+</div>
+</body>
+</html>

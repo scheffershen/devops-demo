@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 -44 1000 444" width="1000" height="444" role="img" aria-label="ci/labo.yml：一个模板，每个实验室一组作业">
+<title>ci/labo.yml：一个模板，每个实验室一组作业</title>
+<defs>
+<marker id="arrow-default" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4B5563"/></marker>
+<marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D0342C"/></marker>
+<marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1A8F4C"/></marker>
+<marker id="arrow-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6E49CB"/></marker>
+</defs>
+<rect x="0" y="-44" width="1000" height="444" fill="#FFFFFF"/>
+<style>@media (prefers-reduced-motion: reduce){.dot{display:none}}</style>
+<text x="500.0" y="-13.0" font-size="21" fill="#20262E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">ci/labo.yml：一个模板，每个实验室一组作业</text>
+<rect x="16" y="200" width="968" height="180" rx="12" fill="#FAFAFC" stroke="#E2E2EA"/>
+<text x="970.0" y="222.0" font-size="12.5" fill="#5A5A6A" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="end" font-weight="600">为 lab = demo 生成 · extends: .labo-demo</text>
+<path id="flow-0" d="M290.0,59.0 L325.0,59.0 L325.0,85.8 L360.0,85.8" fill="none" stroke="#4B5563" stroke-width="1.8" marker-end="url(#arrow-default)"/>
+<circle class="dot" r="4.2" fill="#2F6FDB" opacity="0"><animateMotion dur="6s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.1667;1" keyPoints="0;1;1"><mpath href="#flow-0" xlink:href="#flow-0"/></animateMotion><animate attributeName="opacity" dur="6s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.1667;1" values="1;0;0"/></circle>
+<path id="flow-1" d="M290.0,151.0 L325.0,151.0 L325.0,120.2 L360.0,120.2" fill="none" stroke="#4B5563" stroke-width="1.8" marker-end="url(#arrow-default)"/>
+<circle class="dot" r="4.2" fill="#2F6FDB" opacity="0"><animateMotion dur="6s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.1667;1" keyPoints="0;1;1"><mpath href="#flow-1" xlink:href="#flow-1"/></animateMotion><animate attributeName="opacity" dur="6s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.1667;1" values="1;0;0"/></circle>
+<path id="flow-2" d="M490.0,146.0 L490.0,220.0 L120.0,220.0 L120.0,246.0" fill="none" stroke="#4B5563" stroke-width="1.8" marker-end="url(#arrow-default)"/>
+<circle class="dot" r="4.2" fill="#2F6FDB" opacity="0"><animateMotion dur="6s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.1667;0.3333;1" keyPoints="0;0;1;1"><mpath href="#flow-2" xlink:href="#flow-2"/></animateMotion><animate attributeName="opacity" dur="6s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.1667;0.3333;1" values="0;1;0;0"/></circle>
+<path id="flow-3" d="M200.0,284.0 L230.0,284.0" fill="none" stroke="#4B5563" stroke-width="1.8" marker-end="url(#arrow-default)"/>
+<circle class="dot" r="4.2" fill="#2F6FDB" opacity="0"><animateMotion dur="6s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.3333;0.5;1" keyPoints="0;0;1;1"><mpath href="#flow-3" xlink:href="#flow-3"/></animateMotion><animate attributeName="opacity" dur="6s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.3333;0.5;1" values="0;1;0;0"/></circle>
+<path id="flow-4" d="M380.0,284.0 L410.0,284.0" fill="none" stroke="#4B5563" stroke-width="1.8" marker-end="url(#arrow-default)"/>
+<circle class="dot" r="4.2" fill="#2F6FDB" opacity="0"><animateMotion dur="6s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.5;0.6667;1" keyPoints="0;0;1;1"><mpath href="#flow-4" xlink:href="#flow-4"/></animateMotion><animate attributeName="opacity" dur="6s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.5;0.6667;1" values="0;1;0;0"/></circle>
+<path id="flow-5" d="M560.0,284.0 L590.0,284.0" fill="none" stroke="#4B5563" stroke-width="1.8" marker-end="url(#arrow-default)"/>
+<circle class="dot" r="4.2" fill="#2F6FDB" opacity="0"><animateMotion dur="6s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.6667;0.8333;1" keyPoints="0;0;1;1"><mpath href="#flow-5" xlink:href="#flow-5"/></animateMotion><animate attributeName="opacity" dur="6s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.6667;0.8333;1" values="0;1;0;0"/></circle>
+<path id="flow-6" d="M120.0,322.0 L120.0,354.0 L305.0,354.0 L305.0,322.0" fill="none" stroke="#6E49CB" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#arrow-purple)"/>
+<circle class="dot" r="4.2" fill="#6E49CB" opacity="0"><animateMotion dur="6s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.3333;0.5;1" keyPoints="0;0;1;1"><mpath href="#flow-6" xlink:href="#flow-6"/></animateMotion><animate attributeName="opacity" dur="6s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.3333;0.5;1" values="0;1;0;0"/></circle>
+<path id="flow-7" d="M120.0,322.0 L120.0,354.0 L485.0,354.0 L485.0,322.0" fill="none" stroke="#6E49CB" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#arrow-purple)"/>
+<circle class="dot" r="4.2" fill="#6E49CB" opacity="0"><animateMotion dur="6s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.3333;0.5;1" keyPoints="0;0;1;1"><mpath href="#flow-7" xlink:href="#flow-7"/></animateMotion><animate attributeName="opacity" dur="6s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.3333;0.5;1" values="0;1;0;0"/></circle>
+<path id="flow-8" d="M120.0,322.0 L120.0,354.0 L675.0,354.0 L675.0,322.0" fill="none" stroke="#6E49CB" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#arrow-purple)"/>
+<circle class="dot" r="4.2" fill="#6E49CB" opacity="0"><animateMotion dur="6s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.3333;0.5;1" keyPoints="0;0;1;1"><mpath href="#flow-8" xlink:href="#flow-8"/></animateMotion><animate attributeName="opacity" dur="6s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.3333;0.5;1" values="0;1;0;0"/></circle>
+<rect x="20" y="24" width="270" height="70" rx="9" fill="#E8F5EE" stroke="#2E8B57" stroke-width="1.6"/>
+<text x="155.0" y="48.3" font-size="14.5" fill="#103B24" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">.gitlab-ci.yml</text>
+<text x="155.0" y="65.2" font-size="11.5" fill="#103B24" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">include: ci/labo.yml</text>
+<text x="155.0" y="80.7" font-size="11.5" fill="#103B24" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">inputs: { lab: demo }</text>
+<rect x="20" y="116" width="270" height="70" rx="9" fill="#E8F5EE" stroke="#2E8B57" stroke-width="1.6"/>
+<text x="155.0" y="140.3" font-size="14.5" fill="#103B24" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">ci/labo.yml</text>
+<text x="155.0" y="157.2" font-size="11.5" fill="#103B24" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">spec: inputs: lab</text>
+<text x="155.0" y="172.7" font-size="11.5" fill="#103B24" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">$[[ inputs.lab ]]:lancer …</text>
+<rect x="360" y="60" width="260" height="86" rx="9" fill="#EEF0F3" stroke="#5B6573" stroke-width="1.6"/>
+<text x="490.0" y="92.3" font-size="14.5" fill="#20262E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">创建流水线时</text>
+<text x="490.0" y="109.2" font-size="11.5" fill="#20262E" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">每个 $[[ inputs.lab ]]</text>
+<text x="490.0" y="124.7" font-size="11.5" fill="#20262E" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">被替换成 demo，只替换一次</text>
+<rect x="40" y="246" width="160" height="76" rx="9" fill="#FFF4D6" stroke="#D49A0F" stroke-width="1.6"/>
+<text x="120.0" y="281.0" font-size="14.5" fill="#4A3500" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">demo:lancer</text>
+<text x="120.0" y="297.9" font-size="11.5" fill="#4A3500" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">when: manual</text>
+<rect x="230" y="246" width="150" height="76" rx="9" fill="#F0EAFD" stroke="#6E49CB" stroke-width="1.6"/>
+<text x="305.0" y="281.0" font-size="14.5" fill="#2C1A5E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">demo:infra</text>
+<text x="305.0" y="297.9" font-size="11.5" fill="#2C1A5E" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">Terraform</text>
+<rect x="410" y="246" width="150" height="76" rx="9" fill="#F0EAFD" stroke="#6E49CB" stroke-width="1.6"/>
+<text x="485.0" y="281.0" font-size="14.5" fill="#2C1A5E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">demo:socle</text>
+<text x="485.0" y="297.9" font-size="11.5" fill="#2C1A5E" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">Ansible</text>
+<rect x="590" y="246" width="170" height="76" rx="9" fill="#F0EAFD" stroke="#6E49CB" stroke-width="1.6"/>
+<text x="675.0" y="273.3" font-size="14.5" fill="#2C1A5E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">demo:deployer</text>
+<text x="675.0" y="290.2" font-size="11.5" fill="#2C1A5E" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">environment:</text>
+<text x="675.0" y="305.7" font-size="11.5" fill="#2C1A5E" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">action: start</text>
+<text x="650.0" y="92.0" font-size="12.5" fill="#555" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="start" font-style="italic">$[[ inputs.lab ]]：创建流水线时填入</text>
+<text x="650.0" y="112.0" font-size="12.5" fill="#555" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="start" font-style="italic">$LAB：普通变量，作业运行时读取</text>
+<text x="290.0" y="372.0" font-size="12.5" fill="#6E49CB" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="start" font-style="italic">lancer.env 通过 needs 传给每个作业</text>
+<text x="790.0" y="270.0" font-size="12.5" fill="#333" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="start" font-weight="600">resource_group:</text>
+<text x="790.0" y="288.0" font-size="12.5" fill="#555" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="start" font-style="italic">prod-demo</text>
+<text x="790.0" y="308.0" font-size="12.5" fill="#555" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="start" font-style="italic">同一实验室</text>
+<text x="790.0" y="326.0" font-size="12.5" fill="#555" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="start" font-style="italic">一次只运行一个</text>
+</svg>

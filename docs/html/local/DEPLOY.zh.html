@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>deploy 仓库：导览</title>
+<style>
+:root { --fg:#1f2328; --muted:#59636e; --line:#d1d9e0; --soft:#f6f8fa; --accent:#0969da; --quote:#eef6ff; }
+* { box-sizing: border-box; }
+html { scroll-padding-top: 16px; }
+body { margin: 0; color: var(--fg); background: #fff; line-height: 1.75; font-size: 16px;
+  font-family: -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC",
+  "Helvetica Neue", Arial, sans-serif; }
+.layout { display: flex; max-width: 1400px; margin: 0 auto; }
+nav.toc { position: sticky; top: 0; align-self: flex-start; width: 270px; flex: none; max-height: 100vh; overflow: auto;
+  padding: 24px 16px 24px 24px; font-size: 14px; border-right: 1px solid var(--line); }
+nav.toc .home { display: block; margin-bottom: 12px; font-weight: 600; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; }
+nav.toc li { margin: 4px 0; line-height: 1.45; }
+nav.toc a { color: var(--muted); text-decoration: none; }
+nav.toc a:hover { color: var(--accent); }
+main { flex: 1; min-width: 0; padding: 24px 48px 64px; max-width: 1100px; }
+h1, h2, h3, h4 { line-height: 1.35; margin: 1.6em 0 .6em; }
+h1 { font-size: 2em; margin-top: .4em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h2 { font-size: 1.5em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h3 { font-size: 1.25em; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+p, ul, ol, blockquote, pre, .table { margin: 0 0 1em; }
+code { font-family: Consolas, "SFMono-Regular", Menlo, "Microsoft YaHei", monospace; font-size: .88em;
+  background: rgba(175,184,193,.2); padding: .15em .35em; border-radius: 5px; }
+pre { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow: auto;
+  line-height: 1.5; }
+pre code { background: none; padding: 0; font-size: .86em; }
+blockquote { margin-left: 0; padding: 10px 16px; background: var(--quote); border-left: 4px solid var(--accent);
+  border-radius: 0 8px 8px 0; }
+blockquote > :last-child { margin-bottom: 0; }
+.table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .95em; }
+th, td { border: 1px solid var(--line); padding: 6px 12px; vertical-align: top; text-align: left; }
+th { background: var(--soft); font-weight: 600; }
+tr:nth-child(2n) td { background: #fbfcfd; }
+img { max-width: 100%; height: auto; }
+p > img:only-child { display: block; margin: 8px auto; border: 1px solid var(--line); border-radius: 10px; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
+@media (max-width: 900px) { nav.toc { display: none; } main { padding: 16px 20px 48px; } }
+@media print { nav.toc { display: none; } main { max-width: none; padding: 0; } a { color: inherit; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc"><a class="home" href="../index.html">← 全部指南</a>
+<ol>
+<li><a href="#第-1-步--为什么要一个什么都不构建的仓库">第 1 步 — 为什么要一个什么都不构建的仓库？</a></li>
+<li><a href="#第-2-步--地图">第 2 步 — 地图</a></li>
+<li><a href="#第-3-步--三种版本文件">第 3 步 — 三种版本文件</a></li>
+<li><a href="#第-4-步--两种部署方式">第 4 步 — 两种部署方式</a></li>
+<li><a href="#第-5-步--预发布环境这条路composestaging-和-staging-deploysh">第 5 步 — 预发布环境这条路：compose/staging 和 staging-deploy.sh</a></li>
+<li><a href="#第-6-步--实验室这条路先-terraform再-ansible">第 6 步 — 实验室这条路：先 Terraform，再 Ansible</a></li>
+<li><a href="#第-7-步--存储数据库和脚本">第 7 步 — 存储、数据库和脚本</a></li>
+<li><a href="#第-8-步--日常任务">第 8 步 — 日常任务</a></li>
+<li><a href="#第-9-步--自己动手试试">第 9 步 — 自己动手试试</a></li>
+<li><a href="#第-10-步--术语">第 10 步 — 术语</a></li>
+<li><a href="#第-11-步--每个初学者都会犯的错误">第 11 步 — 每个初学者都会犯的错误</a></li>
+<li><a href="#在真实项目中">在真实项目中</a></li>
+</ol>
+</nav>
+<main>
+<h1 id="deploy-仓库导览">deploy 仓库：导览</h1>
+<p><a href="../../local/DEPLOY.md">English</a> · <strong>中文</strong> · 返回<a href="TUTORIAL.zh.html">教程</a></p>
+<p>实验环境有三个仓库。<code>back</code> 和 <code>front</code> 存放应用代码并构建镜像。第三个仓库 <code>repos/deploy</code>（项目 <code>app-lab/deploy</code>）<strong>完全没有应用代码</strong>。它的 38 个文件说明<strong>哪些版本在哪里运行</strong>，以及它们<strong>如何</strong>到达那里。本指南是这个仓库的地图：每个文件夹、你要编辑的文件、你只需阅读的文件，以及日常任务，例如发布一个版本、回滚、新增一个实验室。你不需要 Terraform 或 Ansible 的基础。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>文件夹或文件</th>
+<th>存放什么</th>
+<th>谁来修改</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>staging.yml</code></td>
+<td>预发布环境运行的那一对镜像（front + back）</td>
+<td>流水线机器人，每次推送到 <code>dev</code> 之后</td>
+</tr>
+<tr>
+<td><code>releases/</code></td>
+<td>每个发布版本一个文件：一对在预发布环境验证过、已冻结的镜像</td>
+<td>你，在发布时</td>
+</tr>
+<tr>
+<td><code>clients/&lt;lab&gt;/instance.yml</code></td>
+<td>关于一个实验室的一切：它的发布版本、名字、端口、存储桶、副本数</td>
+<td>你</td>
+</tr>
+<tr>
+<td><code>compose/</code></td>
+<td>预发布环境和实验室的容器如何运行</td>
+<td>很少</td>
+</tr>
+<tr>
+<td><code>terraform/</code></td>
+<td>基础设施：实验室的“虚拟机”，以及每个环境的 S3 存储和数据库</td>
+<td>很少</td>
+</tr>
+<tr>
+<td><code>ansible/</code></td>
+<td>在实验室虚拟机上做的事：准备它、部署一个发布版本</td>
+<td>很少</td>
+</tr>
+<tr>
+<td><code>scripts/</code></td>
+<td>作业运行的 shell 脚本</td>
+<td>很少</td>
+</tr>
+<tr>
+<td><code>.gitlab-ci.yml</code>、<code>ci/labo.yml</code></td>
+<td>流水线（<a href="GITLAB-CI.zh.html">流水线指南</a>第 5 步和第 6 步）</td>
+<td>很少</td>
+</tr>
+</tbody>
+</table></div>
+<p><img src="../../diagrams/deploy-01-what-runs-where.zh.svg" alt="三种文件决定什么在哪里运行" loading="lazy" /></p>
+<p><strong>怎么读这份指南。</strong> 流程图使用教程的配色（绿色：文件或正在运行的东西，紫色：deploy 作业，蓝色：back/front 流水线，黄色：你，红色：失败）。截图展示 GitLab 中的同样内容：上方有一行 <strong>📍 路径</strong>，图片的深色横条里画着同样的路径，带编号的红框标出要点击的地方。GitLab 界面是英文的，所以路径保持英文。每一步都以一个<strong>速查</strong>框结束；第 10 步和第 11 步汇总全部内容。教程的第 4 到 7 课从 GitLab 的角度展示了同样的内容。</p>
+<hr />
+<h2 id="第-1-步--为什么要一个什么都不构建的仓库">第 1 步 — 为什么要一个什么都不构建的仓库？</h2>
+<p>两个原因，都和信任有关。</p>
+<ol>
+<li><strong>构建和部署是分开的。</strong> <code>back</code> 和 <code>front</code> 证明一个镜像能用（<a href="GITLAB-CI.zh.html">流水线指南</a>第 3 步和第 4 步）。这个仓库决定这个镜像在哪里运行。两者之间唯一的联系，是对 <code>staging.yml</code> 的一行提交。</li>
+<li><strong>每一次部署都是一次提交。</strong> 想知道某个实验室上周二运行的是什么，就读这里的 <code>git log</code>。想修改生产环境，就修改这里的一个文件，让人审阅，然后点击一个按钮。没有人在服务器上敲命令。</li>
+</ol>
+<p>所以这个仓库主要是<strong>描述期望状态的文件</strong>（版本、名字、端口），加上让现实与它们一致的工具。</p>
+<blockquote>
+<p><strong>速查 — 第 1 步</strong></p>
+<ul>
+<li>🧱 <strong>back / front</strong>：构建并测试镜像 · 🚚 <strong>deploy</strong>：说明哪个镜像在哪里运行</li>
+<li>📜 <strong>历史</strong>：这个仓库的 <code>git log</code> = 每一次部署的历史</li>
+<li>✅ <strong>记住</strong>：修改生产环境靠修改文件，绝不在服务器上手动操作</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-2-步--地图">第 2 步 — 地图</h2>
+<pre><code>repos/deploy/
+├── staging.yml                  预发布环境运行的那一对（由机器人写入）
+├── releases/
+│   ├── 1.0.0.yml                一对已冻结的镜像
+│   └── 1.1.0.yml                一对已冻结的镜像
+├── clients/
+│   └── demo/instance.yml        实验室 &quot;demo&quot;：它的发布版本、主机名、SSH 端口、存储桶、副本数
+├── compose/
+│   ├── staging/compose.yml      预发布环境的容器
+│   └── prod/compose.yml         一个实验室的容器（会被复制到它的虚拟机上）
+├── terraform/
+│   ├── modules/storage/         一个存储桶 + 一个用户 + 一条策略（共用）
+│   ├── modules/database/        一个数据库 + 一个用户 + 一条授权（共用）
+│   ├── staging/                 预发布环境的存储和数据库
+│   └── instances/labo/          一个实验室的虚拟机、存储和数据库
+├── ansible/
+│   ├── ansible.cfg              Ansible 的设置
+│   ├── socle.yml                准备一台实验室虚拟机
+│   ├── deployer.yml             在实验室虚拟机上部署一个发布版本
+│   └── templates/env.j2         实验室的 .env 文件，每次部署时填写
+├── scripts/                     每个作业一个脚本，外加 lib.sh（共用的辅助函数）
+├── ci/labo.yml                  一个实验室的生产作业
+├── .gitlab-ci.yml               流水线
+├── .gitignore                   作业创建的文件，永远不提交
+├── .gitattributes               所有文件都使用 LF 换行符
+└── README.md、README-zh.md      这个仓库的一页纸总结
+</code></pre>
+<p>底部的两个小文件比看起来更重要：</p>
+<ul>
+<li><code>.gitignore</code> 列出了作业运行时<strong>创建</strong>的文件：<code>tags.env</code>、<code>lancer.env</code>、<code>inventory.ini</code>、<code>e2e-results/</code>、<code>.terraform/</code>、<code>tfplan</code>、<code>plan.json</code>、<code>.docker-config/</code>。它们绝不能出现在提交中。</li>
+<li><code>.gitattributes</code> 写着 <code>* text=auto eol=lf</code>：每个文本文件都以 Linux 换行符保存。脚本运行在 Linux 容器中，Windows 换行符（<code>\r\n</code>）会让 shell 脚本出错。</li>
+</ul>
+<blockquote>
+<p><strong>速查 — 第 2 步</strong></p>
+<ul>
+<li>✏️ <strong>你编辑：</strong><code>releases/</code>、<code>clients/</code>；机器人编辑 <code>staging.yml</code></li>
+<li>🛠️ <strong>机械部分：</strong><code>compose/</code>、<code>terraform/</code>、<code>ansible/</code>、<code>scripts/</code>、流水线</li>
+<li>✅ <strong>记住：</strong><code>.gitattributes</code> 保持 LF 换行符：<code>\r\n</code> 会弄坏脚本</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-3-步--三种版本文件">第 3 步 — 三种版本文件</h2>
+<h3 id="stagingyml预发布环境运行什么"><code>staging.yml</code>：预发布环境运行什么</h3>
+<pre><code class="language-yaml"># Pair of versions deployed on staging (https://staging.localhost, through the gateway).
+# Written by the `staging:bump` jobs of back and front (commits by the pipeline bot). Never `latest`.
+front: sha-206e9b28
+back: sha-4627c4cb
+</code></pre>
+<ul>
+<li>两行，两个<strong>镜像标签</strong>。<code>sha-206e9b28</code> 是由提交 <code>206e9b28</code> 构建的 front 镜像。</li>
+<li>你不需要编辑它：<code>back</code> 和 <code>front</code> 的作业 <code>staging:bump</code> 会通过 GitLab API 修改它。这些提交名为 <code>chore(staging): …</code>，由机器人 <code>pipeline-bot</code> 完成。</li>
+<li>这个文件在 <code>main</code> 上的每次修改都会启动 deploy 流水线，把这一对镜像部署到预发布环境。</li>
+<li>机器人只替换 <code>front:</code> 和 <code>back:</code> 这两行，所以它们上方的注释会保持原样。</li>
+</ul>
+<p>机器人的一次提交在 GitLab 中的样子：整个改动只是 <code>staging.yml</code> 中的一行。</p>
+<p>📍 <strong>App Lab › deploy › Code › Commits › 4683e69f</strong></p>
+<p><img src="../../img/08-bump-commit.png" alt="pipeline-bot 的一次提交：staging.yml 中的一行" loading="lazy" /></p>
+<h3 id="releases版本yml一对冻结的镜像"><code>releases/&lt;版本&gt;.yml</code>：一对冻结的镜像</h3>
+<pre><code class="language-yaml"># Release 1.1.0: documents (a title and a file, stored in the database and in the lab's own S3 bucket).
+# The pair validated together on staging by deploy pipeline 48. A release never changes once written.
+front: sha-206e9b28
+back: sha-4627c4cb
+</code></pre>
+<p><strong>发布版本</strong>（release）就是一对在预发布环境通过了检查、并被命名的镜像。它一旦写好就<strong>永不修改</strong>：如果 <code>1.1.0</code> 下个月指的是别的东西，就没有人能相信“实验室运行的是 1.1.0”这句话了。要发布新东西，就写 <code>1.2.0</code>。</p>
+<h3 id="clientslabinstanceyml一个实验室"><code>clients/&lt;lab&gt;/instance.yml</code>：一个实验室</h3>
+<pre><code class="language-yaml">name: Demo Lab
+release: 1.1.0
+vm_template: applab/vm-template:24.04
+ssh_port: 2222
+host: demo.localhost
+bucket: app-demo-media
+replicas: 2
+max_replicas: 4
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>键</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>实验室网站上显示的名字（<code>BRAND_NAME</code>）</td>
+</tr>
+<tr>
+<td><code>release</code></td>
+<td>实验室运行哪个 <code>releases/&lt;release&gt;.yml</code>。<strong>发布时你要改的就是这一行</strong></td>
+</tr>
+<tr>
+<td><code>vm_template</code></td>
+<td>实验室“虚拟机”所用的镜像（在 <code>devops-lab/images/vm-template</code> 中构建一次）</td>
+</tr>
+<tr>
+<td><code>ssh_port</code></td>
+<td><strong>网关</strong>上通向这台虚拟机 SSH 服务的端口</td>
+</tr>
+<tr>
+<td><code>host</code></td>
+<td>实验室的公开名字：https://demo.localhost</td>
+</tr>
+<tr>
+<td><code>bucket</code></td>
+<td>实验室的 S3 存储桶</td>
+</tr>
+<tr>
+<td><code>replicas</code></td>
+<td>可选。一次部署启动多少个 front 副本和 back 副本（没有时为 1）</td>
+</tr>
+<tr>
+<td><code>max_replicas</code></td>
+<td>可选。负载高时 <code>devops-lab/autoscale.py</code> 最多可以运行多少个副本（没有时等于 <code>replicas</code>）</td>
+</tr>
+</tbody>
+</table></div>
+<p>实验室的数据库不需要键：它的名字总是 <code>app_&lt;lab&gt;</code>（<code>-</code> 变成 <code>_</code>），它的用户名也一样。<a href="SCALING.zh.html">扩缩容指南</a>讲解副本和 <code>autoscale.py</code>。</p>
+<p>这三种文件都<strong>只使用扁平的 <code>key: value</code> 行</strong>：没有嵌套，没有列表。脚本用 <code>sed</code>（<code>scripts/lib.sh</code> 中的 <code>yaml_get</code>）读取它们，而不是用 YAML 库，所以嵌套的值是找不到的。</p>
+<p><code>validate</code> 在每次推送时检查这些文件：标签必须是 <code>sha-</code> 加 8 个十六进制字符，或者 <code>vX.Y.Z</code>，绝不能是 <code>latest</code>；实验室的发布版本必须有对应的文件；两个实验室不能共用同一个主机名、端口或存储桶；并且 <code>1 &lt;= replicas &lt;= max_replicas &lt;= 8</code>（网关为每个网站留了 8 个位置）。</p>
+<blockquote>
+<p><strong>速查 — 第 3 步</strong></p>
+<ul>
+<li>🔁 <strong>staging.yml</strong>：由机器人写入，每次修改都会部署</li>
+<li>🧊 <strong>releases/X.yml</strong>：一对验证过的镜像，永久冻结</li>
+<li>🏷️ <strong>instance.yml</strong>：发布到实验室时，你要改的是 <code>release:</code> 这一行</li>
+<li>✅ <strong>记住</strong>：只用扁平的 <code>key: value</code> 行：脚本用 <code>sed</code> 读取它们</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-4-步--两种部署方式">第 4 步 — 两种部署方式</h2>
+<p><img src="../../diagrams/deploy-02-two-ways.zh.svg" alt="预发布环境和实验室用两种不同的方式部署" loading="lazy" /></p>
+<p>预发布环境和实验室获得版本的方式不同：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th></th>
+<th>预发布环境</th>
+<th>实验室</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>什么时候</td>
+<td><code>staging.yml</code> 在 <code>main</code> 上每次修改时，自动进行</td>
+<td>当有人点击 ▶ <code>&lt;lab&gt;:lancer</code> 时</td>
+</tr>
+<tr>
+<td>在哪里</td>
+<td>你电脑上 Docker 中的容器，项目名 <code>app-staging</code></td>
+<td>从实验室“虚拟机” <code>app-&lt;lab&gt;-vm</code> 启动的容器</td>
+</tr>
+<tr>
+<td>工具</td>
+<td><code>docker compose</code>，由作业直接运行</td>
+<td>Terraform 创建虚拟机，然后 Ansible 通过 SSH 在上面操作</td>
+</tr>
+<tr>
+<td>用到的文件</td>
+<td><code>compose/staging/compose.yml</code>、<code>scripts/staging-deploy.sh</code></td>
+<td><code>terraform/instances/labo</code>、<code>ansible/*.yml</code>、<code>compose/prod/compose.yml</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>为什么要两种方式？预发布环境是试验台：它必须快速跟上每一次修改。实验室代表一台<strong>真实的客户服务器</strong>：它只创建一次，之后像任何服务器一样从外部访问，并且只在有意为之时才修改。实验室这条路就是你在真实项目中会用到的那条。</p>
+<blockquote>
+<p><strong>速查 — 第 4 步</strong></p>
+<ul>
+<li>⚡ <strong>预发布环境</strong>：自动进行，由作业直接运行 <code>docker compose</code></li>
+<li>🖥️ <strong>实验室</strong>：点击后进行，先 Terraform（服务器），再通过 SSH 用 Ansible（上面运行什么）</li>
+<li>✅ <strong>记住</strong>：实验室这条路就是“真实服务器”的路</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-5-步--预发布环境这条路composestaging-和-staging-deploysh">第 5 步 — 预发布环境这条路：<code>compose/staging</code> 和 <code>staging-deploy.sh</code></h2>
+<h3 id="compose-文件">Compose 文件</h3>
+<p><code>compose/staging/compose.yml</code> 描述了两个服务，就像 <code>devops-lab/compose.yml</code> 描述工具那样（<a href="COMPOSE.zh.html">compose 指南</a>）：</p>
+<pre><code class="language-yaml">name: app-staging
+
+services:
+  back:
+    image: localhost:5050/app-lab/back:${BACK_TAG:?BACK_TAG required}
+    environment:
+      DATABASE_URL: mysql://${DB_NAME:?DB_NAME required}:${DB_PASSWORD:?DB_PASSWORD required}@mysql:3306/${DB_NAME}
+    networks: [internal, s3, db]
+  front:
+    image: localhost:5050/app-lab/front:${FRONT_TAG:?FRONT_TAG required}
+    networks:
+      internal:
+      edge:
+        aliases: [app-staging-front]
+</code></pre>
+<p>和工具的 Compose 文件相比，新的地方有：</p>
+<ul>
+<li><code>${BACK_TAG:?BACK_TAG required}</code>：值来自作业的环境变量；如果缺少，Compose 会带着这条信息<strong>拒绝启动</strong>。任何东西都不会带着空标签或空密码运行。</li>
+<li><strong>这个文件里没有数据库。</strong> 预发布环境的数据放在它这组容器之外，就像在云服务商那里一样：它的数据库 <code>app_staging</code>（用户 <code>app_staging</code>）在共享的 MySQL <code>applab-mysql</code> 上，它的存储桶在 MinIO 中。作业 <code>storage:staging</code> 创建这两者（第 7 步）；<code>DB_NAME</code> 和 <code>DB_PASSWORD</code> 来自 <code>staging-deploy.sh</code>。</li>
+<li>四个网络：<code>internal</code>（front 和 back 之间通信），<code>edge</code> = <code>app-edge</code>（网关用名字 <code>app-staging-front</code> 访问 front），<code>s3</code> = <code>app-s3</code>（back 通过 <code>s3:9000</code> 访问 MinIO），<code>db</code> = <code>app-db</code>（back 通过 <code>mysql:3306</code> 访问共享的 MySQL）。后三个是 <code>external</code> 的：它们属于网关、存储和数据库，不属于预发布环境。</li>
+<li>完全没有 <code>ports:</code>。预发布环境的任何东西都没有发布到你的电脑上：唯一的入口是网关。</li>
+</ul>
+<p><img src="../../diagrams/deploy-04-staging-networks.zh.svg" alt="预发布环境的网络：网关是唯一的入口" loading="lazy" /></p>
+<h3 id="脚本scriptsstaging-deploysh">脚本：<code>scripts/staging-deploy.sh</code></h3>
+<p>作业 <code>deploy:staging</code> 先检查网络 <code>app-edge</code>、<code>app-s3</code> 和 <code>app-db</code> 是否存在，然后执行四个步骤，每一步在日志中都有一个标题（<code>===== 1/4 pull =====</code>……）：</p>
+<ol>
+<li><strong>pull</strong>：用只读钥匙登录镜像仓库，下载这一对镜像。</li>
+<li><strong>迁移</strong>：在<strong>新 back 镜像的一个临时容器</strong>中运行迁移，而旧容器仍在为网站服务。不需要启动数据库：共享的 MySQL 一直在运行。如果某个迁移失败，作业就停在这里，预发布环境保持当前版本。</li>
+<li><strong>启动</strong>：<code>docker compose up -d --remove-orphans</code>。只有镜像或设置变化了的容器才会被重新创建。</li>
+<li><strong>检查</strong>：像访客一样通过网关请求 <code>https://staging.localhost/versions</code>，直到它显示新的那一对（最多 60 秒）；然后问 back 是否能访问它的数据库和存储桶。</li>
+</ol>
+<p>之后 <code>e2e:staging</code> 进行它的检查，预发布环境就完成了。</p>
+<p><img src="../../diagrams/deploy-05-staging-steps.zh.svg" alt="deploy:staging 的四个带标题的步骤" loading="lazy" /></p>
+<p>这四个标题在作业日志中的样子。</p>
+<p>📍 <strong>App Lab › deploy › Build › Jobs › deploy:staging</strong></p>
+<p><img src="../../img/10-deploy-staging-log.png" alt="deploy:staging 的日志：每一步一个标题" loading="lazy" /></p>
+<blockquote>
+<p><strong>速查 — 第 5 步</strong></p>
+<ul>
+<li>🧩 <strong><code>${X:?message}</code></strong>：缺少值时 Compose 会停下来，而不是启动一组有问题的容器</li>
+<li>🔒 <strong>没有 <code>ports:</code></strong>：预发布环境只能通过网关访问</li>
+<li>🪜 <strong>4 步</strong>：拉取 → 在临时容器中迁移 → 启动有变化的部分 → 像访客一样检查</li>
+<li>✅ <strong>记住</strong>：迁移失败时，预发布环境保持当前版本</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-6-步--实验室这条路先-terraform再-ansible">第 6 步 — 实验室这条路：先 Terraform，再 Ansible</h2>
+<h3 id="terraforminstanceslabo服务器它的存储和它的数据库"><code>terraform/instances/labo</code>：服务器、它的存储和它的数据库</h3>
+<p><strong>Terraform</strong> 读取描述基础设施的文件（<code>.tf</code> 文件），把它们和现实对比，给出差异的<strong>计划（plan）</strong>，然后应用它。对于一个实验室，<code>main.tf</code> 描述了三样东西：</p>
+<ul>
+<li><code>docker_container &quot;vm&quot;</code>：实验室的“虚拟机”，名为 <code>app-&lt;lab&gt;-vm</code>，由 <code>vm_template</code> 创建。和真实服务器一样，<code>deploy</code> 用户的 SSH 公钥在第一次启动时注入，而且<strong>不发布任何端口</strong>：虚拟机只在网关的网络上。（实验环境的捷径：这台虚拟机通过套接字使用你电脑上的 Docker，而不是运行自己的 Docker。）</li>
+<li><code>module &quot;storage&quot;</code>：实验室的存储桶、用户和策略，来自共用的模块（第 7 步）。</li>
+<li><code>module &quot;database&quot;</code>：实验室在共享 MySQL 上的数据库 <code>app_&lt;lab&gt;</code>、它的用户 <code>app_&lt;lab&gt;</code>，以及只允许这个用户使用这个数据库的授权，来自另一个共用的模块（第 7 步）。</li>
+<li><code>moved { … }</code>：存储桶以前是直接在这个文件里声明的。这一块告诉 Terraform，它就是同一个存储桶，只是现在放进了模块里；没有它，计划会删除这个存储桶再创建另一个。</li>
+</ul>
+<p><strong>状态（state）</strong>，也就是 Terraform 对它创建过的东西的记忆，保存在 GitLab 中，每个实验室一份：📍 <strong>App Lab › deploy › Operate › Terraform states</strong>。<code>scripts/prod-chaine.sh</code> 负责设置这一点，并且拒绝任何会<strong>删除或替换</strong>东西的计划，除非 <code>demo:lancer</code> 是带着 <code>PROD_REPLACE_VM=1</code> 启动的。带上 <code>PLAN_SEULEMENT=1</code> 时，它只显示计划然后停止（<a href="PROD-CHAINE.zh.html">发布一个实验室</a>一步一步地讲解这个脚本）。</p>
+<p><img src="../../diagrams/06-terraform.zh.svg" alt="Terraform：计划、检查、应用、记住" loading="lazy" /></p>
+<p>📍 <strong>App Lab › deploy › Operate › Terraform states</strong></p>
+<p><img src="../../img/18-terraform-states.png" alt="GitLab 中 Terraform 的状态：由 GitLab 保存的记忆" loading="lazy" /></p>
+<h3 id="ansible在服务器上做的事"><code>ansible/</code>：在服务器上做的事</h3>
+<p><strong>Ansible</strong> 通过 SSH 连接一台服务器，执行写在<strong>剧本</strong>（playbook）中的一系列<strong>任务（task）</strong>。它连接 <code>127.0.0.1</code> 上实验室的 <code>ssh_port</code>（2222）：网关把它转发到虚拟机。</p>
+<ul>
+<li><code>ansible.cfg</code>：设置。<code>host_key_checking = False</code>，因为实验室的虚拟机可以随时重建，它的主机密钥会变；注释提醒在真实服务器上要保持开启。</li>
+<li><code>socle.yml</code>（“基础”）：每台实验室虚拟机在任何部署之前都需要的东西。它等待 SSH 可用，把软件包镜像源切换到 HTTPS，安装 Docker 和 Compose，创建 <code>/opt/app</code>。<strong>运行两次，什么都不会改变</strong>。</li>
+<li><code>deployer.yml</code>：部署一个发布版本。读一读它的顺序；它是实验室这条路的核心：</li>
+</ul>
+<div class="table"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>任务</th>
+<th>为什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>把 <code>compose/prod/compose.yml</code> 复制到 <code>/opt/app/compose.yml</code></td>
+<td>实验室运行的是仓库里的 Compose 文件，而不是一份手工修改过的副本</td>
+</tr>
+<tr>
+<td>2</td>
+<td>用 <code>templates/env.j2</code> 写入 <code>/opt/app/.env</code>（<code>no_log</code>）</td>
+<td>这个实验室和这个发布版本的标签、名字、副本数、存储桶、数据库和密码；<code>no_log</code> 让密码不出现在日志中</td>
+</tr>
+<tr>
+<td>3</td>
+<td>登录镜像仓库，拉取镜像</td>
+<td>先下载：直到第 7 步，旧版本一直在为网站服务</td>
+</tr>
+<tr>
+<td>4</td>
+<td>问<strong>新的</strong> back 镜像有多少个待执行的迁移</td>
+<td>决定是否需要备份</td>
+</tr>
+<tr>
+<td>5</td>
+<td>如果有待执行的迁移：把数据库备份到 <code>/opt/app/backups/pre-migrate-&lt;release&gt;-&lt;time&gt;.sql.gz</code></td>
+<td>每次迁移都有退路</td>
+</tr>
+<tr>
+<td>6</td>
+<td>执行迁移</td>
+<td></td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>docker compose up -d --remove-orphans</code></td>
+<td>新版本启动，front 和 back 各 <code>replicas</code> 个副本</td>
+</tr>
+<tr>
+<td>8</td>
+<td>通过网关请求 <code>https://&lt;host&gt;/versions</code>，直到它显示这个发布版本的那一对</td>
+<td>访客会做的检查</td>
+</tr>
+<tr>
+<td>9</td>
+<td>问 back 是否能访问它的数据库和存储桶</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>这里没有“启动数据库”的任务：实验室的数据库在共享的 MySQL 上，它一直在运行。备份（第 5 个任务）在网络 <code>app-db</code> 上运行一个临时的 MySQL 客户端容器，用实验室自己的用户导出实验室的数据库；密码留在环境变量里（<code>MYSQL_PWD</code>），绝不出现在命令行上：</p>
+<pre><code>docker run --rm --network app-db -e MYSQL_PWD mysql:8.4.13 mysqldump --single-transaction --no-tablespaces \
+  -h mysql -u app_&lt;lab&gt; app_&lt;lab&gt; | gzip &gt; backups/pre-migrate-&lt;release&gt;-&lt;time&gt;.sql.gz
+</code></pre>
+<p><img src="../../diagrams/deploy-06-deployer-order.zh.svg" alt="deployer.yml：保证实验室安全的顺序" loading="lazy" /></p>
+<p><code>demo:deployer</code> 日志中的同样顺序：备份在迁移之前，启动在迁移之后。（这一次运行没有待执行的迁移，所以备份和迁移这两个任务显示 <code>skipping</code>。）</p>
+<p>📍 <strong>App Lab › deploy › Build › Jobs › demo:deployer</strong></p>
+<p><img src="../../img/17-deployer-log.png" alt="demo:deployer 的日志：备份、迁移、启动、检查" loading="lazy" /></p>
+<p><code>templates/env.j2</code> 是一个<strong>模板</strong>：<code>{{ front_tag }}</code> 被交给 Ansible 的值替换，<code>{{ lookup('env', 'DB_PASSWORD') }}</code> 被作业环境中的值替换。密钥通过环境变量到达 Ansible，绝不出现在命令行上。它写出的文件里包括 <code>FRONT_REPLICAS</code> 和 <code>BACK_REPLICAS</code>（都等于实验室的 <code>replicas</code>）、<code>DB_NAME</code>（<code>app_&lt;lab&gt;</code>）和 <code>DB_PASSWORD</code>（变量 <code>PROD_&lt;LAB&gt;_DB_PASSWORD</code>）。</p>
+<p><code>compose/prod/compose.yml</code> 就是预发布环境的那个文件，有四处不同：没有 <code>name:</code>（项目名 <code>app-prod-&lt;lab&gt;</code> 来自 <code>.env</code>），<code>APP_ENV: production</code>，front 在 <code>app-edge</code> 上的别名是 <code>app-prod-&lt;lab&gt;-front</code>，以及 front 和 back 带有 <code>deploy: replicas: ${FRONT_REPLICAS:-1}</code> / <code>${BACK_REPLICAS:-1}</code>：多个副本可以并排运行，而且 front 的每个副本都带着这个别名，所以网关能找到所有副本（<a href="SCALING.zh.html">扩缩容指南</a>）。</p>
+<blockquote>
+<p><strong>速查 — 第 6 步</strong></p>
+<ul>
+<li>🏗️ <strong>Terraform</strong>：计划 → 应用；状态保存在 GitLab 中，每个实验室一份；会删除东西的计划需要 <code>PROD_REPLACE_VM=1</code></li>
+<li>🔧 <strong>socle.yml</strong>：准备虚拟机，可以放心地再次运行</li>
+<li>🚀 <strong>deployer.yml</strong>：复制、<code>.env</code>、拉取、<strong>迁移前备份</strong>、迁移、启动、检查</li>
+<li>🗄️ <strong>数据库</strong>：在共享的 MySQL 上，通过 <code>app-db</code> 用实验室自己的用户 <code>app_&lt;lab&gt;</code> 访问</li>
+<li>✅ <strong>记住</strong>：在“启动”之前，任何失败都不会改变实验室</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-7-步--存储数据库和脚本">第 7 步 — 存储、数据库和脚本</h2>
+<h3 id="terraformmodulesstorageterraformmodulesdatabase-和-terraformstaging"><code>terraform/modules/storage</code>、<code>terraform/modules/database</code> 和 <code>terraform/staging</code></h3>
+<p><strong>模块</strong>（module）是在多个地方复用的一段 Terraform 代码。<code>modules/storage</code> 为一个环境创建一个<strong>存储桶</strong>、一个<strong>用户</strong>，以及一条<strong>策略</strong>，让这个用户能在这个存储桶中列出、读取、写入和删除，<strong>除此之外什么都不能做</strong>。在它旁边，<code>modules/database</code> 在共享的 MySQL <code>applab-mysql</code> 上创建一个<strong>数据库</strong>、一个<strong>用户</strong>和一条<strong>授权</strong>（grant），让这个用户对这个数据库拥有全部权限，<strong>对其他任何数据库都没有权限</strong>。预发布环境（<code>terraform/staging</code>，作业 <code>storage:staging</code>）和每个实验室（<code>terraform/instances/labo</code>，作业 <code>&lt;lab&gt;:infra</code>）都使用这两个模块，所以它们的搭建方式相同，谁也读不到别人的文件或数据。（Terraform 从流水线的作业中通过 <code>127.0.0.1:3307</code> 以 <code>root</code> 身份访问共享的 MySQL，使用变量 <code>MYSQL_ROOT_PASSWORD</code>。）</p>
+<p>所以作业 <code>storage:staging</code> 搭建的是<strong>预发布环境的数据存储</strong>：它在 MinIO 中的存储桶、用户和策略，以及它在 MySQL 中的数据库、用户和授权。它甚至会证明隔离：预发布环境的密钥和用户在实验室的存储桶和数据库上必须被拒绝。</p>
+<p><img src="../../diagrams/deploy-07-storage-module.zh.svg" alt="存储模块和数据库模块，供预发布环境和每个实验室使用" loading="lazy" /></p>
+<p>作业日志末尾的证明（数据库这几行用的是网络 <code>app-db</code> 上的一个临时 MySQL 客户端容器）：</p>
+<pre><code>app-staging -&gt; app-staging-media : 200 (allowed)
+app_staging -&gt; database app_staging : allowed
+app-staging -&gt; app-demo-media : 403 (refused)
+app_staging -&gt; database app_demo : refused
+</code></pre>
+<p>📍 <strong>App Lab › deploy › Build › Jobs › storage:staging</strong></p>
+<p><img src="../../img/27-storage-log.png" alt="storage:staging 的日志：隔离证明" loading="lazy" /></p>
+<h3 id="scripts"><code>scripts/</code></h3>
+<p>流水线的 YAML 说明<em>什么时候</em>；每个脚本说明<em>怎么做</em>。每个作业一个脚本：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>脚本</th>
+<th>作业</th>
+<th>它做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>validate.sh</code></td>
+<td><code>validate</code></td>
+<td>不碰任何服务器，检查每个文件（第 3 步，以及网关配置；<a href="VALIDATE.zh.html">它自己的指南</a>）</td>
+</tr>
+<tr>
+<td><code>staging-wait-images.sh</code></td>
+<td><code>prepare</code></td>
+<td>读取 <code>staging.yml</code>，等待两个镜像都存在，写入 <code>tags.env</code></td>
+</tr>
+<tr>
+<td><code>gateway-render.sh</code></td>
+<td>（被其他脚本使用）</td>
+<td>根据 <code>STAGING_HOST</code> 和每个 <code>instance.yml</code> 打印网关的 HAProxy 配置（<a href="GATEWAY-RENDER.zh.html">它自己的指南</a>）</td>
+</tr>
+<tr>
+<td><code>gateway-apply.sh</code></td>
+<td><code>gateway:apply</code></td>
+<td>网络、证书、配置、容器：让网关和仓库保持一致（<a href="GATEWAY-APPLY.zh.html">它自己的指南</a>）</td>
+</tr>
+<tr>
+<td><code>storage-staging.sh</code></td>
+<td><code>storage:staging</code></td>
+<td>用 Terraform 处理预发布环境的存储桶和数据库，然后做隔离检查</td>
+</tr>
+<tr>
+<td><code>staging-deploy.sh</code></td>
+<td><code>deploy:staging</code></td>
+<td>第 5 步</td>
+</tr>
+<tr>
+<td><code>staging-e2e.sh</code></td>
+<td><code>e2e:staging</code></td>
+<td>从外部检查预发布环境，写出 JUnit 报告</td>
+</tr>
+<tr>
+<td><code>lancer-mode.sh</code></td>
+<td><code>&lt;lab&gt;:lancer</code></td>
+<td>把这次启动的模式（<code>plan</code> 或 <code>appliquer</code>）写入 <code>lancer.env</code></td>
+</tr>
+<tr>
+<td><code>prod-chaine.sh</code></td>
+<td><code>&lt;lab&gt;:infra</code>、<code>:socle</code>、<code>:deployer</code></td>
+<td>第 6 步：一个脚本，三个步骤（<a href="PROD-CHAINE.zh.html">它自己的指南</a>）</td>
+</tr>
+<tr>
+<td><code>lib.sh</code></td>
+<td>（共用）</td>
+<td><code>yaml_get</code>、<code>title</code>、<code>registry_login</code>、<code>site_get</code>、<code>labs</code>、<code>db_name</code>、<code>db_status</code>，以及网关、存储和数据库的名字</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p><strong>速查 — 第 7 步</strong></p>
+<ul>
+<li>🪣 <strong>modules/storage</strong>：存储桶 + 用户 + 只限于这个存储桶的策略，供预发布环境和每个实验室使用</li>
+<li>🗄️ <strong>modules/database</strong>：数据库 + 用户 + 只限于这个数据库的授权，在共享的 MySQL 上</li>
+<li>📜 <strong>scripts/</strong>：每个作业一个；<code>lib.sh</code> 存放它们共用的部分</li>
+<li>✅ <strong>记住：</strong><code>gateway-render.sh</code> 根据仓库生成网关配置：没有人手工编辑它</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-8-步--日常任务">第 8 步 — 日常任务</h2>
+<h3 id="把修改送到预发布环境">把修改送到预发布环境</h3>
+<p>在这个仓库里什么都不用做。在 <code>back</code> 或 <code>front</code> 中推送到 <code>dev</code>：它们的流水线构建镜像，<code>staging:bump</code> 写入 <code>staging.yml</code>，deploy 流水线完成剩下的事。</p>
+<h3 id="发布到实验室一个新的发布版本">发布到实验室：一个新的发布版本</h3>
+<p>只有当这一对镜像的 deploy 流水线全部变绿（包括 <code>e2e:staging</code>）之后：</p>
+<ol>
+<li>创建 <code>releases/1.2.0.yml</code>，内容是 <code>staging.yml</code> 中的那两行，再加一行注释说明它带来了什么。</li>
+<li>在 <code>clients/demo/instance.yml</code> 中，设置 <code>release: 1.2.0</code>。</li>
+<li>把两者一起提交到 <code>main</code>，推送，等待 <code>validate</code> … <code>e2e:staging</code> 全部变绿。</li>
+<li>在那条流水线上，点击 ▶ <code>demo:lancer</code>。如果你想在应用之前先看计划，就先加上 <code>PLAN_SEULEMENT=1</code>。</li>
+</ol>
+<p><img src="../../diagrams/05-release.zh.svg" alt="生产环境只通过发布和一次点击来改变" loading="lazy" /></p>
+<p>📍 <strong>App Lab › deploy › Build › Pipelines › #32</strong></p>
+<p><img src="../../img/13-pipeline-manual-button.png" alt="prod 列中 demo:lancer 的 ▶ 按钮" loading="lazy" /></p>
+<h3 id="回滚实验室">回滚实验室</h3>
+<p>把 <code>release:</code> 改回上一个发布版本（例如 <code>1.1.0</code>），提交，推送，点击 ▶ <code>demo:lancer</code>。镜像会回退；<strong>数据库不会</strong>：已经执行的迁移仍然保留。如果数据本身也必须回退，迁移前写下的那个文件在虚拟机的 <code>/opt/app/backups/</code> 中。</p>
+<h3 id="新增一个实验室">新增一个实验室</h3>
+<p><img src="../../diagrams/deploy-03-add-a-lab.zh.svg" alt="新增一个实验室，五个步骤" loading="lazy" /></p>
+<ol>
+<li>创建 <code>clients/&lt;lab&gt;/instance.yml</code>，写上六个键（如果实验室需要不止一个副本，再加上 <code>replicas</code> 和 <code>max_replicas</code>）。<code>host</code>、<code>ssh_port</code>（1024–65535）和 <code>bucket</code> 必须是新的。</li>
+<li>在 <code>.gitlab-ci.yml</code> 中，把阶段 <code>prod:&lt;lab&gt;</code> 加到 <code>stages:</code> 里，再加一个带 <code>lab: &lt;lab&gt;</code> 的 <code>ci/labo.yml</code> 的 <code>include</code>。<code>validate</code> 会拒绝没有 include 的实验室。</li>
+<li>在 📍 <strong>App Lab › deploy › Settings › CI/CD › Variables</strong> 中，添加 <code>PROD_&lt;LAB&gt;_DB_PASSWORD</code> 和 <code>PROD_&lt;LAB&gt;_S3_SECRET</code>（masked、protected；<code>&lt;LAB&gt;</code> 用大写，<code>-</code> 变成 <code>_</code>）。<code>bootstrap.py</code> 只为 <code>demo</code> 创建了它们；你也可以把你的实验室加到它的列表里。不需要 root 密码：实验室得到的是共享 MySQL 上的一个数据库，而不是它自己的 MySQL。</li>
+<li>推送到 <code>main</code>。<code>validate</code> 检查新文件，<code>gateway:apply</code> 加上这个实验室的两条路由：它的主机名和它的 SSH 端口。</li>
+<li>点击 ▶ <code>&lt;lab&gt;:lancer</code>：Terraform 创建虚拟机、存储桶和数据库，socle 准备虚拟机，然后部署发布版本。</li>
+</ol>
+<h3 id="让一个实验室运行更多副本">让一个实验室运行更多副本</h3>
+<p>在实验室的 <code>instance.yml</code> 中设置 <code>replicas</code>（以及 <code>max_replicas</code>），推送到 <code>main</code>，点击 ▶ <code>&lt;lab&gt;:lancer</code>：部署会启动这么多个 front 副本和 back 副本，网关把访客分摊到它们上面。<code>devops-lab/autoscale.py</code> 可以在负载高时增加副本，最多到 <code>max_replicas</code>；下一次部署会把数量设回 <code>replicas</code>。<a href="SCALING.zh.html">扩缩容指南</a>讲述完整的过程。</p>
+<h3 id="修改网关">修改网关</h3>
+<p>不要手工修改。网关的配置由 <code>gateway-render.sh</code> 根据仓库生成，在 <code>main</code> 的每条流水线上都会执行。要修改一条路由，就修改 <code>instance.yml</code>（或者 <code>.gitlab-ci.yml</code> 中的 <code>STAGING_HOST</code>）。</p>
+<blockquote>
+<p><strong>速查 — 第 8 步</strong></p>
+<ul>
+<li>⚡ <strong>预发布环境</strong>：在 back 或 front 中推送到 <code>dev</code>；这里什么都不用做</li>
+<li>🚢 <strong>发布：</strong><code>releases/X.yml</code> + <code>release: X</code> → 推送到 main → ▶ <code>demo:lancer</code></li>
+<li>⏪ <strong>回滚</strong>：同样的步骤，用旧的发布版本；数据库保持迁移后的状态</li>
+<li>➕ <strong>新实验室：</strong><code>instance.yml</code> + 阶段 + include + 2 个变量 → 推送 → ▶</li>
+<li>📈 <strong>更多副本：</strong><code>instance.yml</code> 中的 <code>replicas</code> / <code>max_replicas</code> → 推送 → ▶</li>
+<li>✅ <strong>记住</strong>：只发布 <code>e2e:staging</code> 为绿色的那一对</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-9-步--自己动手试试">第 9 步 — 自己动手试试</h2>
+<p>这些操作都不会改变任何已部署的东西。</p>
+<ol>
+<li><strong>读历史。</strong> 在 <code>repos/deploy</code> 中运行 <code>git log --oneline -10</code>。哪些提交来自机器人，哪些提交发布了一个版本？</li>
+<li><strong>像流水线那样运行仓库的检查</strong>，在一个 Linux 容器中（PowerShell，在 <code>repos/deploy</code> 中）：<pre><code class="language-powershell">docker run --rm -v &quot;${PWD}:/repo&quot; -w /repo -v /var/run/docker.sock:/var/run/docker.sock docker:29.9.3-cli sh -c &quot;apk add --no-cache openssl &gt;/dev/null &amp;&amp; sh scripts/validate.sh&quot;
+</code></pre>
+它以 <code>Everything is valid.</code> 结束。（如果在 Windows 上直接用 Git Bash 运行，它的最后一项检查会失败：Windows 的 <code>openssl</code> 无法写入 <code>/tmp</code>。容器避免了这个问题。）</li>
+<li><strong>故意违反一条规则。</strong> 在 <code>staging.yml</code> 中把 front 的标签改成 <code>latest</code>，运行练习 2 的命令，读一读错误信息，然后用 <code>git checkout staging.yml</code> 撤销。</li>
+<li><strong>看看仓库描述的网关。</strong> 在 Git Bash 中：<code>sh scripts/gateway-render.sh</code>。找到 <code>use_backend lab-demo if … demo.localhost</code> 和 <code>server vm app-demo-vm:22</code> 这两行。</li>
+<li><strong>看看实验室的服务器。</strong> 在 <code>devops-lab</code> 中：<pre><code class="language-powershell">ssh -i secrets/lab_ssh_key -p 2222 deploy@127.0.0.1 &quot;ls /opt/app /opt/app/backups&quot;
+</code></pre>
+第一次连接时，回答 <code>yes</code> 信任服务器的密钥。你会看到 <code>compose.yml</code>，以及每个带迁移的发布版本各一个备份，例如 <code>pre-migrate-1.1.0-20261130T162943Z.sql.gz</code>。<code>.env</code> 也在那里，只是被隐藏了（<code>ls -a</code> 能看到它）；不要打印它，里面有实验室的密码。</li>
+<li><strong>看看 Terraform 的记忆。</strong> 在 GitLab 中打开 📍 <strong>App Lab › deploy › Operate › Terraform states</strong>：每个实验室一份状态，外加 <code>staging</code>。</li>
+</ol>
+<hr />
+<h2 id="第-10-步--术语">第 10 步 — 术语</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>术语</th>
+<th>含义</th>
+<th>在这个仓库中</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>一对（pair）</td>
+<td>一起测试过的一个 front 标签 + 一个 back 标签</td>
+<td><code>staging.yml</code>、<code>releases/*.yml</code></td>
+</tr>
+<tr>
+<td>发布版本（release）</td>
+<td>在预发布环境验证过、被命名、永不修改的一对</td>
+<td><code>releases/1.1.0.yml</code></td>
+</tr>
+<tr>
+<td>固定（pin）</td>
+<td>指明一个精确的版本，而不是 <code>latest</code></td>
+<td>每个标签、每个镜像</td>
+</tr>
+<tr>
+<td>实例（instance）</td>
+<td>一个客户实验室</td>
+<td><code>clients/demo/instance.yml</code></td>
+</tr>
+<tr>
+<td>计划 / 应用（plan / apply）</td>
+<td>Terraform 先展示差异，再实施它们</td>
+<td><code>&lt;lab&gt;:infra</code></td>
+</tr>
+<tr>
+<td>状态（state）</td>
+<td>Terraform 对它创建过的东西的记忆</td>
+<td><strong>Operate › Terraform states</strong></td>
+</tr>
+<tr>
+<td>模块（module）</td>
+<td>在多个地方复用的 Terraform 代码</td>
+<td><code>terraform/modules/storage</code>、<code>terraform/modules/database</code></td>
+</tr>
+<tr>
+<td>授权（grant）</td>
+<td>一个数据库用户可以做什么、在哪个数据库上做</td>
+<td><code>modules/database</code>：对 <code>app_&lt;lab&gt;</code> 拥有全部权限，其他都没有</td>
+</tr>
+<tr>
+<td>副本（replica）</td>
+<td>一个服务的一份拷贝；多个副本分担工作</td>
+<td><code>instance.yml</code> 中的 <code>replicas</code>，<code>compose/prod</code> 中的 <code>deploy: replicas</code></td>
+</tr>
+<tr>
+<td>剧本 / 任务（playbook / task）</td>
+<td>Ansible 的步骤列表 / 其中一步</td>
+<td><code>ansible/deployer.yml</code></td>
+</tr>
+<tr>
+<td>清单（inventory）</td>
+<td>Ansible 要连接的服务器列表</td>
+<td><code>inventory.ini</code>，由 <code>prod-chaine.sh</code> 写入</td>
+</tr>
+<tr>
+<td>模板（template）</td>
+<td>带空白的文件，在部署时填写</td>
+<td><code>ansible/templates/env.j2</code></td>
+</tr>
+<tr>
+<td>基础（socle）</td>
+<td>每台实验室虚拟机在任何发布之前都需要的基础</td>
+<td><code>ansible/socle.yml</code></td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="第-11-步--每个初学者都会犯的错误">第 11 步 — 每个初学者都会犯的错误</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>现象</th>
+<th>原因</th>
+<th>解决办法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>validate</code>：<code>'latest' is not sha-&lt;8 hex&gt; or vX.Y.Z (never latest)</code></td>
+<td>标签没有固定版本</td>
+<td>使用镜像的 <code>sha-…</code> 标签</td>
+</tr>
+<tr>
+<td><code>validate</code>：<code>release '1.2.0' has no file releases/1.2.0.yml</code></td>
+<td><code>instance.yml</code> 指明了一个不存在的发布版本</td>
+<td>在同一次提交中创建这个发布文件</td>
+</tr>
+<tr>
+<td><code>validate</code>：<code>ssh_port 2222 is already used on the gateway</code></td>
+<td>两个实验室用了同一个端口（或主机名、或存储桶）</td>
+<td>选一个新的值</td>
+</tr>
+<tr>
+<td><code>validate</code>：<code>no include of ci/labo.yml with 'lab: &lt;lab&gt;'</code></td>
+<td>有实验室文件夹，却没有它的作业</td>
+<td>加上阶段和 include（第 8 步）</td>
+</tr>
+<tr>
+<td>推送之后实验室没有变化</td>
+<td>实验室只在点击后才变化</td>
+<td>点击 ▶ <code>&lt;lab&gt;:lancer</code></td>
+</tr>
+<tr>
+<td>发布之后预发布环境没有变化</td>
+<td>发布版本改变的是实验室，而不是预发布环境</td>
+<td>预发布环境只跟随 <code>staging.yml</code></td>
+</tr>
+<tr>
+<td><code>validate</code>：<code>replicas '…' and max_replicas '…' must be numbers with 1 &lt;= replicas &lt;= max_replicas &lt;= 8</code></td>
+<td>副本少于 1 个、<code>max_replicas</code> 小于 <code>replicas</code>，或者超过网关的 8 个位置</td>
+<td>修改 <code>instance.yml</code> 中的这两个键</td>
+</tr>
+<tr>
+<td><code>This plan destroys or replaces 1 resource(s)</code></td>
+<td>计划会删除虚拟机、存储桶或数据库</td>
+<td>读一读计划；如果这正是你想要的，就带上 <code>PROD_REPLACE_VM=1</code> 重新启动</td>
+</tr>
+<tr>
+<td><code>MODE INCONNU : RIEN N'EST APPLIQUÉ</code></td>
+<td>缺少 <code>lancer.env</code>：在 <code>&lt;lab&gt;:lancer</code> 之后超过 7 天才重试链中的某个作业，它的制品已经过期</td>
+<td>重新运行 ▶ <code>&lt;lab&gt;:lancer</code></td>
+</tr>
+<tr>
+<td><code>variable PROD_&lt;LAB&gt;_DB_PASSWORD missing</code></td>
+<td>新实验室没有它的变量</td>
+<td>第 8 步第 3 项</td>
+</tr>
+<tr>
+<td><code>Docker network app-edge missing</code></td>
+<td>网关从未被应用过</td>
+<td>让 <code>gateway:apply</code> 运行（它在 <code>main</code> 的每条流水线上都会运行）</td>
+</tr>
+<tr>
+<td><code>Docker network app-db missing</code></td>
+<td>共享的 MySQL 从未启动过</td>
+<td>在 <code>devops-lab</code> 中运行 <code>docker compose up -d mysql</code>，然后重试作业</td>
+</tr>
+<tr>
+<td><code>variable MYSQL_ROOT_PASSWORD missing</code></td>
+<td>共享的 MySQL 加入之后还没有运行过 <code>bootstrap.py</code></td>
+<td>在 <code>devops-lab</code> 中运行 <code>python bootstrap.py</code>（<a href="BOOTSTRAP.zh.html">bootstrap 指南</a>）</td>
+</tr>
+<tr>
+<td><code>… does not serve front:… back:… after 60s</code></td>
+<td>新容器没有启动，或者网关访问不到它们</td>
+<td>读一读这条信息上方的日志：它打印了容器和网关的最后几行</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="在真实项目中">在真实项目中</h2>
+<p>真实的 deploy 仓库有同样的三种文件：预发布环境的那一对、冻结的发布版本、每个客户一个文件夹。区别在于规模和安全性。每个客户实例都是托管服务商那里的一台真实服务器，地址类似 <code>https://&lt;client&gt;.example.com</code>，它的数据库在托管数据库服务上，而不是一个共享的 MySQL 容器。Terraform 调用的是那个服务商的 API，而不是 Docker，它的状态保存在一个受保护的后端中。对 <code>main</code> 的修改要经过带审阅的合并请求，生产作业运行在受保护的 runner 上。如果你能在这个仓库中跟踪一个发布版本，从 <code>releases/</code> 到 ▶，再到 <code>/versions</code> 检查，你就能在真实的仓库中跟踪它。</p>
+
+<footer>由 <code>docs/local/DEPLOY.zh.md</code> 生成。请修改 Markdown 文件，然后重新运行 <code>python docs/html/build_html.py</code>。</footer>
+</main>
+</div>
+</body>
+</html>

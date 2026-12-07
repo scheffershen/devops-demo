@@ -1,0 +1,31 @@
+groups:
+  - name: replicas
+    rules:
+      - alert: AppReplicaUnavailable
+        expr: app_replica_ready{job="node"} == 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.host }} has an unavailable {{ $labels.service }} replica"
+          description: "Inspect {{ $labels.container }} in project {{ $labels.project }} for its Docker state and health check."
+
+      - alert: AppReplicaMissing
+        expr: app_replicas_observed{job="node"} < on(host, project, service) app_replicas_expected{job="node"}
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.host }} has fewer {{ $labels.service }} containers than configured"
+          description: "Docker reports {{ $value }} containers for {{ $labels.project }}/{{ $labels.service }}."
+
+      - alert: AppReplicaCollectionStale
+        expr: |
+          group by (host, project) (app_replicas_expected{job="node"})
+          unless on(host, project) (time() - app_replica_collection_timestamp_seconds{job="node"} < 180)
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Replica monitoring on {{ $labels.host }} has no recent Docker snapshot"
+          description: "Check app-lab-replica-metrics.timer and its service for project {{ $labels.project }}."

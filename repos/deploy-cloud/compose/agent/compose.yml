@@ -1,0 +1,27 @@
+# The monitoring agent of ONE VM: Grafana Alloy, started by ansible/tasks/agent.yml on every VM (staging, labs, ops).
+# It PUSHES to the ops VM: the VM's numbers (CPU, memory, disk) to Prometheus, the containers' logs to Loki.
+# Nothing listens for the outside here: the ops VM never has to reach into this VM.
+name: app-agent
+
+services:
+  alloy:
+    image: grafana/alloy:v1.21.3
+    restart: unless-stopped
+    command: ["run", "--storage.path=/var/lib/alloy/data", "--server.http.listen-addr=127.0.0.1:12345", "/etc/alloy/config.alloy"]
+    environment:
+      AGENT_HOST: ${AGENT_HOST:?AGENT_HOST required}
+      PROMETHEUS_URL: http://${OPS_IP:?OPS_IP required}:9090/api/v1/write
+      LOKI_URL: http://${OPS_IP}:3100/loki/api/v1/push
+    # The VM's own network and processes, read-only: the numbers are the VM's, not the container's.
+    network_mode: host
+    pid: host
+    volumes:
+      - ./config.alloy:/etc/alloy/config.alloy:ro
+      - alloy-data:/var/lib/alloy/data
+      - /:/host:ro,rslave
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      # Small files other tools write for the monitoring (the backup script writes one here).
+      - /var/lib/app-metrics:/var/lib/app-metrics:ro
+
+volumes:
+  alloy-data:

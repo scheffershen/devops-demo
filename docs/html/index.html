@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DevOps 实验环境：全部中文指南</title>
+<style>
+:root { --fg:#1f2328; --muted:#59636e; --line:#d1d9e0; --soft:#f6f8fa; --accent:#0969da; --quote:#eef6ff; }
+* { box-sizing: border-box; }
+html { scroll-padding-top: 16px; }
+body { margin: 0; color: var(--fg); background: #fff; line-height: 1.75; font-size: 16px;
+  font-family: -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC",
+  "Helvetica Neue", Arial, sans-serif; }
+.layout { display: flex; max-width: 1400px; margin: 0 auto; }
+nav.toc { position: sticky; top: 0; align-self: flex-start; width: 270px; flex: none; max-height: 100vh; overflow: auto;
+  padding: 24px 16px 24px 24px; font-size: 14px; border-right: 1px solid var(--line); }
+nav.toc .home { display: block; margin-bottom: 12px; font-weight: 600; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; }
+nav.toc li { margin: 4px 0; line-height: 1.45; }
+nav.toc a { color: var(--muted); text-decoration: none; }
+nav.toc a:hover { color: var(--accent); }
+main { flex: 1; min-width: 0; padding: 24px 48px 64px; max-width: 1100px; }
+h1, h2, h3, h4 { line-height: 1.35; margin: 1.6em 0 .6em; }
+h1 { font-size: 2em; margin-top: .4em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h2 { font-size: 1.5em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h3 { font-size: 1.25em; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+p, ul, ol, blockquote, pre, .table { margin: 0 0 1em; }
+code { font-family: Consolas, "SFMono-Regular", Menlo, "Microsoft YaHei", monospace; font-size: .88em;
+  background: rgba(175,184,193,.2); padding: .15em .35em; border-radius: 5px; }
+pre { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow: auto;
+  line-height: 1.5; }
+pre code { background: none; padding: 0; font-size: .86em; }
+blockquote { margin-left: 0; padding: 10px 16px; background: var(--quote); border-left: 4px solid var(--accent);
+  border-radius: 0 8px 8px 0; }
+blockquote > :last-child { margin-bottom: 0; }
+.table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .95em; }
+th, td { border: 1px solid var(--line); padding: 6px 12px; vertical-align: top; text-align: left; }
+th { background: var(--soft); font-weight: 600; }
+tr:nth-child(2n) td { background: #fbfcfd; }
+img { max-width: 100%; height: auto; }
+p > img:only-child { display: block; margin: 8px auto; border: 1px solid var(--line); border-radius: 10px; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
+@media (max-width: 900px) { nav.toc { display: none; } main { padding: 16px 20px 48px; } }
+@media print { nav.toc { display: none; } main { max-width: none; padding: 0; } a { color: inherit; } }
+
+main { margin: 0 auto; }
+ul.guides { columns: 2; column-gap: 40px; padding-left: 1.2em; }
+ul.guides li { break-inside: avoid; margin: 4px 0; }
+ul.guides small { color: var(--muted); margin-left: .4em; }
+@media (max-width: 900px) { ul.guides { columns: 1; } }
+</style>
+</head>
+<body>
+<main>
+<h1>DevOps 实验环境：全部中文指南</h1>
+<p>每一页都由 <code>docs/</code> 里的一个 <code>.zh.md</code> 文件生成。入口：<a href="../../README-zh.md">README-zh.md</a>。</p>
+<h2>云端：vSphere 上的实验环境（docs/cloud）</h2>
+<ul class="guides">
+<li><a href="cloud/ANSIBLE-CHEATSHEET.zh.html">Ansible 速查表</a><small>ANSIBLE-CHEATSHEET.zh.md</small></li>
+<li><a href="cloud/ANSIBLE.zh.html">Ansible 入门：从零到实验环境的虚拟机</a><small>ANSIBLE.zh.md</small></li>
+<li><a href="cloud/APPLAB-CHEATSHEET.zh.html">applab 速查表：runner 和监控</a><small>APPLAB-CHEATSHEET.zh.md</small></li>
+<li><a href="cloud/APPLAB.zh.html">虚拟机 applab 入门：实验环境的 runner 和它的监控</a><small>APPLAB.zh.md</small></li>
+<li><a href="cloud/CLOUD.zh.html">把实验环境的站点装到 OVHcloud</a><small>CLOUD.zh.md</small></li>
+<li><a href="cloud/DEPLOY.zh.html">deploy-cloud 仓库：逐个文件的导览</a><small>DEPLOY.zh.md</small></li>
+<li><a href="cloud/GITLAB-VSPHERE.zh.html">VMware vSphere 上的公司 GitLab</a><small>GITLAB-VSPHERE.zh.md</small></li>
+<li><a href="cloud/MONITORING-CHEATSHEET.zh.html">监控速查表</a><small>MONITORING-CHEATSHEET.zh.md</small></li>
+<li><a href="cloud/MONITORING.zh.html">监控入门：Prometheus、Blackbox、Alertmanager、Loki、Grafana、Alloy</a><small>MONITORING.zh.md</small></li>
+<li><a href="cloud/PLATFORM-CHEATSHEET.zh.html">deploy-cloud 和 platform 速查表</a><small>PLATFORM-CHEATSHEET.zh.md</small></li>
+<li><a href="cloud/PLATFORM.zh.html">从实验环境的仓库到真实的仓库：deploy-cloud 和 platform</a><small>PLATFORM.zh.md</small></li>
+<li><a href="cloud/TERRAFORM-CHEATSHEET.zh.html">Terraform 速查表</a><small>TERRAFORM-CHEATSHEET.zh.md</small></li>
+<li><a href="cloud/TERRAFORM.zh.html">Terraform 入门：从零到实验环境的虚拟机</a><small>TERRAFORM.zh.md</small></li>
+<li><a href="cloud/VSPHERE-CHEATSHEET.zh.html">VMware vSphere 速查表</a><small>VSPHERE-CHEATSHEET.zh.md</small></li>
+<li><a href="cloud/VSPHERE.zh.html">VMware vSphere 入门：从一台服务器到实验环境的虚拟机</a><small>VSPHERE.zh.md</small></li>
+</ul>
+<h2>本地：你电脑上的实验环境（docs/local）</h2>
+<ul class="guides">
+<li><a href="local/AUTOSCALE.zh.html">自动扩缩容程序：一步一步看 autoscale.py</a><small>AUTOSCALE.zh.md</small></li>
+<li><a href="local/BACK.zh.html">back 仓库：导览</a><small>BACK.zh.md</small></li>
+<li><a href="local/BOOTSTRAP.zh.html">搭建 GitLab：一步一步看 bootstrap.py</a><small>BOOTSTRAP.zh.md</small></li>
+<li><a href="local/CHEATSHEET.zh.html">速查表：一页看懂实验环境</a><small>CHEATSHEET.zh.md</small></li>
+<li><a href="local/COMPOSE.zh.html">实验环境的引擎：一步一步看 compose.yml</a><small>COMPOSE.zh.md</small></li>
+<li><a href="local/DEPLOY.zh.html">deploy 仓库：导览</a><small>DEPLOY.zh.md</small></li>
+<li><a href="local/DEV.zh.html">开发环境：导览</a><small>DEV.zh.md</small></li>
+<li><a href="local/DOCKERFILES-CHEATSHEET.zh.html">Dockerfile 速查表</a><small>DOCKERFILES-CHEATSHEET.zh.md</small></li>
+<li><a href="local/DOCKERFILES.zh.html">写给初学者的 Dockerfile：EUROACADEMY-V4 的八个镜像，逐行讲解</a><small>DOCKERFILES.zh.md</small></li>
+<li><a href="local/FRONT.zh.html">front 仓库：导览</a><small>FRONT.zh.md</small></li>
+<li><a href="local/GATEWAY-APPLY.zh.html">让网关保持最新：一步一步看 gateway-apply.sh</a><small>GATEWAY-APPLY.zh.md</small></li>
+<li><a href="local/GATEWAY-RENDER.zh.html">写出网关的配置：一步一步看 gateway-render.sh</a><small>GATEWAY-RENDER.zh.md</small></li>
+<li><a href="local/GATEWAY.zh.html">网关：导览</a><small>GATEWAY.zh.md</small></li>
+<li><a href="local/GITLAB-CI.zh.html">读懂流水线：一步一步看 .gitlab-ci.yml</a><small>GITLAB-CI.zh.md</small></li>
+<li><a href="local/GITLAB.zh.html">GitLab：逐页导览</a><small>GITLAB.zh.md</small></li>
+<li><a href="local/LOADTEST.zh.html">负载测试：一步一步看 loadtest.py</a><small>LOADTEST.zh.md</small></li>
+<li><a href="local/PROD-CHAINE.zh.html">发布一个实验室：一步一步看 prod-chaine.sh</a><small>PROD-CHAINE.zh.md</small></li>
+<li><a href="local/SCALING.zh.html">实验环境的扩缩容：多个副本，以及一个自动扩缩容程序</a><small>SCALING.zh.md</small></li>
+<li><a href="local/STATUS.zh.html">在终端里查看流水线：一步一步看 status.py</a><small>STATUS.zh.md</small></li>
+<li><a href="local/TUTORIAL.zh.html">教程：通过实验环境学习交付链</a><small>TUTORIAL.zh.md</small></li>
+<li><a href="local/VALIDATE.zh.html">部署之前先检查：一步一步看 validate.sh</a><small>VALIDATE.zh.md</small></li>
+</ul>
+<h2>真实的项目：写给初学者的 EuroAcademy V4（docs/project）</h2>
+<ul class="guides">
+<li><a href="project/FIRST-CHANGE-CHEATSHEET.zh.html">EuroAcademy V4 速查表（4/4）：第一次修改</a><small>FIRST-CHANGE-CHEATSHEET.zh.md</small></li>
+<li><a href="project/FIRST-CHANGE.zh.html">写给初学者的 EuroAcademy V4（4/4）：第一次修改，从实体到屏幕</a><small>FIRST-CHANGE.zh.md</small></li>
+<li><a href="project/NUXT-CHEATSHEET.zh.html">EuroAcademy V4 速查表（3/4）：前端</a><small>NUXT-CHEATSHEET.zh.md</small></li>
+<li><a href="project/NUXT.zh.html">写给初学者的 EuroAcademy V4（3/4）：前端，一个 Nuxt 网站</a><small>NUXT.zh.md</small></li>
+<li><a href="project/PROJECT-CHEATSHEET.zh.html">EuroAcademy V4 速查表（1/4）：地图</a><small>PROJECT-CHEATSHEET.zh.md</small></li>
+<li><a href="project/PROJECT.zh.html">写给初学者的 EuroAcademy V4（1/4）：真实项目的地图</a><small>PROJECT.zh.md</small></li>
+<li><a href="project/SYMFONY-CHEATSHEET.zh.html">EuroAcademy V4 速查表（2/4）：后端</a><small>SYMFONY-CHEATSHEET.zh.md</small></li>
+<li><a href="project/SYMFONY.zh.html">写给初学者的 EuroAcademy V4（2/4）：后端，一个 Symfony API</a><small>SYMFONY.zh.md</small></li>
+</ul>
+<footer>请修改 Markdown 文件，然后重新运行 <code>python docs/html/build_html.py</code>。</footer>
+</main>
+</body>
+</html>

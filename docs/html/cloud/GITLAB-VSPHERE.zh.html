@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VMware vSphere 上的公司 GitLab</title>
+<style>
+:root { --fg:#1f2328; --muted:#59636e; --line:#d1d9e0; --soft:#f6f8fa; --accent:#0969da; --quote:#eef6ff; }
+* { box-sizing: border-box; }
+html { scroll-padding-top: 16px; }
+body { margin: 0; color: var(--fg); background: #fff; line-height: 1.75; font-size: 16px;
+  font-family: -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC",
+  "Helvetica Neue", Arial, sans-serif; }
+.layout { display: flex; max-width: 1400px; margin: 0 auto; }
+nav.toc { position: sticky; top: 0; align-self: flex-start; width: 270px; flex: none; max-height: 100vh; overflow: auto;
+  padding: 24px 16px 24px 24px; font-size: 14px; border-right: 1px solid var(--line); }
+nav.toc .home { display: block; margin-bottom: 12px; font-weight: 600; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; }
+nav.toc li { margin: 4px 0; line-height: 1.45; }
+nav.toc a { color: var(--muted); text-decoration: none; }
+nav.toc a:hover { color: var(--accent); }
+main { flex: 1; min-width: 0; padding: 24px 48px 64px; max-width: 1100px; }
+h1, h2, h3, h4 { line-height: 1.35; margin: 1.6em 0 .6em; }
+h1 { font-size: 2em; margin-top: .4em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h2 { font-size: 1.5em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h3 { font-size: 1.25em; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+p, ul, ol, blockquote, pre, .table { margin: 0 0 1em; }
+code { font-family: Consolas, "SFMono-Regular", Menlo, "Microsoft YaHei", monospace; font-size: .88em;
+  background: rgba(175,184,193,.2); padding: .15em .35em; border-radius: 5px; }
+pre { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow: auto;
+  line-height: 1.5; }
+pre code { background: none; padding: 0; font-size: .86em; }
+blockquote { margin-left: 0; padding: 10px 16px; background: var(--quote); border-left: 4px solid var(--accent);
+  border-radius: 0 8px 8px 0; }
+blockquote > :last-child { margin-bottom: 0; }
+.table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .95em; }
+th, td { border: 1px solid var(--line); padding: 6px 12px; vertical-align: top; text-align: left; }
+th { background: var(--soft); font-weight: 600; }
+tr:nth-child(2n) td { background: #fbfcfd; }
+img { max-width: 100%; height: auto; }
+p > img:only-child { display: block; margin: 8px auto; border: 1px solid var(--line); border-radius: 10px; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
+@media (max-width: 900px) { nav.toc { display: none; } main { padding: 16px 20px 48px; } }
+@media print { nav.toc { display: none; } main { max-width: none; padding: 0; } a { color: inherit; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc"><a class="home" href="../index.html">← 全部指南</a>
+<ol>
+<li><a href="#第-1-步--从实验环境到公司-gitlab">第 1 步 — 从实验环境到公司 GitLab</a></li>
+<li><a href="#第-2-步--计划规格名称地址">第 2 步 — 计划：规格、名称、地址</a></li>
+<li><a href="#第-3-步--进入-vsphere">第 3 步 — 进入 vSphere</a></li>
+<li><a href="#第-4-步--把-ubuntu-iso-放到数据存储上">第 4 步 — 把 Ubuntu ISO 放到数据存储上</a></li>
+<li><a href="#第-5-步--创建-gitlab-vm">第 5 步 — 创建 GitLab VM</a></li>
+<li><a href="#第-6-步--安装-ubuntu-server">第 6 步 — 安装 Ubuntu Server</a></li>
+<li><a href="#第-7-步--公网地址用哪一个以及网络如何得知">第 7 步 — 公网地址：用哪一个，以及网络如何得知</a></li>
+<li><a href="#第-8-步--数据盘和防火墙">第 8 步 — 数据盘和防火墙</a></li>
+<li><a href="#第-9-步--安装-gitlab">第 9 步 — 安装 GitLab</a></li>
+<li><a href="#第-10-步--https">第 10 步 — HTTPS</a></li>
+<li><a href="#第-11-步--第一次登录以及公司的设置">第 11 步 — 第一次登录，以及公司的设置</a></li>
+<li><a href="#第-12-步--runner-的-vm">第 12 步 — runner 的 VM</a></li>
+<li><a href="#第-13-步--注册-runner">第 13 步 — 注册 runner</a></li>
+<li><a href="#第-14-步--证明它能用第一条流水线">第 14 步 — 证明它能用：第一条流水线</a></li>
+<li><a href="#第-15-步--备份和升级">第 15 步 — 备份和升级</a></li>
+<li><a href="#第-16-步--让团队进来之前">第 16 步 — 让团队进来之前</a></li>
+<li><a href="#第-17-步--一页看完整个搭建过程">第 17 步 — 一页看完整个搭建过程</a></li>
+<li><a href="#术语">术语</a></li>
+<li><a href="#每个初学者都会犯的错误">每个初学者都会犯的错误</a></li>
+<li><a href="#在真实项目中">在真实项目中</a></li>
+</ol>
+</nav>
+<main>
+<h1 id="vmware-vsphere-上的公司-gitlab">VMware vSphere 上的公司 GitLab</h1>
+<p><a href="../../cloud/GITLAB-VSPHERE.md">English</a> · <strong>中文</strong> · 返回<a href="../local/TUTORIAL.zh.html">教程</a></p>
+<p>实验环境在你的 PC 上用两个容器运行 GitLab 和它的 runner（<a href="../local/COMPOSE.zh.html">实验环境的引擎</a>）。公司则把它们运行在自己的服务器上，整个团队都能访问，每晚备份。本指南在 <strong>VMware vSphere</strong> 上一步一步搭建这样一套环境：它可以由服务商托管，也可以由你们自己的 IT 团队运行，你在上面创建虚拟机（VM），就像这些服务器是你自己的一样。最后，你会有两台 VM（一台给 GitLab，一台给它的 runner）、一条能运行的流水线、每晚的备份，以及一份在让团队进来之前要检查的清单。你不需要任何 vSphere 基础，只需要实验环境里用过的那点 Linux：终端、<code>ssh</code>、一个文本编辑器。如果<em>数据存储</em>、<em>端口组</em>这样的词对你来说还很陌生，先读 <a href="VSPHERE.zh.html">VMware vSphere 入门</a>。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>你搭建的</th>
+<th>它是什么</th>
+<th>在哪里</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>VM <code>gitlab</code></td>
+<td>GitLab 本身：git、网页、CI/CD、镜像仓库、它的数据库</td>
+<td>Ubuntu Server 24.04，GitLab Linux 软件包</td>
+</tr>
+<tr>
+<td>VM <code>runner</code></td>
+<td>运行流水线作业的机器，每个作业都在一个全新的容器里</td>
+<td>Ubuntu Server 24.04、Docker、GitLab Runner</td>
+</tr>
+<tr>
+<td>一个 DNS 名称</td>
+<td><code>gitlab.example.com</code>，每个人输入的地址</td>
+<td>你们公司的 DNS</td>
+</tr>
+<tr>
+<td>一张证书</td>
+<td>网页、<code>git</code> 和镜像仓库的 HTTPS</td>
+<td>Let's Encrypt，或你们公司的证书</td>
+</tr>
+<tr>
+<td>备份</td>
+<td>每晚一份所有东西的副本，存放在 VM 之外</td>
+<td><code>gitlab-backup</code>，加上两个密钥文件</td>
+</tr>
+</tbody>
+</table></div>
+<p><img src="../../diagrams/vs-01-what-you-build.zh.svg" alt="你要搭建的：vSphere 上的两台 VM，以及谁访问它们" loading="lazy" /></p>
+<p><strong>怎么读这份指南。</strong> 沿着箭头看移动的圆点。在 HTTPS 图中，上下两行分别展示两种可选的证书获取方式。流程图使用教程的配色（黄色：你和团队，灰色：GitLab 和 runner，蓝色：vSphere 和网络，绿色：被保存的东西，红色：危险）。实验环境无法展示你的 vSphere，所以本指南没有截图：一条 <strong>📍 路径</strong> 写出每个页面和菜单，和屏幕上显示的一致。除非步骤另有说明，命令都在 VM 上、以一个有 <code>sudo</code> 权限的用户运行。每一步都以一个<strong>速查</strong>框结束；第 17 步把它们汇总在一页上。</p>
+<p><strong>每一页都会用到的词。</strong> 从一开始就把它们换成你自己的：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>本指南中</th>
+<th>你的</th>
+<th>示例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>gitlab.example.com</code></td>
+<td>GitLab 的地址</td>
+<td><code>gitlab.mycompany.com</code></td>
+</tr>
+<tr>
+<td><code>203.0.113.0/28</code></td>
+<td>分配给你的公网 IP 块</td>
+<td>来自你的服务商或网络团队</td>
+</tr>
+<tr>
+<td><code>203.0.113.2</code>、<code>203.0.113.3</code></td>
+<td>两台 VM 的地址，从这个块中选取</td>
+<td></td>
+</tr>
+<tr>
+<td><code>203.0.113.14</code></td>
+<td>这个块的网关</td>
+<td>从块本身读取（第 7 步）</td>
+</tr>
+<tr>
+<td><code>admin</code></td>
+<td>你在 VM 上的 Linux 用户</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="第-1-步--从实验环境到公司-gitlab">第 1 步 — 从实验环境到公司 GitLab</h2>
+<p>思路和实验环境是一样的。变的是<strong>谁</strong>在用它，所以一切“在我的 PC 上没问题”的东西，都必须变得可靠、私有、可恢复。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th></th>
+<th>实验环境</th>
+<th>公司 GitLab</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GitLab 在哪里运行</td>
+<td>一个容器，<code>gitlab/gitlab-ce</code>，在 <code>compose.yml</code> 中</td>
+<td>一台自己的 VM，使用 <strong>Linux 软件包</strong>（即“Omnibus”）</td>
+</tr>
+<tr>
+<td>它的地址</td>
+<td>http://localhost:8929 ，只有这台 PC</td>
+<td>https://gitlab.example.com ，给整个团队</td>
+</tr>
+<tr>
+<td>HTTPS</td>
+<td>没有：<code>localhost</code> 是受信任的</td>
+<td>一张真正的证书，必须有</td>
+</tr>
+<tr>
+<td>runner</td>
+<td>一个使用你 PC 上 Docker 的容器</td>
+<td>一台自己的 VM：作业会运行代码，绝不放在 GitLab 旁边</td>
+</tr>
+<tr>
+<td>账户</td>
+<td><code>root</code>，没有别人</td>
+<td>每人一个账户，双因素登录，不开放公开注册</td>
+</tr>
+<tr>
+<td>备份</td>
+<td>没有：<code>docker compose down -v</code> 一下就没了</td>
+<td>每晚一次，复制到 VM 之外，恢复经过测试</td>
+</tr>
+<tr>
+<td>升级</td>
+<td>改一行，<code>up -d</code></td>
+<td>有计划地进行，先做快照，沿着 GitLab 的升级路径</td>
+</tr>
+</tbody>
+</table></div>
+<p>为什么用 Linux 软件包，而不是实验环境的容器？两者都能用。对于单台服务器，GitLab 首先给出文档的就是软件包，它用 <code>apt</code> 升级，新手也不必在一台绝不能丢失 Docker 卷的服务器上学习 Docker 卷。runner 则相反，它是围绕 Docker 构建的：每个作业都得到一个全新的容器。</p>
+<blockquote>
+<p><strong>速查 — 第 1 步</strong></p>
+<ul>
+<li>🏢 <strong>两台 VM</strong>：<code>gitlab</code>（Linux 软件包）和 <code>runner</code>（Docker + GitLab Runner）</li>
+<li>🔒 <strong>新的职责</strong>：HTTPS、真实账户、备份、有计划的升级</li>
+<li>✅ <strong>记住</strong>：绝不在 GitLab 的 VM 上运行作业：作业会运行被推送上来的任何代码</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-2-步--计划规格名称地址">第 2 步 — 计划：规格、名称、地址</h2>
+<p>在点击任何东西之前，先把计划写下来。一个小团队（最多约 50 人）这样开始就很好：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>VM</th>
+<th>vCPU</th>
+<th>内存</th>
+<th>磁盘</th>
+<th>网络</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>gitlab</code></td>
+<td>4</td>
+<td>8 GB（16 GB 更宽裕）</td>
+<td>50 GB 给系统，<strong>另加</strong> 200 GB 给数据（<code>/var/opt/gitlab</code>）</td>
+<td>一个公网地址，<code>203.0.113.2</code></td>
+</tr>
+<tr>
+<td><code>runner</code></td>
+<td>4</td>
+<td>8 GB</td>
+<td>100 GB（作业的镜像和缓存）</td>
+<td>一个公网地址，<code>203.0.113.3</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>这些是起点，不是规则：GitLab 发布了自己的<a href="https://docs.gitlab.com/install/requirements/" target="_blank" rel="noopener">硬件要求</a>，vSphere 也允许你以后再加 CPU、内存或磁盘。<strong>单独的数据盘</strong>是唯一一个事后很难改的选择：有了它，数据可以增长、被备份、被迁移，而不用碰系统。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>名称</th>
+<th>指向</th>
+<th>谁使用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>gitlab.example.com</code></td>
+<td><code>203.0.113.2</code></td>
+<td>团队的浏览器、<code>git clone</code>、<code>docker login gitlab.example.com:5050</code>、runner</td>
+</tr>
+</tbody>
+</table></div>
+<p>现在就向你的 DNS 管理员申请这条记录：它需要时间传播，而第 10 步需要它。</p>
+<p><img src="../../diagrams/vs-02-install-order.zh.svg" alt="搭建顺序：从计划到第一条流水线" loading="lazy" /></p>
+<blockquote>
+<p><strong>速查 — 第 2 步</strong></p>
+<ul>
+<li>📏 <strong>gitlab</strong>：4 vCPU，8–16 GB，一块 50 GB 系统盘 + 一块 200 GB 数据盘</li>
+<li>📏 <strong>runner</strong>：4 vCPU，8 GB，100 GB</li>
+<li>🌐 <strong>DNS</strong>：<code>gitlab.example.com</code> → GitLab VM 的地址，今天就申请</li>
+<li>✅ <strong>记住</strong>：数据盘是要最先做对的选择</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-3-步--进入-vsphere">第 3 步 — 进入 vSphere</h2>
+<p>vSphere 在浏览器中访问。运行它的人（托管服务商，或者你们的 IT 团队）会给你它的地址和一个用户。</p>
+<ol>
+<li>拿到 <strong>vSphere 地址</strong>（形如 <code>https://vcenter.example.com/ui</code>）和一个<strong>你自己的用户</strong>：每人一个，绝不共用，只给所需的权限。托管的 vSphere 在服务商的控制台中创建用户；自己的 vSphere 在 📍 <strong>Administration › Single Sign On › Users and Groups</strong> 中创建。</li>
+<li>访问常常<strong>按 IP 地址限制</strong>。让人授权你办公室（或你的 VPN）的公网地址：在服务商的控制台中，或在 vCenter 前面的防火墙中。没有这一步，vSphere 页面根本打不开。</li>
+<li>打开 vSphere 地址，用你的用户登录。</li>
+</ol>
+<p>你看到的是 <strong>vSphere Client</strong>。左边有四个视图：<strong>Hosts and Clusters</strong>、<strong>VMs and Templates</strong>、<strong>Storage</strong>、<strong>Networking</strong>。每个视图里都有你的数据中心，以及它的集群、主机、数据存储（datastore，即磁盘）和网络。</p>
+<blockquote>
+<p><strong>速查 — 第 3 步</strong></p>
+<ul>
+<li>🔑 <strong>地址和用户</strong>：来自你的服务商或 IT 团队；每人一个用户</li>
+<li>🛡️ <strong>允许的地址</strong>：授权你办公室或 VPN 的 IP，否则页面打不开</li>
+<li>✅ <strong>记住</strong>：每人一个 vSphere 用户，只给所需的权限</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-4-步--把-ubuntu-iso-放到数据存储上">第 4 步 — 把 Ubuntu ISO 放到数据存储上</h2>
+<p>新 VM 从一个 ISO 镜像安装，vSphere 从数据存储中读取它。</p>
+<ol>
+<li>从 <a href="https://ubuntu.com/download/server" target="_blank" rel="noopener">ubuntu.com/download/server</a> 下载 <strong>Ubuntu Server 24.04 LTS</strong>（<code>live-server-amd64.iso</code> 文件），并用页面给出的 SHA-256 校验它。</li>
+<li>在 vSphere 中：📍 <strong>Storage › 你的数据存储 › Files</strong>。创建一个文件夹 <code>iso</code>，打开它，点击 <strong>Upload Files</strong> 并选择 ISO。需要几分钟。</li>
+</ol>
+<blockquote>
+<p><strong>速查 — 第 4 步</strong></p>
+<ul>
+<li>💿 <strong>ISO</strong>：Ubuntu Server 24.04 LTS，校验和已核对</li>
+<li>📁 <strong>上传</strong>：Storage › 数据存储 › Files › <code>iso/</code> › Upload Files</li>
+<li>✅ <strong>记住</strong>：选 LTS 版本：五年的安全更新</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-5-步--创建-gitlab-vm">第 5 步 — 创建 GitLab VM</h2>
+<p>📍 <strong>Hosts and Clusters › 右键单击你的集群 › New Virtual Machine</strong>。向导共有八页：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>页</th>
+<th>选择</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 Select a creation type</td>
+<td><strong>Create a new virtual machine</strong></td>
+</tr>
+<tr>
+<td>2 Select a name and folder</td>
+<td><code>gitlab</code>；一个你自己的文件夹，例如 <code>devops</code></td>
+</tr>
+<tr>
+<td>3 Select a compute resource</td>
+<td>你的集群</td>
+</tr>
+<tr>
+<td>4 Select storage</td>
+<td>你的数据存储</td>
+</tr>
+<tr>
+<td>5 Select compatibility</td>
+<td>提供的最新版本</td>
+</tr>
+<tr>
+<td>6 Select a guest OS</td>
+<td>Linux，<strong>Ubuntu Linux (64-bit)</strong></td>
+</tr>
+<tr>
+<td>7 Customize hardware</td>
+<td>见下文</td>
+</tr>
+<tr>
+<td>8 Ready to complete</td>
+<td>检查，然后点 <strong>Finish</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>在第 7 页：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>设置</th>
+<th>值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CPU</td>
+<td>4</td>
+</tr>
+<tr>
+<td>Memory</td>
+<td>8 GB（或 16）</td>
+</tr>
+<tr>
+<td>New Hard disk</td>
+<td>50 GB，<strong>Thin Provision</strong></td>
+</tr>
+<tr>
+<td>Add New Device › Hard Disk</td>
+<td>200 GB，Thin Provision：数据盘</td>
+</tr>
+<tr>
+<td>New Network</td>
+<td><strong>VMNetwork</strong>，勾选 <strong>Connect At Power On</strong></td>
+</tr>
+<tr>
+<td>New CD/DVD Drive</td>
+<td><strong>Datastore ISO File</strong> › <code>iso/ubuntu-24.04…-live-server-amd64.iso</code>，勾选 <strong>Connect At Power On</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>VMNetwork</strong> 在本指南中指承载你的公网 IP 块的端口组：VM 只有在它上面才能得到公网地址。你那里的名称可能不同，问分配给你地址块的人。<em>Thin provision</em>（精简置备）表示磁盘在数据存储上只占用真正写入的空间。</p>
+<blockquote>
+<p><strong>速查 — 第 5 步</strong></p>
+<ul>
+<li>🖥️ <strong>新 VM</strong>：4 vCPU，8 GB，50 GB + 200 GB 精简置备，客户机系统 Ubuntu Linux (64-bit)</li>
+<li>🌐 <strong>网络</strong>：VMNetwork，开机时连接</li>
+<li>💿 <strong>CD/DVD</strong>：数据存储上的 ISO，开机时连接</li>
+<li>✅ <strong>记住</strong>：没有 VMNetwork，就没有公网地址</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-6-步--安装-ubuntu-server">第 6 步 — 安装 Ubuntu Server</h2>
+<p>选中 VM，点 <strong>Power On</strong>，然后点 <strong>Launch Web Console</strong>。安装程序在控制台中运行；用方向键和 Tab 移动，用 Enter 确认。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>屏幕</th>
+<th>选择</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>语言、键盘</td>
+<td>你自己的</td>
+</tr>
+<tr>
+<td>安装类型</td>
+<td><strong>Ubuntu Server</strong>（不是 minimized）</td>
+</tr>
+<tr>
+<td>网络</td>
+<td>网卡（<code>ens192</code>）› <strong>Edit IPv4</strong> › <strong>Manual</strong>：见下文</td>
+</tr>
+<tr>
+<td>代理、镜像源</td>
+<td>保持默认</td>
+</tr>
+<tr>
+<td>存储</td>
+<td><strong>Use an entire disk</strong>：选 <strong>50 GB</strong> 那块，使用 LVM。不要动 200 GB 那块</td>
+</tr>
+<tr>
+<td>个人资料</td>
+<td>你的名字，服务器名 <code>gitlab</code>，用户 <code>admin</code>，一个强密码</td>
+</tr>
+<tr>
+<td>Ubuntu Pro</td>
+<td>暂时跳过</td>
+</tr>
+<tr>
+<td>SSH</td>
+<td>勾选 <strong>Install OpenSSH server</strong>；如果你的公钥在 GitHub 或 Launchpad 上，就导入它</td>
+</tr>
+<tr>
+<td>推荐的 snap 包</td>
+<td>一个都不选</td>
+</tr>
+</tbody>
+</table></div>
+<p>手动 IPv4 设置，取自你的 IP 块（第 7 步说明每个值从哪里来）：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>字段</th>
+<th>值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Subnet</td>
+<td><code>203.0.113.0/28</code></td>
+</tr>
+<tr>
+<td>Address</td>
+<td><code>203.0.113.2</code></td>
+</tr>
+<tr>
+<td>Gateway</td>
+<td><code>203.0.113.14</code></td>
+</tr>
+<tr>
+<td>Name servers</td>
+<td>你们公司的 DNS，或你的服务商的 DNS</td>
+</tr>
+</tbody>
+</table></div>
+<p>最后点 <strong>Reboot Now</strong>。当控制台提示时，移除 ISO：📍 <strong>VM › Edit Settings › CD/DVD drive 1 › Client Device</strong>，然后按 Enter。先在控制台里登录一次，然后从你的 PC：</p>
+<pre><code class="language-bash">ssh admin@203.0.113.2
+sudo apt update &amp;&amp; sudo apt full-upgrade -y
+sudo reboot
+</code></pre>
+<p><code>open-vm-tools</code> 让 vSphere 能看到 VM 的地址并干净地关闭它，它随 Ubuntu Server 一起安装：重启之后，vSphere 会在 VM 的 <strong>Summary</strong> 中显示地址。</p>
+<blockquote>
+<p><strong>速查 — 第 6 步</strong></p>
+<ul>
+<li>🧭 <strong>安装程序</strong>：Ubuntu Server，手动 IPv4，只用 50 GB 那块盘，OpenSSH server</li>
+<li>🔁 <strong>之后</strong>：移除 ISO，<code>ssh admin@…</code>，<code>apt full-upgrade</code>，重启</li>
+<li>✅ <strong>记住</strong>：200 GB 那块盘在第 8 步准备，不由安装程序处理</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-7-步--公网地址用哪一个以及网络如何得知">第 7 步 — 公网地址：用哪一个，以及网络如何得知</h2>
+<p>公网 IP 块并不是每个地址你都能用：<strong>其中一些地址是保留的</strong>，留给路由器、网关和广播地址。具体是哪些取决于这个块，所以不要猜：分配给你地址块的人（你的服务商，常在它的控制台或它自己的 vSphere 插件里；或者你们的网络团队）会列出空闲的地址和网关。给 VM 选空闲的地址，网关也从那里读取。</p>
+<p>然后在 VM 上让路由器得知这个地址已被使用：</p>
+<pre><code class="language-bash">ip -brief address                     # the adapter (ens192) and its address
+sudo apt install -y iputils-arping
+sudo arping -c 4 -I ens192 203.0.113.14   # the gateway answers: the address is announced
+ping -c 3 1.1.1.1                     # the internet answers
+</code></pre>
+<p>如果没有任何响应：在 📍 <strong>VM › Edit Settings</strong> 中，网卡必须在 <strong>VMNetwork</strong> 上，并且是 <strong>Connected</strong>。在其他端口组（一个 VLAN、<code>LocalPortGroup</code>）上的 VM 没有公网路由。</p>
+<p>当 <code>getent hosts gitlab.example.com</code>（在 VM 或你的 PC 上）显示 <code>203.0.113.2</code> 时，DNS 记录就生效了。</p>
+<blockquote>
+<p><strong>速查 — 第 7 步</strong></p>
+<ul>
+<li>🔎 <strong>空闲地址和网关</strong>：来自分配给你地址块的人</li>
+<li>📣 <strong>宣告它</strong>：<code>sudo arping -c 4 -I ens192 &lt;gateway&gt;</code></li>
+<li>✅ <strong>记住</strong>：没有响应？网卡不在 VMNetwork 上，或者没有连接</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-8-步--数据盘和防火墙">第 8 步 — 数据盘和防火墙</h2>
+<p>GitLab 把所有东西（仓库、数据库、镜像仓库、上传的文件、备份）都放在 <strong><code>/var/opt/gitlab</code></strong> 中。在安装 GitLab <strong>之前</strong>，把 200 GB 的磁盘挂载到那里：</p>
+<pre><code class="language-bash">lsblk                                  # the empty 200 GB disk, usually sdb
+sudo mkfs.ext4 -L gitlab-data /dev/sdb
+sudo mkdir -p /var/opt/gitlab
+echo 'LABEL=gitlab-data /var/opt/gitlab ext4 defaults 0 2' | sudo tee -a /etc/fstab
+sudo mount -a
+df -h /var/opt/gitlab                  # 196G, mounted
+</code></pre>
+<p>然后只放行三个端口：SSH、HTTP（用于证书和到 HTTPS 的重定向）和 HTTPS，再加上镜像仓库的端口：</p>
+<pre><code class="language-bash">sudo ufw allow OpenSSH
+sudo ufw allow 80/tcp
+sudo ufw allow 443/tcp
+sudo ufw allow 5050/tcp
+sudo ufw enable
+sudo ufw status
+</code></pre>
+<p>只给公司用的 GitLab 不应该响应整个互联网：等它能工作之后，把这些规则换成你办公室和 VPN 的地址（<code>sudo ufw allow from &lt;office IP&gt; to any port 443</code>），或者把 VM 放到公司的 VPN 或防火墙后面，完全不用公网地址（见“在真实项目中”）。</p>
+<blockquote>
+<p><strong>速查 — 第 8 步</strong></p>
+<ul>
+<li>💾 <strong>数据盘</strong>：<code>mkfs.ext4 -L gitlab-data</code>、<code>/etc/fstab</code>，在安装 GitLab 之前挂载到 <code>/var/opt/gitlab</code></li>
+<li>🧱 <strong>防火墙</strong>：<code>ufw</code> 放行 22、80、443、5050，其他一概不放行</li>
+<li>✅ <strong>记住</strong>：以后把它们收窄到公司的地址</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-9-步--安装-gitlab">第 9 步 — 安装 GitLab</h2>
+<p>GitLab 发布了自己的 <code>apt</code> 软件源。添加它，然后在安装的同时一次性设置好地址：</p>
+<pre><code class="language-bash">sudo apt install -y curl ca-certificates tzdata perl
+curl -fsSL https://packages.gitlab.com/install/repositories/gitlab/gitlab-ee/script.deb.sh | sudo bash
+sudo EXTERNAL_URL=&quot;https://gitlab.example.com&quot; apt install -y gitlab-ee
+sudo apt-mark hold gitlab-ee
+</code></pre>
+<ul>
+<li><strong><code>gitlab-ee</code></strong>，即企业版（Enterprise Edition），没有许可证也能运行，功能和 <code>gitlab-ce</code> 的免费功能完全相同，以后可以直接变成付费版本，无需重装。GitLab 推荐它；如果你们公司更喜欢 <code>gitlab-ce</code>，它的用法也完全一样。</li>
+<li><strong><code>EXTERNAL_URL</code></strong> 是 GitLab 在它的链接中给出的地址。以 <code>https://</code> 开头时，它还会让 GitLab 为这个名称申请一张 Let's Encrypt 证书（第 10 步）。</li>
+<li><strong><code>apt-mark hold</code></strong> 阻止 <code>apt upgrade</code> 自行把 GitLab 升级到新版本：GitLab 必须沿着它的升级路径、在你选定的日子升级（第 15 步）。</li>
+</ul>
+<p>安装需要几分钟，以 <code>gitlab Reconfigured!</code> 结束。检查一切都在运行：</p>
+<pre><code class="language-bash">sudo gitlab-ctl status                 # every service: run
+</code></pre>
+<blockquote>
+<p><strong>速查 — 第 9 步</strong></p>
+<ul>
+<li>📦 <strong>软件源</strong>：<code>packages.gitlab.com</code> 的脚本，然后 <code>EXTERNAL_URL=&quot;https://…&quot; apt install gitlab-ee</code></li>
+<li>📌 <strong>锁定</strong>：<code>apt-mark hold gitlab-ee</code>：只在有意时才升级</li>
+<li>🔎 <strong>检查</strong>：<code>sudo gitlab-ctl status</code></li>
+<li>✅ <strong>记住</strong>：设置在 <code>/etc/gitlab/gitlab.rb</code> 中；每次修改之后运行 <code>sudo gitlab-ctl reconfigure</code></li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-10-步--https">第 10 步 — HTTPS</h2>
+<p>有两种方式，取决于谁能访问到 VM。</p>
+<p><strong>VM 可以从互联网通过 80 端口访问</strong>（第 8 步）：什么都不用做。使用 <code>https://</code> 地址时，安装过程已经向 Let's Encrypt 申请了证书，GitLab 会自己续期。如果安装时 DNS 还没准备好，先修好它，然后再运行一次 <code>sudo gitlab-ctl reconfigure</code>。</p>
+<p><strong>VM 是私有的</strong>（只有你的 VPN 能访问到它）：Let's Encrypt 无法验证它。请使用你们公司为名称 <code>gitlab.example.com</code> 签发的证书：</p>
+<pre><code class="language-bash">sudo mkdir -p /etc/gitlab/ssl &amp;&amp; sudo chmod 755 /etc/gitlab/ssl
+sudo cp gitlab.example.com.crt gitlab.example.com.key /etc/gitlab/ssl/
+</code></pre>
+<p>然后在 <code>/etc/gitlab/gitlab.rb</code> 中（<code>sudo nano /etc/gitlab/gitlab.rb</code>）：</p>
+<pre><code class="language-ruby">external_url 'https://gitlab.example.com'
+letsencrypt['enable'] = false
+</code></pre>
+<p>镜像仓库使用同一个名称和 5050 端口，也使用同一张证书。无论哪种情况，一行就能开启它：</p>
+<pre><code class="language-ruby">registry_external_url 'https://gitlab.example.com:5050'
+</code></pre>
+<pre><code class="language-bash">sudo gitlab-ctl reconfigure
+</code></pre>
+<p>打开 https://gitlab.example.com ：锁形图标是闭合的，并显示登录页面。</p>
+<p><img src="../../diagrams/vs-03-https.zh.svg" alt="HTTPS：获取证书的两种方式" loading="lazy" /></p>
+<blockquote>
+<p><strong>速查 — 第 10 步</strong></p>
+<ul>
+<li>🌍 <strong>公网 VM</strong>：<code>EXTERNAL_URL</code> 中的 <code>https://</code> = Let's Encrypt，由 GitLab 续期</li>
+<li>🏢 <strong>私有 VM</strong>：公司证书放在 <code>/etc/gitlab/ssl/</code>，<code>letsencrypt['enable'] = false</code></li>
+<li>📦 <strong>镜像仓库</strong>：<code>registry_external_url 'https://gitlab.example.com:5050'</code></li>
+<li>✅ <strong>记住</strong>：每次修改 <code>gitlab.rb</code> 都需要 <code>sudo gitlab-ctl reconfigure</code></li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-11-步--第一次登录以及公司的设置">第 11 步 — 第一次登录，以及公司的设置</h2>
+<p>安装过程为 <code>root</code> 生成了一个随机密码：</p>
+<pre><code class="language-bash">sudo cat /etc/gitlab/initial_root_password
+</code></pre>
+<p>这个文件<strong>在 24 小时后被删除</strong>。以 <code>root</code> 登录，然后立即：</p>
+<ol>
+<li><strong>修改 root 的密码</strong>：📍 你的头像 › <strong>Edit profile</strong> › <strong>Password</strong>。把它保存在公司的密码管理器中。</li>
+<li><strong>关闭公开注册</strong>：📍 <strong>Admin › Settings › General › Sign-up restrictions</strong>，取消勾选 <strong>Sign-up enabled</strong>。在你这样做之前，GitLab 会一直显示一条警告横幅。</li>
+<li><strong>要求双因素登录</strong>：📍 <strong>Admin › Settings › General › Sign-in restrictions</strong>，勾选 <strong>Enforce two-factor authentication</strong>。</li>
+<li><strong>创建你自己的账户</strong>（📍 <strong>Admin › Users › New user</strong>），把它设为管理员，从此以后用它代替 <code>root</code>。每位同事都有自己的账户。</li>
+<li><strong>创建你们公司的群组</strong>及其项目，就像实验环境中 <code>bootstrap.py</code> 所做的那样（<a href="../local/BOOTSTRAP.zh.html">搭建 GitLab</a>）。</li>
+</ol>
+<p>为了让 GitLab 能发送邮件（注册确认、密码重置、失败的流水线），在 <code>gitlab.rb</code> 中给它配置你们公司的 SMTP 服务器（<code>gitlab_rails['smtp_enable'] = true</code> 以及 GitLab 文档中的 <code>smtp_*</code> 各行），然后执行 reconfigure。</p>
+<blockquote>
+<p><strong>速查 — 第 11 步</strong></p>
+<ul>
+<li>🔑 <strong>初始密码</strong>：<code>/etc/gitlab/initial_root_password</code>，24 小时后消失</li>
+<li>🚫 <strong>关闭注册</strong>，🔐 <strong>强制 2FA</strong>，👤 <strong>每人一个账户</strong></li>
+<li>✉️ <strong>邮件</strong>：在 <code>gitlab.rb</code> 中配置你的 SMTP 服务器</li>
+<li>✅ <strong>记住</strong>：<code>root</code> 只在紧急情况下使用</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-12-步--runner-的-vm">第 12 步 — runner 的 VM</h2>
+<p>按第 5 到 7 步创建第二台 VM，使用 runner 的规格（4 vCPU，8 GB，一块 100 GB 磁盘）、名称 <code>runner</code> 和地址 <code>203.0.113.3</code>。更快的办法：在安装 GitLab 之前，📍 <strong>右键单击 <code>gitlab</code> › Clone › Clone to Template</strong>，然后 <strong>New VM from This Template</strong>。克隆出来的 VM 需要自己的名称和地址：<code>sudo hostnamectl set-hostname runner</code>，并在 <code>/etc/netplan/50-cloud-init.yaml</code> 中修改地址，然后 <code>sudo netplan apply</code>。</p>
+<p>在 runner 的 VM 上，从 Docker 自己的软件源安装 <strong>Docker</strong>：</p>
+<pre><code class="language-bash">sudo apt install -y ca-certificates curl
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+echo &quot;deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release &amp;&amp; echo &quot;$VERSION_CODENAME&quot;) stable&quot; | sudo tee /etc/apt/sources.list.d/docker.list
+sudo apt update
+sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin
+sudo docker run --rm hello-world
+</code></pre>
+<p>然后从 GitLab 的软件源安装 <strong>GitLab Runner</strong>：</p>
+<pre><code class="language-bash">curl -fsSL https://packages.gitlab.com/install/repositories/runner/gitlab-runner/script.deb.sh | sudo bash
+sudo apt install -y gitlab-runner
+gitlab-runner --version
+</code></pre>
+<p>让 runner 的版本贴近 GitLab 的版本，和实验环境中一样（<a href="../local/COMPOSE.zh.html">实验环境的引擎</a>，第 5 步）。runner 不需要任何入站端口：是它调用 GitLab，而不是反过来，所以它的防火墙只放行 SSH（<code>sudo ufw allow OpenSSH &amp;&amp; sudo ufw enable</code>）。</p>
+<blockquote>
+<p><strong>速查 — 第 12 步</strong></p>
+<ul>
+<li>🖥️ <strong>runner VM</strong>：4 vCPU，8 GB，100 GB，VMNetwork，自己的地址</li>
+<li>🐳 <strong>Docker</strong>：来自 <code>download.docker.com</code>，用 <code>hello-world</code> 检查</li>
+<li>🏃 <strong>GitLab Runner</strong>：来自 <code>packages.gitlab.com</code>，版本贴近 GitLab 的版本</li>
+<li>✅ <strong>记住</strong>：runner 调用 GitLab；它不需要开放任何端口</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-13-步--注册-runner">第 13 步 — 注册 runner</h2>
+<p>runner 由两半组成，和实验环境中一样（<a href="../local/BOOTSTRAP.zh.html">搭建 GitLab</a>，第 10 步）：GitLab 中的一个条目，以及用这个条目的令牌注册的 runner 程序。</p>
+<ol>
+<li>在 GitLab 中：📍 <strong>Admin › CI/CD › Runners › New instance runner</strong>。给它加上标签（例如 <code>docker</code>），决定它是否可以 <strong>Run untagged jobs</strong>（运行没有标签的作业），然后点 <strong>Create runner</strong>。GitLab 会显示一个以 <code>glrt-</code> 开头的令牌，只显示一次。</li>
+<li>在 runner 的 VM 上：</li>
+</ol>
+<pre><code class="language-bash">sudo gitlab-runner register --url https://gitlab.example.com --token glrt-…
+</code></pre>
+<p>它会问四个问题：URL（按 Enter 保留它）、一个名称（<code>runner</code>）、<strong>executor</strong>：<code>docker</code>，以及默认镜像：<code>alpine:3.20</code>。回到 GitLab，runner 显示一个绿点：<strong>online</strong>（在线）。</p>
+<p>设置在 <code>/etc/gitlab-runner/config.toml</code> 中。有两行值得修改：</p>
+<pre><code class="language-toml">concurrent = 4          # how many jobs at once; about one per vCPU
+[[runners]]
+  [runners.docker]
+    privileged = false  # keep false unless a job really needs Docker-in-Docker
+</code></pre>
+<p>修改之后运行 <code>sudo gitlab-runner restart</code>。为了在作业中构建镜像，实验环境把 Docker 套接字交给作业；在共享的 runner 上，最好使用既不需要套接字、也不需要 <code>privileged</code> 的构建工具（例如 rootless 模式的 BuildKit 或 Kaniko），因为谁掌握了套接字，谁就控制了整台 VM。</p>
+<p><img src="../../diagrams/vs-04-runner.zh.svg" alt="runner 的两半：GitLab 中的条目和 VM 上的程序" loading="lazy" /></p>
+<blockquote>
+<p><strong>速查 — 第 13 步</strong></p>
+<ul>
+<li>🧩 <strong>条目</strong>：Admin › CI/CD › Runners › New instance runner → 令牌 <code>glrt-…</code>，只显示一次</li>
+<li>🔗 <strong>注册</strong>：<code>sudo gitlab-runner register --url https://gitlab.example.com --token glrt-…</code>，executor <code>docker</code></li>
+<li>⚙️ <strong>config.toml</strong>：<code>concurrent</code>、<code>privileged = false</code></li>
+<li>✅ <strong>记住</strong>：在全公司共享的 runner 上，绝不把 Docker 套接字交给作业</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-14-步--证明它能用第一条流水线">第 14 步 — 证明它能用：第一条流水线</h2>
+<p>创建一个项目 <code>hello</code>，在其中创建文件 <code>.gitlab-ci.yml</code>：</p>
+<pre><code class="language-yaml">hello:
+  tags: [docker]
+  script:
+    - echo &quot;Hello from $CI_RUNNER_DESCRIPTION&quot;
+    - cat /etc/os-release | head -2
+</code></pre>
+<p>在网页编辑器中提交它。📍 <strong>hello › Build › Pipelines</strong>：流水线在一分钟内变绿，作业日志显示 runner 的名称和 Alpine 镜像。然后从你的 PC：</p>
+<pre><code class="language-bash">git clone https://gitlab.example.com/&lt;group&gt;/hello.git
+docker login gitlab.example.com:5050
+</code></pre>
+<p>两者都会要求你的 GitLab 登录信息（开启双因素登录后，用个人访问令牌作为密码）。当克隆、流水线和镜像仓库登录都能正常工作时，这台服务器就可以承载真正的项目了。</p>
+<blockquote>
+<p><strong>速查 — 第 14 步</strong></p>
+<ul>
+<li>🧪 <strong>测试作业</strong>：<code>tags: [docker]</code>，两个 <code>echo</code>，一分钟内变绿</li>
+<li>🔁 <strong>从你的 PC</strong>：<code>git clone https://…</code>，<code>docker login gitlab.example.com:5050</code></li>
+<li>✅ <strong>记住</strong>：开启 2FA 后，git 和 docker 要用个人访问令牌，而不是你的密码</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-15-步--备份和升级">第 15 步 — 备份和升级</h2>
+<p><strong>备份</strong>是实验环境从来没有的东西。GitLab 用一条命令就能做出备份：</p>
+<pre><code class="language-bash">sudo gitlab-backup create
+ls /var/opt/gitlab/backups              # &lt;timestamp&gt;_gitlab_backup.tar
+</code></pre>
+<p>它包含仓库、数据库、上传的文件和镜像仓库。它<strong>不</strong>包含恢复时需要的两个文件：<strong><code>/etc/gitlab/gitlab-secrets.json</code></strong>（没有它，所有 CI/CD 变量和双因素设置都无法读取）和 <strong><code>/etc/gitlab/gitlab.rb</code></strong>。把它们单独复制出来，并且和备份分开保存。</p>
+<p>用 <code>sudo crontab -e</code> 设置为每晚执行：</p>
+<pre><code class="language-cron">0 2 * * * /opt/gitlab/bin/gitlab-backup create CRON=1
+</code></pre>
+<p>然后把备份复制<strong>到 VM 之外</strong>：和 VM 一起消失的备份不算备份。GitLab 可以自己把它们上传到一个 S3 存储桶（<code>gitlab.rb</code> 中的 <code>gitlab_rails['backup_upload_connection']</code>），例如一个兼容 S3 的对象存储的存储桶；保留一周的备份（<code>gitlab_rails['backup_keep_time'] = 604800</code>）。整台 VM 的备份（Veeam，或你的服务商提供的备份）是很好的第二层保护，但不能替代 <code>gitlab-backup</code>。</p>
+<p>在需要它之前，先在一台临时 VM 上<strong>测试一次恢复</strong>：安装<strong>相同</strong>的 GitLab 版本，放回 <code>gitlab-secrets.json</code> 和 <code>gitlab.rb</code>，然后运行 <code>sudo gitlab-backup restore BACKUP=&lt;timestamp&gt;</code>。</p>
+<p><strong>升级</strong>要遵循 GitLab 的<strong>升级路径</strong>：从某些版本出发，你必须在一个中间版本停一下。<a href="https://gitlab-com.gitlab.io/support/toolbox/upgrade-path/" target="_blank" rel="noopener">升级路径工具</a>列出了这些停靠点。对每一个停靠点：</p>
+<ol>
+<li>做一个 <strong>vSphere 快照</strong>：📍 <strong>右键单击 <code>gitlab</code> › Snapshots › Take Snapshot</strong>。</li>
+<li><code>sudo gitlab-backup create</code>。</li>
+<li><code>sudo apt-mark unhold gitlab-ee &amp;&amp; sudo apt install -y gitlab-ee=&lt;version&gt; &amp;&amp; sudo apt-mark hold gitlab-ee</code>。</li>
+<li>检查 <code>sudo gitlab-ctl status</code>、一次登录、一条流水线。然后<strong>删除快照</strong>：留下的快照会不断增长、拖慢 VM，而且它不是备份。</li>
+</ol>
+<p>在 GitLab 之后，用同样的方式升级 runner（<code>apt install gitlab-runner=&lt;version&gt;</code>）。</p>
+<p><img src="../../diagrams/vs-05-backups.zh.svg" alt="备份：保留什么，放在哪里" loading="lazy" /></p>
+<blockquote>
+<p><strong>速查 — 第 15 步</strong></p>
+<ul>
+<li>💾 <strong>每晚</strong>：<code>gitlab-backup create CRON=1</code>，复制到 VM 之外，保留一周</li>
+<li>🗝️ <strong>分开保存</strong>：<code>gitlab-secrets.json</code> 和 <code>gitlab.rb</code>，绝不放在备份里</li>
+<li>⬆️ <strong>升级</strong>：升级路径、快照、备份、<code>apt install gitlab-ee=&lt;version&gt;</code>、删除快照</li>
+<li>✅ <strong>记住</strong>：从未测试过的恢复只是一种希望，不是备份</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-16-步--让团队进来之前">第 16 步 — 让团队进来之前</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>检查项</th>
+<th>怎么做</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>公开注册已关闭</td>
+<td>Admin › Settings › General › Sign-up restrictions</td>
+</tr>
+<tr>
+<td>已强制双因素登录</td>
+<td>Admin › Settings › General › Sign-in restrictions</td>
+</tr>
+<tr>
+<td>没有人日常使用 <code>root</code></td>
+<td>每个人都有账户；<code>root</code> 的密码在密码管理器中</td>
+</tr>
+<tr>
+<td>只有公司能访问 GitLab</td>
+<td><code>ufw</code> 限制为办公室和 VPN 的地址，或者完全没有公网地址</td>
+</tr>
+<tr>
+<td>SSH 登录 VM 只接受密钥</td>
+<td>在 <code>/etc/ssh/sshd_config</code> 中设置 <code>PasswordAuthentication no</code>，然后 <code>sudo systemctl restart ssh</code></td>
+</tr>
+<tr>
+<td>操作系统自动更新</td>
+<td>Ubuntu 默认开启 <code>unattended-upgrades</code>；GitLab 保持锁定（第 9 步）</td>
+</tr>
+<tr>
+<td>昨晚运行过一次备份，并且在 VM 之外</td>
+<td>存储桶里有今天的文件</td>
+</tr>
+<tr>
+<td>恢复已测试</td>
+<td>第 15 步，在一台临时 VM 上</td>
+</tr>
+<tr>
+<td>vSphere 访问按人分配</td>
+<td>每人一个 vSphere 用户，只有办公室/VPN 的 IP 能访问 vCenter</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p><strong>速查 — 第 16 步</strong></p>
+<ul>
+<li>✅ <strong>九项检查</strong>：注册、2FA、不用 root、谁能访问、SSH 密钥、系统更新、备份、恢复、vSphere 用户</li>
+<li>✅ <strong>记住</strong>：在第一位同事登录之前完成它们，而不是之后</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-17-步--一页看完整个搭建过程">第 17 步 — 一页看完整个搭建过程</h2>
+<p><strong>顺序</strong></p>
+<ol>
+<li>计划：规格、从 IP 块中选两个地址、申请 DNS 记录（第 2 步）。</li>
+<li>vSphere：授权你的 IP，把 Ubuntu ISO 放到数据存储上（第 3、4 步）。</li>
+<li>VM <code>gitlab</code>：VMNetwork，50 + 200 GB，Ubuntu，手动 IPv4，<code>arping</code>（第 5 到 7 步）。</li>
+<li>数据盘挂载到 <code>/var/opt/gitlab</code>，<code>ufw</code>（第 8 步）。</li>
+<li><code>EXTERNAL_URL=&quot;https://gitlab.example.com&quot; apt install gitlab-ee</code>，<code>apt-mark hold</code>（第 9 步）。</li>
+<li>HTTPS 和镜像仓库（第 10 步）。</li>
+<li>root 密码、关闭注册、2FA、账户、SMTP（第 11 步）。</li>
+<li>VM <code>runner</code>：Docker、GitLab Runner，用 <code>glrt-…</code> 注册（第 12、13 步）。</li>
+<li>一条绿色的流水线、一次克隆、一次镜像仓库登录（第 14 步）。</li>
+<li>每晚备份到 VM 之外，恢复已测试（第 15 步），以及第 16 步的各项检查。</li>
+</ol>
+<p><strong>你会反复用到的命令</strong></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>我想……</th>
+<th>在哪台</th>
+<th>命令</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>查看 GitLab 的服务</td>
+<td>gitlab</td>
+<td><code>sudo gitlab-ctl status</code></td>
+</tr>
+<tr>
+<td>应用 <code>gitlab.rb</code> 的修改</td>
+<td>gitlab</td>
+<td><code>sudo gitlab-ctl reconfigure</code></td>
+</tr>
+<tr>
+<td>阅读 GitLab 的日志</td>
+<td>gitlab</td>
+<td><code>sudo gitlab-ctl tail</code>（单个服务：<code>sudo gitlab-ctl tail nginx</code>）</td>
+</tr>
+<tr>
+<td>检查整个安装</td>
+<td>gitlab</td>
+<td><code>sudo gitlab-rake gitlab:check SANITIZE=true</code></td>
+</tr>
+<tr>
+<td>立即备份</td>
+<td>gitlab</td>
+<td><code>sudo gitlab-backup create</code></td>
+</tr>
+<tr>
+<td>查看 runner</td>
+<td>runner</td>
+<td><code>sudo gitlab-runner status</code> · <code>sudo gitlab-runner list</code></td>
+</tr>
+<tr>
+<td>阅读 runner 的日志</td>
+<td>runner</td>
+<td><code>sudo journalctl -u gitlab-runner -f</code></td>
+</tr>
+<tr>
+<td>清理旧的作业镜像</td>
+<td>runner</td>
+<td><code>sudo docker system prune -af --filter &quot;until=168h&quot;</code></td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p><strong>速查 — 公司 GitLab 的三条规则</strong></p>
+<ul>
+<li>🔒 <strong>默认私有</strong>：只有公司能访问，每个人都有账户，所有人开启 2FA</li>
+<li>💾 <strong>可恢复</strong>：每晚备份到 VM 之外，两个密钥文件分开保存，恢复经过测试</li>
+<li>✅ <strong>记住</strong>：作业在 runner 的 VM 上运行，绝不在 GitLab 的 VM 上；升级遵循升级路径</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="术语">术语</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>术语</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>托管的 vSphere</td>
+<td>一套你自己的 vSphere，运行在服务商替你运营的服务器上</td>
+</tr>
+<tr>
+<td>vSphere / vSphere Client</td>
+<td>VMware 的虚拟机平台 / 它的网页，你在那里创建和管理 VM</td>
+</tr>
+<tr>
+<td>数据存储（datastore）</td>
+<td>vSphere 中存放 VM 磁盘和 ISO 文件的存储空间</td>
+</tr>
+<tr>
+<td>VMNetwork</td>
+<td>本指南中把你的公网 IP 块送到 VM 的端口组</td>
+</tr>
+<tr>
+<td>IP 块</td>
+<td>从服务商租用或公司自有的一段公网地址（例如一个 /28，16 个地址）；其中一些是保留的</td>
+</tr>
+<tr>
+<td>精简置备（thin provision）</td>
+<td>只占用真正写入空间的虚拟磁盘</td>
+</tr>
+<tr>
+<td>快照（snapshot）</td>
+<td>VM 的一个冻结状态，在修改失败后可以回到它；不是备份</td>
+</tr>
+<tr>
+<td>Linux 软件包（Omnibus）</td>
+<td>把所有组件（Web 服务器、数据库、Redis……）打包在一个 <code>apt</code> 软件包中的 GitLab</td>
+</tr>
+<tr>
+<td><code>gitlab.rb</code> / <code>reconfigure</code></td>
+<td>GitLab 的设置文件 / 应用它的命令</td>
+</tr>
+<tr>
+<td>Runner、executor</td>
+<td>运行作业的程序 / 它运行作业的方式（<code>docker</code>：每个作业一个全新的容器）</td>
+</tr>
+<tr>
+<td>升级路径（upgrade path）</td>
+<td>要升级到更新的版本，GitLab 必须按顺序经过的那些版本</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="每个初学者都会犯的错误">每个初学者都会犯的错误</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>你看到的现象</th>
+<th>原因</th>
+<th>怎么办</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>vSphere 页面打不开</td>
+<td>你的 IP 没有被授权</td>
+<td>让人把它加入 vCenter 允许的地址（服务商的控制台，或前面的防火墙）</td>
+</tr>
+<tr>
+<td>VM 没有网络</td>
+<td>网卡不在 VMNetwork 上，或者没有连接</td>
+<td>VM › Edit Settings › Network adapter：VMNetwork，Connected</td>
+</tr>
+<tr>
+<td>VM 的地址没有任何响应</td>
+<td>用了块中的保留地址，或者网关错了</td>
+<td>从地址块的清单中选一个空闲地址和网关；<code>arping</code> 网关</td>
+</tr>
+<tr>
+<td>安装程序抹掉了数据盘</td>
+<td>Use an entire disk 选中了 200 GB 那块盘</td>
+<td>在安装程序中选 50 GB 那块；另一块在第 8 步准备</td>
+</tr>
+<tr>
+<td><code>reconfigure</code> 在 Let's Encrypt 这一步失败</td>
+<td>DNS 还没生效，或者 80 端口关闭</td>
+<td><code>getent hosts gitlab.example.com</code>、<code>ufw allow 80/tcp</code>，然后再次 <code>reconfigure</code></td>
+</tr>
+<tr>
+<td><code>initial_root_password</code> 不见了</td>
+<td>24 小时已经过去</td>
+<td><code>sudo gitlab-rake &quot;gitlab:password:reset[root]&quot;</code></td>
+</tr>
+<tr>
+<td><code>git clone</code> 拒绝你的密码</td>
+<td>开启了双因素登录</td>
+<td>用个人访问令牌作为密码</td>
+</tr>
+<tr>
+<td>runner 一直离线</td>
+<td>URL 或令牌错误，或者 runner 的 VM 无法通过 443 访问 GitLab</td>
+<td><code>sudo gitlab-runner verify</code>；在 runner 上执行 <code>curl -I https://gitlab.example.com</code></td>
+</tr>
+<tr>
+<td>作业一直处于 <code>pending</code></td>
+<td>没有 runner 拥有作业的标签</td>
+<td>给 runner 加上这个标签，或者允许没有标签的作业</td>
+</tr>
+<tr>
+<td>GitLab 很慢，VM 在使用交换空间</td>
+<td>内存不够</td>
+<td>vSphere：关机，Edit Settings › Memory：16 GB，开机</td>
+</tr>
+<tr>
+<td>升级因迁移错误而失败</td>
+<td>跳过了升级路径中的某个停靠点</td>
+<td>恢复快照，按升级路径工具操作</td>
+</tr>
+<tr>
+<td>恢复时提示缺少密钥</td>
+<td>没有保存 <code>gitlab-secrets.json</code></td>
+<td>从第一天起，就把它和备份分开保存</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="在真实项目中">在真实项目中</h2>
+<p>本指南把两台 VM 都放在公网地址上，因为这是通往一个能用的 GitLab 的最短路径。公司通常会再进一步：VM 位于一个<strong>私有网络</strong>上（vSphere 的一个 VLAN，通过专线或 VPN 与办公室相连），面向互联网的只有防火墙或反向代理，如果确实有东西需要面向互联网的话。随着团队壮大，会增加更多 runner，通常每类作业一台（构建、在受保护的 runner 上部署到生产环境），正是实验环境在一台机器上分配的那四个标签。大型团队会按照 GitLab 的参考架构，把 GitLab 本身拆分到几台 VM 上（数据库、存放仓库的 Gitaly、Web 部分）。本指南的步骤仍然是基础：固定的版本、单独磁盘上的数据、HTTPS、带双因素登录的账户、存放在别处的每晚备份，以及沿着升级路径进行的升级。</p>
+
+<footer>由 <code>docs/cloud/GITLAB-VSPHERE.zh.md</code> 生成。请修改 Markdown 文件，然后重新运行 <code>python docs/html/build_html.py</code>。</footer>
+</main>
+</div>
+</body>
+</html>

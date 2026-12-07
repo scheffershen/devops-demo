@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>在终端里查看流水线：一步一步看 status.py</title>
+<style>
+:root { --fg:#1f2328; --muted:#59636e; --line:#d1d9e0; --soft:#f6f8fa; --accent:#0969da; --quote:#eef6ff; }
+* { box-sizing: border-box; }
+html { scroll-padding-top: 16px; }
+body { margin: 0; color: var(--fg); background: #fff; line-height: 1.75; font-size: 16px;
+  font-family: -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC",
+  "Helvetica Neue", Arial, sans-serif; }
+.layout { display: flex; max-width: 1400px; margin: 0 auto; }
+nav.toc { position: sticky; top: 0; align-self: flex-start; width: 270px; flex: none; max-height: 100vh; overflow: auto;
+  padding: 24px 16px 24px 24px; font-size: 14px; border-right: 1px solid var(--line); }
+nav.toc .home { display: block; margin-bottom: 12px; font-weight: 600; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; }
+nav.toc li { margin: 4px 0; line-height: 1.45; }
+nav.toc a { color: var(--muted); text-decoration: none; }
+nav.toc a:hover { color: var(--accent); }
+main { flex: 1; min-width: 0; padding: 24px 48px 64px; max-width: 1100px; }
+h1, h2, h3, h4 { line-height: 1.35; margin: 1.6em 0 .6em; }
+h1 { font-size: 2em; margin-top: .4em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h2 { font-size: 1.5em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h3 { font-size: 1.25em; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+p, ul, ol, blockquote, pre, .table { margin: 0 0 1em; }
+code { font-family: Consolas, "SFMono-Regular", Menlo, "Microsoft YaHei", monospace; font-size: .88em;
+  background: rgba(175,184,193,.2); padding: .15em .35em; border-radius: 5px; }
+pre { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow: auto;
+  line-height: 1.5; }
+pre code { background: none; padding: 0; font-size: .86em; }
+blockquote { margin-left: 0; padding: 10px 16px; background: var(--quote); border-left: 4px solid var(--accent);
+  border-radius: 0 8px 8px 0; }
+blockquote > :last-child { margin-bottom: 0; }
+.table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .95em; }
+th, td { border: 1px solid var(--line); padding: 6px 12px; vertical-align: top; text-align: left; }
+th { background: var(--soft); font-weight: 600; }
+tr:nth-child(2n) td { background: #fbfcfd; }
+img { max-width: 100%; height: auto; }
+p > img:only-child { display: block; margin: 8px auto; border: 1px solid var(--line); border-radius: 10px; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
+@media (max-width: 900px) { nav.toc { display: none; } main { padding: 16px 20px 48px; } }
+@media print { nav.toc { display: none; } main { max-width: none; padding: 0; } a { color: inherit; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc"><a class="home" href="../index.html">← 全部指南</a>
+<ol>
+<li><a href="#第-1-步--脚本和谁通信">第 1 步 — 脚本和谁通信</a></li>
+<li><a href="#第-2-步--第一条命令python-statuspy">第 2 步 — 第一条命令：python status.py</a></li>
+<li><a href="#第-3-步--等到结束--wait">第 3 步 — 等到结束：--wait</a></li>
+<li><a href="#第-4-步--读日志--log">第 4 步 — 读日志：--log</a></li>
+<li><a href="#第-5-步--在终端里点击---play">第 5 步 — 在终端里点击 ▸：--play</a></li>
+<li><a href="#第-6-步--阅读代码">第 6 步 — 阅读代码</a></li>
+<li><a href="#第-7-步--自己动手试试">第 7 步 — 自己动手试试</a></li>
+<li><a href="#第-8-步--命令速查表">第 8 步 — 命令速查表</a></li>
+<li><a href="#第-9-步--每个初学者都会犯的错误">第 9 步 — 每个初学者都会犯的错误</a></li>
+<li><a href="#在真实项目中">在真实项目中</a></li>
+</ol>
+</nav>
+<main>
+<h1 id="在终端里查看流水线一步一步看-statuspy">在终端里查看流水线：一步一步看 <code>status.py</code></h1>
+<p><a href="../../local/STATUS.md">English</a> · <strong>中文</strong> · 返回<a href="TUTORIAL.zh.html">教程</a></p>
+<p>GitLab 的网页能显示每一条流水线，但你并不总想离开终端去看。<code>status.py</code> 是一个不到 100 行的小脚本，它在 PowerShell 中向 GitLab 问同样的问题：运行了什么，通过了没有，日志里写了什么，以及对于生产按钮，“开始”。本指南先用真实输出展示每条命令，然后阅读代码。你不需要任何 Python 基础。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>命令</th>
+<th>它做什么</th>
+<th>会改变什么吗？</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>python status.py</code></td>
+<td><code>back</code>、<code>front</code> 和 <code>deploy</code> 最近两条流水线及其作业</td>
+<td>不会，只读取</td>
+</tr>
+<tr>
+<td><code>python status.py --wait</code></td>
+<td>同上，每 20 秒重复一次，直到没有任何东西在运行（最多 15 分钟）</td>
+<td>不会，只读取</td>
+</tr>
+<tr>
+<td><code>python status.py --log &lt;仓库&gt; &lt;作业&gt; [行数]</code></td>
+<td>某个作业日志的结尾</td>
+<td>不会，只读取</td>
+</tr>
+<tr>
+<td><code>python status.py --play &lt;仓库&gt; &lt;作业&gt; [KEY=VALUE …]</code></td>
+<td>启动一个手动作业，就像点击它的 ▸ 按钮</td>
+<td><strong>会</strong>：它会启动一个作业</td>
+</tr>
+</tbody>
+</table></div>
+<p><img src="../../diagrams/status-01-four-commands.zh.svg" alt="status.py：四条命令，以及每条命令向 GitLab 询问什么" loading="lazy" /></p>
+<p><strong>怎么读这份指南。</strong> 流程图使用教程的配色（黄色：你，灰色：GitLab，紫色：会改变东西的操作，绿色：完成，红色：失败）。截图展示 GitLab 网页中的同样内容：上方有一行 <strong>📍 路径</strong>，图片的深色横条里画着同样的路径，带编号的红框标出要点击的地方。GitLab 界面是英文的，所以路径保持英文。每一步都以一个<strong>速查</strong>框结束；第 8 步和第 9 步汇总全部内容。所有命令都在 <code>devops-lab</code> 中的 PowerShell 里运行，并且实验环境要处于启动状态。</p>
+<hr />
+<h2 id="第-1-步--脚本和谁通信">第 1 步 — 脚本和谁通信</h2>
+<p><code>status.py</code> 使用和 <a href="BOOTSTRAP.zh.html"><code>bootstrap.py</code></a> 同一扇门：GitLab 的 <strong>API</strong>，地址 <code>http://127.0.0.1:8929/api/v4</code>，使用从 <code>.env</code> 读取的管理员令牌 <code>LAB_ROOT_TOKEN</code>。区别在于它问什么：<code>bootstrap.py</code> 创建东西，<code>status.py</code> 主要是<strong>读取</strong>。</p>
+<p>它读取的内容正是<a href="GITLAB-CI.zh.html">流水线指南</a>讲解的：一条<strong>流水线</strong>是针对一个提交的一次运行，由按<strong>阶段</strong>分组的<strong>作业</strong>组成。每条流水线和每个作业都有一个<strong>状态</strong>：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>状态</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>success</code></td>
+<td>已结束，并且通过</td>
+</tr>
+<tr>
+<td><code>failed</code></td>
+<td>已结束，并且失败。允许失败的作业（例如以退出码 3 结束的 <code>e2e:staging</code>）在这里显示为 <code>failed</code>，而 GitLab 显示橙色警告，流水线仍然通过</td>
+</tr>
+<tr>
+<td><code>running</code></td>
+<td>正在运行</td>
+</tr>
+<tr>
+<td><code>pending</code></td>
+<td>等待某个 runner 来领取</td>
+</tr>
+<tr>
+<td><code>created</code></td>
+<td>等待它前面的作业</td>
+</tr>
+<tr>
+<td><code>waiting_for_resource</code></td>
+<td>等待它的 <code>resource_group</code>：另一条流水线正在使用预发布环境或实验室</td>
+</tr>
+<tr>
+<td><code>preparing</code></td>
+<td>runner 正在启动它的容器</td>
+</tr>
+<tr>
+<td><code>manual</code></td>
+<td>等待一个人点击 ▸</td>
+</tr>
+<tr>
+<td><code>skipped</code></td>
+<td>在这条流水线中不会运行，因为它依赖的作业失败了或从未运行</td>
+</tr>
+<tr>
+<td><code>canceled</code></td>
+<td>被人停止了</td>
+</tr>
+</tbody>
+</table></div>
+<p><img src="../../diagrams/status-03-statuses.zh.svg" alt="作业的状态，以及哪些算作“忙”" loading="lazy" /></p>
+<blockquote>
+<p><strong>速查 — 第 1 步</strong></p>
+<ul>
+<li>🚪 <strong>和 bootstrap.py 同一扇门</strong>：GitLab API，以 root 身份，使用 <code>.env</code> 中的 <code>LAB_ROOT_TOKEN</code></li>
+<li>🚦 <strong>状态：</strong><code>success</code> · <code>failed</code> · <code>running</code> · <code>pending</code> · <code>created</code> · <code>manual</code> · <code>skipped</code> ……</li>
+<li>✅ <strong>记住</strong>：三条命令只读取；<code>--play</code> 会执行操作</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-2-步--第一条命令python-statuspy">第 2 步 — 第一条命令：<code>python status.py</code></h2>
+<pre><code class="language-powershell">python status.py
+</code></pre>
+<p>在搭好的实验环境上的真实输出（有删节）：</p>
+<pre><code>back      #44   dev    4627c4cb  success
+            quality    lint             success
+            test       test:unit        success
+            image      image:build      success
+            staging    staging:bump     success
+back      #35   dev    ba667a92  success
+            ...
+deploy    #49   main   bb65eba5  success
+            validate   validate         success
+            prepare    prepare          success
+            gateway    gateway:apply    success
+            storage    storage:staging  success
+            deploy     deploy:staging   success
+            e2e        e2e:staging      success
+            prod       demo:lancer      success
+            prod:demo  demo:infra       success
+            prod:demo  demo:socle       success
+            prod:demo  demo:deployer    success
+deploy    #48   main   56899d9a  success
+            ...
+            prod       demo:lancer      manual
+            prod:demo  demo:infra       skipped
+            prod:demo  demo:socle       skipped
+            prod:demo  demo:deployer    skipped
+</code></pre>
+<p>每一块是一条流水线。它的第一行给出五样东西：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>列</th>
+<th>例子</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>项目</td>
+<td><code>deploy</code></td>
+<td>哪个仓库</td>
+</tr>
+<tr>
+<td>流水线编号</td>
+<td><code>#49</code></td>
+<td>和 <strong>Build ▸ Pipelines</strong> 中的编号相同</td>
+</tr>
+<tr>
+<td>分支</td>
+<td><code>main</code></td>
+<td>提交被推送到哪里</td>
+</tr>
+<tr>
+<td>提交</td>
+<td><code>bb65eba5</code></td>
+<td>提交哈希的前 8 个字符；<code>git log --oneline</code> 显示的也是它</td>
+</tr>
+<tr>
+<td>状态</td>
+<td><code>success</code></td>
+<td>整条流水线的状态</td>
+</tr>
+</tbody>
+</table></div>
+<p>接下来每个作业一行：它的<strong>阶段</strong>、它的<strong>名字</strong>、它的<strong>状态</strong>，按创建的顺序排列。</p>
+<p><img src="../../diagrams/status-04-reading-a-block.zh.svg" alt="怎样读 python status.py 输出中的一块" loading="lazy" /></p>
+<p>怎么读这个例子：在流水线 <code>#48</code> 中，没有人点击 <code>demo:lancer</code>（<code>manual</code>），所以它后面的生产链从未运行（<code>skipped</code>）。在 <code>#49</code> 中，有人点击了它，整条链都通过了。同一条流水线 <code>#49</code> 在 GitLab 中的样子，每个阶段一列：</p>
+<p>📍 <strong>App Lab › deploy › Build › Pipelines › #49</strong></p>
+<p><img src="../../img/09-deploy-pipeline.png" alt="GitLab 中 deploy 的流水线 #49：和终端里的作业相同" loading="lazy" /></p>
+<p>脚本显示每个项目的<strong>最近两条</strong>流水线，这样你可以把最新的和前一条对比。（它自己的文档字符串里仍然写着“latest pipeline”：而代码请求的是两条。）</p>
+<blockquote>
+<p><strong>速查 — 第 2 步</strong></p>
+<ul>
+<li>📋 <strong><code>python status.py</code></strong>：3 个项目 × 最近 2 条流水线，以及它们的作业</li>
+<li>🔢 <strong>第一行</strong>：项目 · <code>#编号</code> · 分支 · 提交 · 状态</li>
+<li>✅ <strong>记住：</strong><code>manual</code> 后面跟着 <code>skipped</code> = 生产按钮没有被点击</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-3-步--等到结束--wait">第 3 步 — 等到结束：<code>--wait</code></h2>
+<p><img src="../../diagrams/status-02-wait-loop.zh.svg" alt="--wait 如何决定停止" loading="lazy" /></p>
+<pre><code class="language-powershell">git push            # 例如在 repos/front 中
+cd ../..            # 回到 devops-lab
+python status.py --wait
+</code></pre>
+<p><code>--wait</code> 先打印时间，再打印和第 2 步一样的列表，每 <strong>20 秒</strong>重复一次：</p>
+<pre><code>--- 09:36:04
+back      #44   dev    4627c4cb  success
+...
+--- 09:36:24
+...
+</code></pre>
+<p>当<strong>没有任何东西在运行</strong>时，或者过了 <strong>15 分钟</strong>之后，它会自己停下来，以先到者为准。按 Ctrl+C 可以提前停止；这只会停止查看，不会停止流水线。</p>
+<p>“正在运行”指作业处于 <code>created</code>、<code>waiting_for_resource</code>、<code>preparing</code>、<code>pending</code> 或 <code>running</code> 状态。有一个例外：等待 ▸ 按钮的流水线，在有人点击之前，它的生产链一直是 <code>created</code>。脚本不把这算作正在运行，所以 <code>--wait</code> 不会为了一次可能永远不会来的点击而一直等下去。</p>
+<blockquote>
+<p><strong>速查 — 第 3 步</strong></p>
+<ul>
+<li>⏱️ <strong><code>--wait</code></strong>：每 20 秒显示一次列表，直到没有东西在运行或已过 15 分钟</li>
+<li>⌨️ <strong>Ctrl+C</strong>：停止查看，不会停止流水线</li>
+<li>✅ <strong>记住</strong>：等待 ▸ 的流水线算作已结束</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-4-步--读日志--log">第 4 步 — 读日志：<code>--log</code></h2>
+<pre><code class="language-powershell">python status.py --log back test:unit 12
+</code></pre>
+<ul>
+<li><code>back</code>：项目。</li>
+<li><code>test:unit</code>：作业的名字，和列表中写的完全一样。</li>
+<li><code>12</code>：从结尾往前取多少行。不写就是最后 60 行。</li>
+</ul>
+<p>真实输出（省略了几行）：</p>
+<pre><code>--- back test:unit #277 (success)
+2026-11-30T16:22:09.529929Z 01O ok   the signing key matches the AWS example
+2026-11-30T16:22:09.529930Z 01O ok   storage is configured with all four settings
+2026-11-30T16:22:09.652108Z 00O section_end:1796055729:step_script
+2026-11-30T16:22:09.655507Z 00O+[0K[36;1mCleaning up project directory and file based variables[0;m[0;m
+2026-11-30T16:22:10.288639Z 00O [32;1mJob succeeded[0;m
+</code></pre>
+<p>第一行给出作业名、作业编号和状态。之后的日志是<strong>原始的</strong>，和 runner 发送的一模一样。网页会把它整理干净；在这里你看到的是底下的样子：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>部分</th>
+<th>例子</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>时间</td>
+<td><code>2026-11-30T16:22:09.529929Z</code></td>
+<td>这一行写入的时间，UTC 时间（<code>Z</code>）</td>
+</tr>
+<tr>
+<td>输出流代码</td>
+<td><code>01O</code>、<code>00O+</code></td>
+<td>这一行来自哪个输出：<code>O</code> 普通输出，<code>E</code> 错误；<code>+</code> 表示接着上一行</td>
+</tr>
+<tr>
+<td>分段标记</td>
+<td><code>section_start:…</code> / <code>section_end:…</code></td>
+<td>作业中某一部分的开始和结束；网页用它们来折叠日志</td>
+</tr>
+<tr>
+<td>颜色代码</td>
+<td><code>[32;1m</code> … <code>[0;m</code></td>
+<td>绿色、粗体、恢复正常。Windows Terminal 会把它们显示成颜色</td>
+</tr>
+</tbody>
+</table></div>
+<p>GitLab 中同类日志清理之后的样子：没有时间戳，颜色已经应用，分段已经折叠。</p>
+<p>📍 <strong>App Lab › back › Build › Jobs › image:build</strong></p>
+<p><img src="../../img/05-back-job-image-build.png" alt="GitLab 中的作业日志：--log 显示的是它的原始内容" loading="lazy" /></p>
+<p>脚本在该项目的<strong>最近 5 条流水线</strong>中查找这个作业，并取找到的最新的那一个：</p>
+<p><img src="../../diagrams/status-05-find-job.zh.svg" alt="--log 和 --play 怎样找到作业" loading="lazy" /></p>
+<p>要分段阅读一份很长的日志，可以用 PowerShell 过滤：</p>
+<pre><code class="language-powershell">python status.py --log back image:build 300 | Select-String &quot;ok |FAIL|health&quot;
+</code></pre>
+<blockquote>
+<p><strong>速查 — 第 4 步</strong></p>
+<ul>
+<li>📜 <strong><code>--log &lt;仓库&gt; &lt;作业&gt; [行数]</code></strong>：日志的结尾，默认 60 行</li>
+<li>🔍 <strong>哪个作业</strong>：最近 5 条流水线中同名的最新作业</li>
+<li>🧹 <strong>原始日志</strong>：时间 · 输出流代码 · 文本；包括颜色代码和分段标记</li>
+<li>✅ <strong>记住：</strong><code>| Select-String &quot;…&quot;</code> 只保留你想看的行</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-5-步--在终端里点击---play">第 5 步 — 在终端里点击 ▸：<code>--play</code></h2>
+<pre><code class="language-powershell">python status.py --play deploy demo:lancer PLAN_SEULEMENT=1
+</code></pre>
+<p>这是唯一一条<strong>会改变东西</strong>的命令。它做的事和手动作业的 ▸ 按钮一样；加上 <code>KEY=VALUE</code> 时，和 <strong>Run job with variables</strong> 一样：</p>
+<ul>
+<li><code>deploy demo:lancer</code>：项目和手动作业。</li>
+<li><code>PLAN_SEULEMENT=1</code>：只交给这一次运行的变量。这里它让实验室的链只显示 Terraform 计划、什么都不应用（<a href="GITLAB-CI.zh.html">流水线指南</a>第 6.3 步）。不加它，这条链就会<strong>部署生产环境</strong>。</li>
+</ul>
+<p>回应只有一行：</p>
+<pre><code>played demo:lancer (job #&lt;编号&gt;) with 1 variable(s)
+</code></pre>
+<p>然后用 <code>python status.py --wait</code> 跟踪这条链。</p>
+<p>按回车之前，先检查两件事：</p>
+<ol>
+<li><strong>哪一条流水线。</strong> 和 <code>--log</code> 一样，脚本取的是它在最近 5 条流水线中找到的<strong>最新的</strong> <code>demo:lancer</code>。先运行 <code>python status.py</code>，看看那条流水线的提交。</li>
+<li><strong>作业还在等待。</strong> 只有处于 <code>manual</code> 状态的作业才能被启动。已经运行过的作业会回应 <code>HTTP 400 … Unplayable Job</code>；要再运行一次，请在 GitLab 中使用 <strong>Retry</strong>。</li>
+</ol>
+<p><img src="../../diagrams/status-06-play.zh.svg" alt="--play 做什么：按回车之前先检查" loading="lazy" /></p>
+<p><code>--play</code> 替你点击的按钮，在 <code>prod</code> 列中：</p>
+<p>📍 <strong>App Lab › deploy › Build › Pipelines › #32</strong></p>
+<p><img src="../../img/13-pipeline-manual-button.png" alt="demo:lancer 的 ▸ 按钮：--play 点击的就是它" loading="lazy" /></p>
+<p><code>KEY=VALUE</code> 的作用：等同于在作业页面的 <strong>Variables</strong> 中填好值，再点 <strong>Run job</strong>。</p>
+<p>📍 <strong>App Lab › deploy › Build › Jobs › demo:lancer</strong></p>
+<p><img src="../../img/14-lancer-run-with-variables.png" alt="带变量运行作业：--play 用 KEY=VALUE 做的事" loading="lazy" /></p>
+<blockquote>
+<p><strong>速查 — 第 5 步</strong></p>
+<ul>
+<li>▶️ <strong><code>--play &lt;仓库&gt; &lt;作业&gt; [K=V …]</code>：</strong>▸ 按钮，可以附带变量</li>
+<li>🧪 <strong>安全的尝试：</strong><code>PLAN_SEULEMENT=1</code> 只显示计划，什么都不应用</li>
+<li>⚠️ <strong>不加它，</strong><code>demo:lancer</code> 会部署生产环境</li>
+<li>✅ <strong>记住</strong>：执行 play 之前先用 <code>python status.py</code> 看一眼</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-6-步--阅读代码">第 6 步 — 阅读代码</h2>
+<p>在本页旁边打开 <code>status.py</code>。</p>
+<pre><code class="language-python">&quot;&quot;&quot;Shows the latest pipelines of the three lab projects and their jobs.
+
+  python status.py              latest pipeline of each project
+  python status.py --wait       same, repeated until nothing is running any more (max 15 min)
+  ...
+&quot;&quot;&quot;
+</code></pre>
+<p><strong>文档字符串</strong>就是这个脚本的说明书：四种调用方式。第 9–22 行和 <code>bootstrap.py</code> 中的一样（<a href="BOOTSTRAP.zh.html">它的指南</a>第 3 步）：只用标准库，并把 <code>.env</code> 读进字典 <code>ENV</code>。</p>
+<pre><code class="language-python">API = &quot;http://127.0.0.1:8929/api/v4&quot;
+GROUP = &quot;app-lab&quot;
+PROJECTS = [&quot;back&quot;, &quot;front&quot;, &quot;deploy&quot;]
+BUSY = {&quot;created&quot;, &quot;waiting_for_resource&quot;, &quot;preparing&quot;, &quot;pending&quot;, &quot;running&quot;}
+</code></pre>
+<p><code>BUSY</code> 是一个<strong>集合（set）</strong>：一种只关心“在不在里面”的列表。<code>j[&quot;status&quot;] in BUSY</code> 问的是“这个作业还在忙吗？”。</p>
+<pre><code class="language-python">def api(path, method=&quot;GET&quot;, data=None, raw=False):
+    ...
+    except urllib.error.HTTPError as err:
+        raise SystemExit(f&quot;{method} {path}: HTTP {err.code} {err.read().decode(errors='replace')[:300]}&quot;)
+    return content.decode(errors=&quot;replace&quot;) if raw else json.loads(content or b&quot;null&quot;)
+</code></pre>
+<p>思路和 <code>bootstrap.py</code> 中的 <code>api()</code> 相同，有两点区别。HTTP 错误会让脚本<strong>立即停止</strong>，并给出状态码和 GitLab 回应的前 300 个字符。<code>raw=True</code> 返回的是纯文本而不是 JSON：作业日志是文本。</p>
+<pre><code class="language-python">def pid(name):
+    return urllib.parse.quote(f&quot;{GROUP}/{name}&quot;, safe=&quot;&quot;)
+
+def latest(name, count=1):
+    return api(f&quot;/projects/{pid(name)}/pipelines?per_page={count}&quot;)
+
+def jobs(name, pipeline_id):
+    return sorted(api(f&quot;/projects/{pid(name)}/pipelines/{pipeline_id}/jobs?per_page=100&quot;), key=lambda j: j[&quot;id&quot;])
+</code></pre>
+<p>三个一行的辅助函数。<code>pid(&quot;back&quot;)</code> 得到 <code>app-lab%2Fback</code>。<code>latest</code> 请求最新的几条流水线，最新的在前。<code>jobs</code> 列出一条流水线的作业，并<strong>按编号排序</strong>，也就是 GitLab 创建它们的顺序：一个阶段接一个阶段。</p>
+<pre><code class="language-python">def show():
+    busy = False
+    for name in PROJECTS:
+        for p in latest(name, 2):
+            print(f&quot;{name:9} #{p['id']:&lt;4} {p['ref']:6} {p['sha'][:8]}  {p['status']}&quot;)
+            for j in jobs(name, p[&quot;id&quot;]):
+                waiting_click = j[&quot;status&quot;] in (&quot;manual&quot;, &quot;skipped&quot;, &quot;created&quot;) and p[&quot;status&quot;] not in BUSY
+                if j[&quot;status&quot;] in BUSY and not waiting_click:
+                    busy = True
+                print(f&quot;            {j['stage']:10} {j['name']:16} {j['status']}&quot;)
+    return busy
+</code></pre>
+<p><code>show</code> 打印第 2 步的列表，并<strong>返回</strong>是否还有东西在忙；<code>--wait</code> 用的就是这个答案。</p>
+<ul>
+<li><code>{name:9}</code>：把 <code>name</code> 写在 9 个字符宽的一列中，让各列对齐。<code>{p['sha'][:8]}</code>：前 8 个字符。</li>
+<li><code>waiting_click</code> 就是第 3 步的那个例外：在一条本身已经不忙的流水线中处于 <code>created</code> 的作业，是在等待点击，而不是正在运行。</li>
+</ul>
+<pre><code class="language-python">def find_job(project, job_name):
+    for p in latest(project, 5):
+        for j in jobs(project, p[&quot;id&quot;]):
+            if j[&quot;name&quot;] == job_name:
+                return j
+    raise SystemExit(f&quot;no job {job_name} in the last pipelines of {project}&quot;)
+</code></pre>
+<p><code>--log</code> 和 <code>--play</code> 都用它：从最新的开始查看最近 5 条流水线，返回<strong>第一个</strong>同名的作业。<code>return</code> 会立即离开函数。如果哪条流水线都没有，脚本就以一条清楚的提示停止。</p>
+<pre><code class="language-python">args = sys.argv[1:]
+if args[:1] == [&quot;--log&quot;]:
+    ...
+elif args[:1] == [&quot;--play&quot;]:
+    ...
+elif args[:1] == [&quot;--wait&quot;]:
+    deadline = time.time() + 15 * 60
+    while True:
+        print(time.strftime(&quot;--- %H:%M:%S&quot;))
+        if not show() or time.time() &gt; deadline:
+            break
+        time.sleep(20)
+else:
+    show()
+</code></pre>
+<p><code>sys.argv</code> 是在 <code>python</code> 之后输入的词的列表：<code>sys.argv[1:]</code> 去掉了脚本自己的名字。第一个词决定走哪个分支：</p>
+<ul>
+<li><code>--log</code>：找到作业，以文本形式获取 <code>…/jobs/&lt;id&gt;/trace</code>，打印它的最后几行（给了 <code>args[3]</code> 就用它，否则 60 行）。</li>
+<li><code>--play</code>：找到作业，把每个 <code>KEY=VALUE</code> 变成 <code>{&quot;key&quot;: …, &quot;value&quot;: …}</code>，然后 <code>POST</code> 到 <code>…/jobs/&lt;id&gt;/play</code>。</li>
+<li><code>--wait</code>：一个 <code>while True</code> 循环，当 <code>show()</code> 说没有东西在忙、或者已经超过截止时间时，就 <code>break</code> 跳出。<code>time.sleep(20)</code> 等待 20 秒。</li>
+<li>其他任何词，或者什么都不写：执行一次 <code>show()</code>。</li>
+</ul>
+<blockquote>
+<p><strong>速查 — 第 6 步</strong></p>
+<ul>
+<li>🧩 <strong>辅助函数：</strong><code>api</code>（遇到 HTTP 错误就停止）· <code>pid</code> · <code>latest</code> · <code>jobs</code>（按编号排序）</li>
+<li>📋 <strong><code>show</code></strong>：打印列表，返回“还在忙吗？”</li>
+<li>🔎 <strong><code>find_job</code></strong>：最近 5 条流水线中同名的最新作业</li>
+<li>✅ <strong>记住：</strong><code>sys.argv</code> = 你输入的词；第一个词决定分支</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-7-步--自己动手试试">第 7 步 — 自己动手试试</h2>
+<ol>
+<li><strong>读列表。</strong> 运行 <code>python status.py</code>。deploy 的哪条流水线运行了生产链？用 <code>git -C repos/deploy log --oneline -3</code> 查看它的提交，再在 📍 App Lab › deploy › Build › Pipelines 中找到同一个编号。</li>
+<li><strong>观察一次推送。</strong> 在 <code>repos/front/lib/render.js</code> 中改一个词，提交，推送到 <code>dev</code>，然后在 <code>devops-lab</code> 中运行 <code>python status.py --wait</code>。观察 <code>lint</code> → <code>test:unit</code> → <code>image:build</code> → <code>staging:bump</code>，然后 deploy 流水线出现。</li>
+<li><strong>读日志。</strong> <code>python status.py --log front image:build 150</code>。找到镜像回应 <code>/health</code> 的那一行：<code>{&quot;status&quot;:&quot;ok&quot;,&quot;version&quot;:&quot;sha-…&quot;}</code>。</li>
+<li><strong>过滤日志。</strong> <code>python status.py --log deploy e2e:staging 200 | Select-String &quot;ok |FAIL&quot;</code>。</li>
+<li><strong>故意犯个错。</strong> <code>python status.py --log back nothing</code>：读一读提示信息。然后运行 <code>python status.py --log back</code>（缺少作业名），读一读错误的最后几行。</li>
+<li><strong>（可选，会执行操作。）</strong> 在 deploy 的一条 <code>main</code> 流水线上，如果 <code>demo:lancer</code> 仍然显示 <code>manual</code>，运行 <code>python status.py --play deploy demo:lancer PLAN_SEULEMENT=1</code>，然后 <code>--wait</code>，再用 <code>python status.py --log deploy demo:infra</code> 读一读计划。什么都不会被应用。</li>
+</ol>
+<hr />
+<h2 id="第-8-步--命令速查表">第 8 步 — 命令速查表</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>命令</th>
+<th>读取还是执行操作</th>
+<th>例子</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>python status.py</code></td>
+<td>读取</td>
+<td>最近发生了什么？</td>
+</tr>
+<tr>
+<td><code>python status.py --wait</code></td>
+<td>读取，每 20 秒一次</td>
+<td>刚执行完 <code>git push</code> 之后</td>
+</tr>
+<tr>
+<td><code>python status.py --log &lt;仓库&gt; &lt;作业&gt;</code></td>
+<td>读取</td>
+<td><code>--log deploy deploy:staging</code></td>
+</tr>
+<tr>
+<td><code>python status.py --log &lt;仓库&gt; &lt;作业&gt; &lt;行数&gt;</code></td>
+<td>读取</td>
+<td><code>--log back image:build 200</code></td>
+</tr>
+<tr>
+<td><code>python status.py --play &lt;仓库&gt; &lt;作业&gt;</code></td>
+<td><strong>执行操作</strong></td>
+<td><code>--play deploy demo:lancer</code>（部署生产环境）</td>
+</tr>
+<tr>
+<td><code>python status.py --play &lt;仓库&gt; &lt;作业&gt; K=V …</code></td>
+<td><strong>执行操作</strong></td>
+<td><code>--play deploy demo:lancer PLAN_SEULEMENT=1</code></td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="第-9-步--每个初学者都会犯的错误">第 9 步 — 每个初学者都会犯的错误</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>现象</th>
+<th>原因</th>
+<th>解决办法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>IndexError: list index out of range</code></td>
+<td>缺少一个参数，例如 <code>--log back</code> 没有写作业名</td>
+<td>同时写上项目<strong>和</strong>作业</td>
+</tr>
+<tr>
+<td><code>no job … in the last pipelines of …</code></td>
+<td>名字拼错了，作业比最近 5 条流水线还早，或者某条规则把它排除了（例如 <code>staging:bump</code> 在 <code>dev</code> 以外的分支上）</td>
+<td>从 <code>python status.py</code> 的输出中复制名字</td>
+</tr>
+<tr>
+<td><code>HTTP 400 … Unplayable Job</code></td>
+<td>对一个不是 <code>manual</code> 的作业执行了 <code>--play</code>（它已经运行过，或者不是手动作业）</td>
+<td>要再次运行一个已结束的作业，请在 GitLab 中使用 <strong>Retry</strong>（📍 作业页面 › 右上角的 <strong>Retry</strong>）</td>
+</tr>
+<tr>
+<td><code>HTTP 401</code></td>
+<td>管理员令牌错误或已过期</td>
+<td>更新它：<a href="BOOTSTRAP.zh.html">搭建 GitLab</a>第 2 步第 5 项</td>
+</tr>
+<tr>
+<td><code>URLError: … refused</code> 或超时</td>
+<td>GitLab 停止了，或者还在启动</td>
+<td><code>docker compose up -d</code>，然后等待 <code>(healthy)</code></td>
+</tr>
+<tr>
+<td>出现 <code>[32;1m</code> 这样的奇怪字符</td>
+<td>日志是原始的；旧的控制台不认识颜色代码</td>
+<td>使用 Windows Terminal，或者在 GitLab 中阅读日志</td>
+</tr>
+<tr>
+<td>某个作业显示 <code>failed</code>，但流水线是 <code>success</code></td>
+<td>这个作业被允许失败（<code>allow_failure</code>），例如以退出码 3 结束的 <code>e2e:staging</code></td>
+<td>读一读它的日志：GitLab 把它显示为橙色警告</td>
+</tr>
+<tr>
+<td>新仓库没有出现</td>
+<td>脚本只认识三个项目</td>
+<td>把它的名字加到 <code>PROJECTS</code> 中</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="在真实项目中">在真实项目中</h2>
+<p>团队使用 GitLab 官方的命令行工具 <strong><code>glab</code></strong> 来做同样的事：<code>glab ci status</code> 列出当前分支的作业，<code>glab ci trace</code> 在作业运行时跟踪它的日志，<code>glab ci view</code> 打开一个交互式视图。真实的 GitLab（例如 <code>https://gitlab.example.com</code>）还会在流水线失败时发送邮件或聊天消息，所以没有人需要一直盯着。<code>status.py</code> 作为一堂课依然有用：它说明所有这些工具，都只是对同一个 API 的几次调用。</p>
+
+<footer>由 <code>docs/local/STATUS.zh.md</code> 生成。请修改 Markdown 文件，然后重新运行 <code>python docs/html/build_html.py</code>。</footer>
+</main>
+</div>
+</body>
+</html>

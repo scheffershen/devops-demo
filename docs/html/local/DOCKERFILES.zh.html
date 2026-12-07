@@ -1,0 +1,2440 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>写给初学者的 Dockerfile：EUROACADEMY-V4 的八个镜像，逐行讲解</title>
+<style>
+:root { --fg:#1f2328; --muted:#59636e; --line:#d1d9e0; --soft:#f6f8fa; --accent:#0969da; --quote:#eef6ff; }
+* { box-sizing: border-box; }
+html { scroll-padding-top: 16px; }
+body { margin: 0; color: var(--fg); background: #fff; line-height: 1.75; font-size: 16px;
+  font-family: -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC",
+  "Helvetica Neue", Arial, sans-serif; }
+.layout { display: flex; max-width: 1400px; margin: 0 auto; }
+nav.toc { position: sticky; top: 0; align-self: flex-start; width: 270px; flex: none; max-height: 100vh; overflow: auto;
+  padding: 24px 16px 24px 24px; font-size: 14px; border-right: 1px solid var(--line); }
+nav.toc .home { display: block; margin-bottom: 12px; font-weight: 600; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; }
+nav.toc li { margin: 4px 0; line-height: 1.45; }
+nav.toc a { color: var(--muted); text-decoration: none; }
+nav.toc a:hover { color: var(--accent); }
+main { flex: 1; min-width: 0; padding: 24px 48px 64px; max-width: 1100px; }
+h1, h2, h3, h4 { line-height: 1.35; margin: 1.6em 0 .6em; }
+h1 { font-size: 2em; margin-top: .4em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h2 { font-size: 1.5em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h3 { font-size: 1.25em; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+p, ul, ol, blockquote, pre, .table { margin: 0 0 1em; }
+code { font-family: Consolas, "SFMono-Regular", Menlo, "Microsoft YaHei", monospace; font-size: .88em;
+  background: rgba(175,184,193,.2); padding: .15em .35em; border-radius: 5px; }
+pre { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow: auto;
+  line-height: 1.5; }
+pre code { background: none; padding: 0; font-size: .86em; }
+blockquote { margin-left: 0; padding: 10px 16px; background: var(--quote); border-left: 4px solid var(--accent);
+  border-radius: 0 8px 8px 0; }
+blockquote > :last-child { margin-bottom: 0; }
+.table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .95em; }
+th, td { border: 1px solid var(--line); padding: 6px 12px; vertical-align: top; text-align: left; }
+th { background: var(--soft); font-weight: 600; }
+tr:nth-child(2n) td { background: #fbfcfd; }
+img { max-width: 100%; height: auto; }
+p > img:only-child { display: block; margin: 8px auto; border: 1px solid var(--line); border-radius: 10px; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
+@media (max-width: 900px) { nav.toc { display: none; } main { padding: 16px 20px 48px; } }
+@media print { nav.toc { display: none; } main { max-width: none; padding: 0; } a { color: inherit; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc"><a class="home" href="../index.html">← 全部指南</a>
+<ol>
+<li><a href="#第-1-步--dockerfile-是什么">第 1 步 — Dockerfile 是什么</a></li>
+<li><a href="#第-2-步--euroacademy-v4-的八个-dockerfile">第 2 步 — EUROACADEMY-V4 的八个 Dockerfile</a></li>
+<li><a href="#第-3-步--十二条指令一次讲完">第 3 步 — 十二条指令，一次讲完</a></li>
+<li><a href="#第-4-步--层和缓存">第 4 步 — 层和缓存</a></li>
+<li><a href="#第-5-步--devops-labimagesvm-templatedockerfile一个假的-vm">第 5 步 — devops-lab/images/vm-template/Dockerfile：一个假的 VM</a></li>
+<li><a href="#第-6-步--devops-labreposbackdockerfile演示-api">第 6 步 — devops-lab/repos/back/Dockerfile：演示 API</a></li>
+<li><a href="#第-7-步--devops-labreposfrontdockerfile演示页面">第 7 步 — devops-lab/repos/front/Dockerfile：演示页面</a></li>
+<li><a href="#第-8-步--dockerignoredocker-能看到什么">第 8 步 — .dockerignore：Docker 能看到什么</a></li>
+<li><a href="#第-9-步--backdockerfile1参数和阶段">第 9 步 — back/Dockerfile（1）：参数和阶段</a></li>
+<li><a href="#第-10-步--backdockerfile2build-阶段">第 10 步 — back/Dockerfile（2）：build 阶段</a></li>
+<li><a href="#第-11-步--backdockerfile3runtime-阶段">第 11 步 — back/Dockerfile（3）：runtime 阶段</a></li>
+<li><a href="#第-12-步--backdockerphpdockerfile旧的开发镜像">第 12 步 — back/docker/php/Dockerfile：旧的开发镜像</a></li>
+<li><a href="#第-13-步--frontdockerfile先构建再只保留结果">第 13 步 — front/Dockerfile：先构建，再只保留结果</a></li>
+<li><a href="#第-14-步--frontdockerfiledev用来写代码的镜像">第 14 步 — front/Dockerfile.dev：用来写代码的镜像</a></li>
+<li><a href="#第-15-步--frontdockerfilee2e装着测试的镜像">第 15 步 — front/Dockerfile.e2e：装着测试的镜像</a></li>
+<li><a href="#第-16-步--八个文件并排对比">第 16 步 — 八个文件并排对比</a></li>
+<li><a href="#第-17-步--每个初学者都会犯的错误">第 17 步 — 每个初学者都会犯的错误</a></li>
+<li><a href="#术语">术语</a></li>
+</ol>
+</nav>
+<main>
+<h1 id="写给初学者的-dockerfileeuroacademy-v4-的八个镜像逐行讲解">写给初学者的 Dockerfile：EUROACADEMY-V4 的八个镜像，逐行讲解</h1>
+<p><a href="../../local/DOCKERFILES.md">English</a> · <strong>中文</strong> · 速查表：<a href="DOCKERFILES-CHEATSHEET.zh.html">DOCKERFILES-CHEATSHEET.zh.md</a> · 实验环境的演示镜像在各自仓库中的位置：<a href="BACK.zh.html#%E7%AC%AC-8-%E6%AD%A5--%E9%95%9C%E5%83%8Fdockerfile">back 仓库</a> · <a href="FRONT.zh.html">front 仓库</a> · 返回<a href="TUTORIAL.zh.html">教程</a></p>
+<p><strong>Dockerfile</strong> 是一份配方：一个很短的文本文件，说明怎样构建一个<strong>镜像（image）</strong>。镜像是一个冻结的盒子，装着一个
+程序和它需要的一切。文件夹 <code>D:\Sandbox\EUROACADEMY-V4</code> 里有八个 Dockerfile：真实的后端（<code>back/</code>）里有两个，
+真实的前端（<code>front/</code>）里有三个，实验环境（<code>devops-lab/</code>）里有三个。本页把这八个文件从最小到最大逐行读一遍，
+写给从没写过 Dockerfile 的人。每个镜像你都在自己的电脑上构建、运行，看每一行做了什么。</p>
+<p>你需要 <strong>Docker Desktop</strong>，以及在 <code>D:\Sandbox\EUROACADEMY-V4</code> 下并排放着的四个文件夹 <code>back</code>、<code>front</code>、<code>platform</code> 和
+<code>devops-lab</code>，就像这台电脑上那样。别的都不需要：没有 GitLab，没有虚拟机，没有账号。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>步骤</th>
+<th>你学到</th>
+<th>你做</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>镜像、容器、构建上下文、镜像仓库</td>
+<td>阅读</td>
+</tr>
+<tr>
+<td>2</td>
+<td>八个 Dockerfile：在哪里，做什么，谁来构建</td>
+<td>阅读</td>
+</tr>
+<tr>
+<td>3</td>
+<td>十二条指令，一次讲完</td>
+<td>阅读</td>
+</tr>
+<tr>
+<td>4</td>
+<td>层和缓存</td>
+<td>阅读</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>devops-lab/images/vm-template/Dockerfile</code>：一个假的 VM</td>
+<td>构建它，分别带和不带密钥运行它</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>devops-lab/repos/back/Dockerfile</code>：演示 API</td>
+<td>构建它，调用它的健康检查</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>devops-lab/repos/front/Dockerfile</code>：演示页面</td>
+<td>构建它，调用它的健康检查</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>.dockerignore</code>：Docker 能看到什么</td>
+<td>阅读 back 和 front 的这个文件</td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>back/Dockerfile</code>（1）：参数和阶段</td>
+<td>阅读</td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>back/Dockerfile</code>（2）：<code>build</code> 阶段</td>
+<td>阅读</td>
+</tr>
+<tr>
+<td>11</td>
+<td><code>back/Dockerfile</code>（3）：<code>runtime</code> 阶段</td>
+<td>构建它，运行它，测试它的 cron</td>
+</tr>
+<tr>
+<td>12</td>
+<td><code>back/docker/php/Dockerfile</code>：旧的开发镜像</td>
+<td>看它失败，以及为什么</td>
+</tr>
+<tr>
+<td>13</td>
+<td><code>front/Dockerfile</code>：先构建，再只保留结果</td>
+<td>构建它，运行它</td>
+</tr>
+<tr>
+<td>14</td>
+<td><code>front/Dockerfile.dev</code>：用来写代码的镜像</td>
+<td>和它的 compose 文件一起阅读</td>
+</tr>
+<tr>
+<td>15</td>
+<td><code>front/Dockerfile.e2e</code>：装着测试的镜像</td>
+<td>构建它，运行它</td>
+</tr>
+<tr>
+<td>16</td>
+<td>八个文件并排对比</td>
+<td>阅读</td>
+</tr>
+<tr>
+<td>17</td>
+<td>每个初学者都会犯的错误</td>
+<td>留着以后查</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>怎么读这一页。</strong> 图是会动的：圆点沿着箭头移动，一遍遍重演整个过程。每张图的底部说明它的颜色代表什么。每个
+Dockerfile 都完整列出，带行号；名为<strong>行号</strong>的表格指向这些行号。真实的 back 和 front 的注释是法语的：表格会说明它们的意思。
+每一步都以一个<strong>速查</strong>框结束；<a href="DOCKERFILES-CHEATSHEET.zh.html">速查表页面</a>把它们汇总在一起。</p>
+<p><strong>测试了什么。</strong> 2026 年 12 月 4 日，在一台装了 Docker Desktop 29.10 的 Windows 电脑上，每个 Dockerfile 都按文件夹现在的样子
+构建过，每个镜像都运行过，本页的每段输出都来自这些运行。镜像命名为 <code>tut/…</code>，以免和实验环境自己的镜像混在一起。你的时间、大小和 ID 会不一样。</p>
+<hr />
+<h2 id="第-1-步--dockerfile-是什么">第 1 步 — Dockerfile 是什么</h2>
+<p><img src="../../diagrams/df-01-build-run.zh.svg" alt="从一个 Dockerfile 到一个运行中的容器" loading="lazy" /></p>
+<p>整页只靠四个词：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>词</th>
+<th>意思</th>
+<th>好比</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>image（镜像）</strong></td>
+<td>一个只读的盒子：一个小 Linux、一个程序、它的库、它的设置，以及启动它的命令</td>
+<td>一个虚拟机模板，一块冻结的磁盘</td>
+</tr>
+<tr>
+<td><strong>container（容器）</strong></td>
+<td>一个正在运行的镜像：你机器上的一个进程，它只看到镜像里的文件，加上你给它的东西</td>
+<td>从模板启动的一台虚拟机</td>
+</tr>
+<tr>
+<td><strong>Dockerfile</strong></td>
+<td>镜像的配方：每行一条指令，从上往下读</td>
+<td>一份菜谱</td>
+</tr>
+<tr>
+<td><strong>build context（构建上下文）</strong></td>
+<td>你交给 <code>docker build</code> 的文件夹；配方只能从这里复制文件</td>
+<td>摆在桌上的食材</td>
+</tr>
+</tbody>
+</table></div>
+<p>用 <strong><code>docker build</code></strong> 把 Dockerfile 变成镜像，用 <strong><code>docker run</code></strong> 把镜像变成容器：</p>
+<pre><code class="language-powershell">docker build -t my-image:1.0 .        # . = the build context: this folder, and its Dockerfile
+docker run --rm my-image:1.0          # start a container; --rm: delete it when it stops
+</code></pre>
+<p><code>-t</code> 给镜像一个<strong>名字</strong>和一个<strong>标签（tag）</strong>（<code>name:tag</code>）；标签通常是一个版本，比如 <code>4.1.0</code> 或
+<code>sha-1a2b3c4d</code>。要到达另一台机器，镜像会被<strong>推送（push）<strong>到一个</strong>镜像仓库（registry）</strong>（Docker Hub，实验环境里是
+<code>localhost:5050</code> 上的 GitLab 镜像仓库），再从那里<strong>拉取（pull）</strong>。镜像本身从不改变：从一个环境到另一个环境，变化的东西
+都在 <code>docker run</code> 时从外面给进来：<strong>环境变量</strong>（<code>-e</code>）、<strong>端口</strong>（<code>-p</code>）和<strong>卷</strong>（<code>-v</code>）。预发布环境和生产环境就是这样运行
+<strong>同一个镜像</strong>的：八个 Dockerfile 里你都会看到这个思路。</p>
+<blockquote>
+<p><strong>速查 — 第 1 步</strong></p>
+<ul>
+<li>📦 <strong>镜像</strong> = 构建好的配方 · <strong>容器</strong> = 运行中的镜像 · <strong>上下文</strong> = Docker 可以从中复制的文件夹</li>
+<li>🔨 <code>docker build -t name:tag .</code> · ▶️ <code>docker run --rm name:tag</code></li>
+<li>🌍 一个镜像走遍所有环境；设置在 <code>docker run</code> 时给出：<code>-e</code> <code>-p</code> <code>-v</code></li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-2-步--euroacademy-v4-的八个-dockerfile">第 2 步 — EUROACADEMY-V4 的八个 Dockerfile</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>文件</th>
+<th>生成</th>
+<th>起点</th>
+<th>阶段</th>
+<th>由谁构建</th>
+<th>行数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>devops-lab/images/vm-template/Dockerfile</code></td>
+<td>一台假的“VM”：Ubuntu、SSH、一个用户 <code>deploy</code></td>
+<td><code>ubuntu:24.04</code></td>
+<td>1</td>
+<td>实验环境里的 Terraform</td>
+<td>19</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>devops-lab/repos/back/Dockerfile</code></td>
+<td>实验环境的演示 API（PHP，无框架）</td>
+<td><code>php:8.3-cli-alpine</code></td>
+<td>1</td>
+<td>实验环境的 GitLab 流水线</td>
+<td>26</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>devops-lab/repos/front/Dockerfile</code></td>
+<td>实验环境的演示页面（Node，无软件包）</td>
+<td><code>node:20-alpine</code></td>
+<td>1</td>
+<td>实验环境的 GitLab 流水线</td>
+<td>15</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>back/Dockerfile</code></td>
+<td>真实的 API：运行在 FrankenPHP 上的 Symfony</td>
+<td><code>dunglas/frankenphp</code></td>
+<td>4</td>
+<td>back 的流水线（<code>.gitlab-ci.yml</code> 里的 <code>docker build</code>）</td>
+<td>93</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>back/docker/php/Dockerfile</code></td>
+<td>一个旧的开发镜像：PHP-FPM</td>
+<td><code>php:8.2-fpm-alpine</code></td>
+<td>1</td>
+<td>已经没人用了</td>
+<td>52</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>front/Dockerfile</code></td>
+<td>真实的网站：Nuxt，由 Node 提供服务</td>
+<td><code>node:20.20.2-alpine</code></td>
+<td>2</td>
+<td>front 的流水线</td>
+<td>77</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>front/Dockerfile.dev</code></td>
+<td>开发模式下的网站，在你的电脑上</td>
+<td><code>node:20.20.2-alpine</code></td>
+<td>1</td>
+<td><code>docker-compose.dev.yml</code></td>
+<td>30</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>front/Dockerfile.e2e</code></td>
+<td>端到端测试（Playwright），不含网站</td>
+<td><code>mcr.microsoft.com/playwright</code></td>
+<td>1</td>
+<td>front 的流水线</td>
+<td>54</td>
+</tr>
+</tbody>
+</table></div>
+<p>还有两个文件也很重要：<strong><code>back/.dockerignore</code></strong> 和 <strong><code>front/.dockerignore</code></strong>，列出 Docker 不该看到的东西
+（第 8 步）。实验环境的 Dockerfile 故意写得很短：先读它们，再读真实的那些，它们用同样的
+指令，外加几个技巧。</p>
+<blockquote>
+<p><strong>速查 — 第 2 步</strong></p>
+<ul>
+<li>🧪 实验环境：<code>vm-template</code> · 演示 <code>back</code> · 演示 <code>front</code>（15 到 26 行）</li>
+<li>🏭 真实的：<code>back/Dockerfile</code>（4 个阶段）· <code>front/Dockerfile</code>（2 个阶段）· <code>.dev</code> · <code>.e2e</code> · 旧的 <code>docker/php</code></li>
+<li>📄 不叫 <code>Dockerfile</code> 的 Dockerfile 用 <code>-f</code> 构建：<code>docker build -f Dockerfile.e2e .</code></li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-3-步--十二条指令一次讲完">第 3 步 — 十二条指令，一次讲完</h2>
+<p><img src="../../diagrams/df-05-build-or-run.zh.svg" alt="构建时还是运行时：每条指令在什么时候起作用" loading="lazy" /></p>
+<p>Dockerfile 是一串<strong>指令</strong>，每行一条，习惯上用大写。以 <code>\</code> 结尾的行接着
+下一行。以 <code>#</code> 开头的行是注释。这十二条覆盖了全部八个文件：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>指令</th>
+<th>做什么</th>
+<th>本页中的例子</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FROM</code></td>
+<td>作为起点的镜像；第二个 <code>FROM</code> 开始一个新的<strong>阶段（stage）</strong></td>
+<td><code>FROM ubuntu:24.04</code></td>
+</tr>
+<tr>
+<td><code>ARG</code></td>
+<td>在<strong>构建</strong>时用 <code>--build-arg</code> 给出的值，带默认值；运行中的容器里没有它</td>
+<td><code>ARG APP_VERSION=dev</code></td>
+</tr>
+<tr>
+<td><code>ENV</code></td>
+<td>一个<strong>保存在镜像里</strong>的环境变量：每个容器都有它</td>
+<td><code>ENV NODE_ENV=production</code></td>
+</tr>
+<tr>
+<td><code>WORKDIR</code></td>
+<td>后面指令的当前文件夹，不存在就创建</td>
+<td><code>WORKDIR /app</code></td>
+</tr>
+<tr>
+<td><code>COPY</code></td>
+<td>把文件从构建上下文（或用 <code>--from</code> 从另一个阶段）复制进镜像</td>
+<td><code>COPY src src</code></td>
+</tr>
+<tr>
+<td><code>RUN</code></td>
+<td><strong>在构建期间</strong>运行一条命令；它的结果成为镜像的一部分</td>
+<td><code>RUN apt-get install …</code></td>
+</tr>
+<tr>
+<td><code>USER</code></td>
+<td>后面指令和容器使用的用户</td>
+<td><code>USER node</code></td>
+</tr>
+<tr>
+<td><code>EXPOSE</code></td>
+<td>说明程序监听哪个端口；只是文档，它不打开任何东西</td>
+<td><code>EXPOSE 3000</code></td>
+</tr>
+<tr>
+<td><code>HEALTHCHECK</code></td>
+<td>Docker 每隔一段时间运行的命令，用来判定 <code>healthy</code> 或 <code>unhealthy</code></td>
+<td><code>CMD wget … /health</code></td>
+</tr>
+<tr>
+<td><code>LABEL</code></td>
+<td>贴在镜像上的一张便签（<code>docker inspect</code> 能看到）</td>
+<td><code>LABEL org.opencontainers.image.version=…</code></td>
+</tr>
+<tr>
+<td><code>CMD</code></td>
+<td>容器<strong>默认</strong>运行的命令；<code>docker run image other-command</code> 会替换它</td>
+<td><code>CMD [&quot;node&quot;, &quot;server.js&quot;]</code></td>
+</tr>
+<tr>
+<td><code>ENTRYPOINT</code></td>
+<td>总是运行的程序；<code>CMD</code> 或 <code>docker run image</code> 后面的词成为它的参数</td>
+<td><code>ENTRYPOINT [&quot;/entrypoint.sh&quot;]</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong><code>RUN</code> 只在构建时发生一次；<code>CMD</code> 在每次容器启动时都发生。</strong> 这是首先要知道的事。</p>
+<p><strong>写命令的两种方式。</strong> <code>CMD [&quot;node&quot;, &quot;server.js&quot;]</code>（<strong>exec 形式</strong>，一个 JSON 列表）直接启动 <code>node</code>：
+它是 1 号进程，能收到 Docker 的停止信号。<code>CMD node server.js</code>（<strong>shell 形式</strong>）启动的是 <code>/bin/sh -c &quot;node server.js&quot;</code>：中间隔了一个 shell。八个文件的 <code>CMD</code> 和 <code>ENTRYPOINT</code> 都用 exec 形式，<code>RUN</code> 都用 shell
+形式，因为那里正需要 shell 的功能（<code>&amp;&amp;</code>、<code>|</code>、<code>&gt;</code>）。</p>
+<blockquote>
+<p><strong>速查 — 第 3 步</strong></p>
+<ul>
+<li>🏗️ 构建时：<code>FROM</code> <code>ARG</code> <code>COPY</code> <code>RUN</code> · ▶️ 运行时：<code>ENV</code> <code>USER</code> <code>CMD</code> <code>ENTRYPOINT</code> <code>HEALTHCHECK</code></li>
+<li>⏱️ <code>RUN</code> = 一次，在构建时 · <code>CMD</code> = 每次启动，可以替换</li>
+<li>📝 要运行的东西用 <code>CMD [&quot;prog&quot;, &quot;arg&quot;]</code>（exec 形式）；<code>RUN</code> 用 shell 形式</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-4-步--层和缓存">第 4 步 — 层和缓存</h2>
+<p><img src="../../diagrams/df-02-layers.zh.svg" alt="每一步都存在缓存里；一处改动会重建这一步和它之后的每一步" loading="lazy" /></p>
+<p>每个 <code>RUN</code>、<code>COPY</code> 和 <code>ADD</code> 都会加上一个<strong>层（layer）</strong>：它改动过的文件，叠在之前的层上面。Docker <strong>把每一步都保存在
+缓存里</strong>。下次构建时，指令和输入文件都没变的步骤不会再运行：日志里写着 <code>CACHED</code>。第一个变了的步骤会重新运行，
+<strong>它之后的每一步也会重新运行</strong>，因为它们叠在它上面。</p>
+<p>由此得出塑造本页每个 Dockerfile 的那条规则：<strong>很少变的放前面，经常变的
+放最后。</strong> 先是系统软件包，然后是依赖清单（<code>composer.json</code>、<code>package.json</code>），然后是安装，最后是
+你的代码。你会看到 <code>back/Dockerfile</code> 和 <code>front/Dockerfile</code> 把依赖清单<strong>单独</strong>先复制进去，再复制其余部分，
+就是为了这个。</p>
+<p>关于层还有两件事：</p>
+<ul>
+<li>在后面的层里删除的文件，在前面的层里仍然占空间。所以一个先下载再清理的 <code>RUN</code>
+（<code>apt-get … &amp;&amp; rm -rf /var/lib/apt/lists/*</code>）要把两件事写在<strong>同一行</strong>里。</li>
+<li><code>docker history &lt;image&gt;</code> 列出各个层和它们的大小。第 5 步会用到它。</li>
+</ul>
+<blockquote>
+<p><strong>速查 — 第 4 步</strong></p>
+<ul>
+<li>🧱 每个 <code>RUN</code> / <code>COPY</code> = 一个层 · 没变的步骤 = <code>CACHED</code></li>
+<li>🔁 一处改动会重建<strong>这一步和它之后的所有步骤</strong> → 稳定的东西放前面，你的代码放最后</li>
+<li>🧹 下载和清理写在<strong>同一个 <code>RUN</code></strong> 里</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-5-步--devops-labimagesvm-templatedockerfile一个假的-vm">第 5 步 — <code>devops-lab/images/vm-template/Dockerfile</code>：一个假的 VM</h2>
+<p>在实验环境里，Terraform 创建的“VM”其实是这个镜像的容器
+（<code>repos/deploy/terraform/instances/labo/main.tf</code>，<code>resource &quot;docker_container&quot; &quot;vm&quot;</code>）。然后 Ansible 以 <code>deploy</code> 身份通过 SSH 登录，
+像配置真实服务器一样配置它们。所以这个镜像必须看起来像一台全新的服务器：SSH、Python、一个
+能用 <code>sudo</code> 的用户。</p>
+<pre><code class="language-dockerfile"> 1  # &quot;VM template&quot; of the lab: a small Ubuntu server with SSH, Python (for Ansible) and a `deploy` user with sudo.
+ 2  # Terraform makes one container per lab from this image; Ansible then configures it like any server.
+ 3  # Build:  docker build -t applab/vm-template:24.04 images/vm-template
+ 4  FROM ubuntu:24.04
+ 5
+ 6  RUN apt-get update \
+ 7   &amp;&amp; apt-get install -y --no-install-recommends openssh-server python3 python3-apt sudo ca-certificates \
+ 8   &amp;&amp; rm -rf /var/lib/apt/lists/* \
+ 9   &amp;&amp; mkdir -p /run/sshd \
+10   &amp;&amp; useradd --create-home --shell /bin/bash deploy \
+11   &amp;&amp; echo 'deploy ALL=(ALL) NOPASSWD:ALL' &gt; /etc/sudoers.d/deploy \
+12   &amp;&amp; chmod 440 /etc/sudoers.d/deploy \
+13   &amp;&amp; printf 'PasswordAuthentication no\nPermitRootLogin no\n' &gt; /etc/ssh/sshd_config.d/lab.conf
+14
+15  COPY entrypoint.sh /entrypoint.sh
+16  RUN chmod 755 /entrypoint.sh
+17
+18  EXPOSE 22
+19  ENTRYPOINT [&quot;/entrypoint.sh&quot;]
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行号</th>
+<th>代码</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1–3</td>
+<td>注释</td>
+<td>这个镜像是什么，以及怎样构建它：一个好习惯，本页的每个文件都照着做</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>FROM ubuntu:24.04</code></td>
+<td>从官方的 Ubuntu 24.04 开始：和实验环境在 vSphere 上的真实 VM 是同一个系统</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>apt-get update</code></td>
+<td>下载软件包列表：全新的镜像里没有</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>apt-get install -y --no-install-recommends …</code></td>
+<td><code>-y</code>：回答“是”，因为没人在那里输入；<code>--no-install-recommends</code>：只装需要的，镜像更小。<code>openssh-server</code> 用于 SSH，<code>python3</code> 和 <code>python3-apt</code> 是因为 Ansible 在服务器上运行 Python，<code>sudo</code>，<code>ca-certificates</code> 用于 HTTPS</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>rm -rf /var/lib/apt/lists/*</code></td>
+<td>在<strong>同一个 <code>RUN</code></strong> 里删除软件包列表：否则这 50 MB 会留在层里（第 4 步）</td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>mkdir -p /run/sshd</code></td>
+<td>没有这个文件夹，SSH 服务器拒绝启动</td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>useradd --create-home --shell /bin/bash deploy</code></td>
+<td>Ansible 用来登录的用户</td>
+</tr>
+<tr>
+<td>11–12</td>
+<td><code>echo 'deploy ALL=(ALL) NOPASSWD:ALL' &gt; /etc/sudoers.d/deploy</code> · <code>chmod 440</code></td>
+<td><code>deploy</code> 不用密码就能以 root 身份运行任何命令，就像云 VM 的默认用户；<code>sudo</code> 会忽略别人能写的规则文件，所以是 440</td>
+</tr>
+<tr>
+<td>13</td>
+<td><code>printf '…' &gt; /etc/ssh/sshd_config.d/lab.conf</code></td>
+<td>SSH 只能用密钥，而且永远不能以 <code>root</code> 登录</td>
+</tr>
+<tr>
+<td>6–13</td>
+<td>一个 <code>RUN</code>，用 <code>&amp;&amp;</code> 连接</td>
+<td>一个层，而且构建在第一条失败的命令处停下</td>
+</tr>
+<tr>
+<td>15–16</td>
+<td><code>COPY entrypoint.sh /entrypoint.sh</code> · <code>RUN chmod 755</code></td>
+<td>启动脚本，来自构建上下文（这个文件夹），并设为可执行</td>
+</tr>
+<tr>
+<td>18</td>
+<td><code>EXPOSE 22</code></td>
+<td>SSH 监听 22 端口；实验环境的网关把一个端口转发到它</td>
+</tr>
+<tr>
+<td>19</td>
+<td><code>ENTRYPOINT [&quot;/entrypoint.sh&quot;]</code></td>
+<td>这个镜像的每个容器都用这个脚本启动</td>
+</tr>
+</tbody>
+</table></div>
+<p>脚本 <code>devops-lab/images/vm-template/entrypoint.sh</code>：</p>
+<pre><code class="language-sh"> 1  #!/bin/sh
+ 2  # First boot of the &quot;VM&quot;: installs the public key given by Terraform (like cloud-init), then runs the SSH server.
+ 3  set -eu
+ 4
+ 5  : &quot;${AUTHORIZED_KEY:?AUTHORIZED_KEY missing: the public key allowed to log in as deploy}&quot;
+ 6  install -d -m 700 -o deploy -g deploy /home/deploy/.ssh
+ 7  printf '%s\n' &quot;$AUTHORIZED_KEY&quot; &gt; /home/deploy/.ssh/authorized_keys
+ 8  chown deploy:deploy /home/deploy/.ssh/authorized_keys
+ 9  chmod 600 /home/deploy/.ssh/authorized_keys
+10
+11  exec /usr/sbin/sshd -D -e
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行号</th>
+<th>代码</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3</td>
+<td><code>set -eu</code></td>
+<td>遇到第一个错误（<code>-e</code>）或未知变量（<code>-u</code>）就停下</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>${AUTHORIZED_KEY:?…}</code></td>
+<td>没有变量 <code>AUTHORIZED_KEY</code>：打印这条消息并停下。密钥<strong>不</strong>在镜像里：Terraform 在启动时给出它（<code>env = [&quot;AUTHORIZED_KEY=…&quot;]</code>）</td>
+</tr>
+<tr>
+<td>6–9</td>
+<td><code>install -d -m 700 …</code> · <code>chmod 600</code></td>
+<td>密钥文件，带上 SSH 要求的权限，否则 SSH 会忽略它</td>
+</tr>
+<tr>
+<td>11</td>
+<td><code>exec /usr/sbin/sshd -D -e</code></td>
+<td><code>exec</code>：sshd <strong>替换</strong>掉 shell，成为 1 号进程；<code>-D</code> 留在前台（1 号进程结束，容器就停止），<code>-e</code> 把日志输出到屏幕，这样 <code>docker logs</code> 能看到</td>
+</tr>
+</tbody>
+</table></div>
+<p><img src="../../diagrams/df-06-entrypoint.zh.svg" alt="docker run：启动脚本先检查，再把位置交给程序" loading="lazy" /></p>
+<p><strong>构建它。</strong> 在 <code>D:\Sandbox\EUROACADEMY-V4\devops-lab</code> 下，用 PowerShell：</p>
+<pre><code class="language-powershell">docker build --no-cache -t tut/vm-template:24.04 images/vm-template
+</code></pre>
+<p>这里用 <code>--no-cache</code> 只是为了看到每一步真的运行了。日志的结尾：</p>
+<pre><code class="language-text">#6 [2/4] RUN apt-get update  &amp;&amp; apt-get install -y --no-install-recommends openssh-server python3 ...
+#6 DONE 86.3s
+#7 [3/4] COPY entrypoint.sh /entrypoint.sh
+#7 DONE 0.8s
+#8 [4/4] RUN chmod 755 /entrypoint.sh
+#8 DONE 1.7s
+#9 naming to docker.io/tut/vm-template:24.04 0.1s done
+</code></pre>
+<p><code>[2/4]</code> 是 4 步中的第 2 步：<code>FROM</code> 是第 1 步，注释、<code>EXPOSE</code> 和 <code>ENTRYPOINT</code> 都不算步骤。不带 <code>--no-cache</code> 再运行一次
+同样的命令：每一步都显示 <code>CACHED</code>，构建只要一秒钟。</p>
+<p><strong>看看这些层。</strong></p>
+<pre><code class="language-powershell">docker history tut/vm-template:24.04 --format &quot;{{.Size}}`t{{.CreatedBy}}&quot;
+</code></pre>
+<pre><code class="language-text">0B      ENTRYPOINT [&quot;/entrypoint.sh&quot;]
+0B      EXPOSE 22/tcp
+4.1kB   RUN /bin/sh -c chmod 755 /entrypoint.sh # bu…
+8.19kB  COPY entrypoint.sh /entrypoint.sh # buildkit
+59.8MB  RUN /bin/sh -c apt-get update  &amp;&amp; apt-get in…
+0B      /bin/sh -c #(nop)  CMD [&quot;/bin/bash&quot;]
+87.6MB  /bin/sh -c #(nop) ADD file:7121eb4a5ba391efb…
+</code></pre>
+<p>从下往上读：Ubuntu 自己的 87.6 MB，然后是我们的软件包（59.8 MB），然后是脚本。<code>EXPOSE</code> 和
+<code>ENTRYPOINT</code> 不占空间：它们是设置，不是文件。（这些数字来自第一次、使用了缓存的构建；上面那次
+<code>--no-cache</code> 构建总共是 205 MB，软件包更新一些。）</p>
+<p><strong>先不带密钥运行它，再带一个密钥运行。</strong></p>
+<pre><code class="language-powershell">docker run --rm tut/vm-template:24.04
+</code></pre>
+<pre><code class="language-text">/entrypoint.sh: 5: AUTHORIZED_KEY: AUTHORIZED_KEY missing: the public key allowed to log in as deploy
+</code></pre>
+<p>脚本的第 5 行尽了它的职责：没有密钥，就不启动。带上一个密钥（这里是假的，足够看到文件出现）：</p>
+<pre><code class="language-powershell">docker run -d --name tut-vm -e AUTHORIZED_KEY=&quot;ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExampleOnly tutorial&quot; tut/vm-template:24.04
+docker logs tut-vm
+docker exec tut-vm ls -la /home/deploy/.ssh
+docker exec tut-vm sh -c &quot;sshd -T | grep -Ei '^(passwordauthentication|permitrootlogin)'&quot;
+docker rm -f tut-vm
+</code></pre>
+<pre><code class="language-text">Server listening on 0.0.0.0 port 22.
+Server listening on :: port 22.
+
+drwx------ 2 deploy deploy 4096 Dec  4 10:56 .
+drwxr-x--- 1 deploy deploy 4096 Dec  4 10:56 ..
+-rw------- 1 deploy deploy   58 Dec  4 10:56 authorized_keys
+
+permitrootlogin no
+passwordauthentication no
+</code></pre>
+<p><code>docker exec</code> 在一个运行中的容器<strong>里面</strong>运行一条命令：这是检查 Dockerfile 做了什么的办法。</p>
+<blockquote>
+<p><strong>速查 — 第 5 步</strong></p>
+<ul>
+<li>🖥️ <code>vm-template</code> = Ubuntu + SSH + Python + 能用 <code>sudo</code> 的 <code>deploy</code> · 密钥在启动时给出，绝不放进镜像</li>
+<li>🧹 <code>apt-get update &amp;&amp; install --no-install-recommends … &amp;&amp; rm -rf /var/lib/apt/lists/*</code> 写在<strong>一个</strong> <code>RUN</code> 里</li>
+<li>🔍 <code>docker history</code> = 各个层 · <code>docker exec</code> = 看看里面 · 脚本里的 <code>exec</code> = 1 号进程</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-6-步--devops-labreposbackdockerfile演示-api">第 6 步 — <code>devops-lab/repos/back/Dockerfile</code>：演示 API</h2>
+<p>实验环境的 back 是一个没有框架的小 PHP API（<a href="BACK.zh.html">back 仓库</a>）。它的镜像只有一个阶段，26 行。</p>
+<pre><code class="language-dockerfile"> 1  # Production image of the demo back. One image for every environment:
+ 2  # nothing about staging or a lab is baked in, it all comes from environment variables at start
+ 3  # (DATABASE_URL, APP_ENV, BRAND_NAME, S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY, S3_SECRET_KEY). The same image also runs
+ 4  # the migrations (php bin/migrate.php) and a check of the documents API (php bin/smoke.php).
+ 5  # Build:  docker build --build-arg APP_VERSION=sha-12345678 -t back:sha-12345678 .
+ 6  FROM php:8.3-cli-alpine
+ 7
+ 8  # MySQL driver for PDO.
+ 9  RUN docker-php-ext-install pdo_mysql
+10
+11  ARG APP_VERSION=dev
+12  ENV APP_VERSION=${APP_VERSION}
+13
+14  WORKDIR /app
+15  COPY public public
+16  COPY src src
+17  COPY bin bin
+18  COPY migrations migrations
+19
+20  # Files up to 5 MB are accepted (the API refuses what is bigger); the server limits sit a little above.
+21  # Several workers: a download or an upload does not block the health check.
+22  ENV PHP_CLI_SERVER_WORKERS=4
+23
+24  EXPOSE 80
+25  HEALTHCHECK --interval=10s --timeout=3s --retries=5 CMD wget -qO- http://127.0.0.1/api/v1/health || exit 1
+26  CMD [&quot;php&quot;, &quot;-d&quot;, &quot;upload_max_filesize=6M&quot;, &quot;-d&quot;, &quot;post_max_size=7M&quot;, &quot;-d&quot;, &quot;display_errors=0&quot;, &quot;-d&quot;, &quot;log_errors=1&quot;, &quot;-S&quot;, &quot;0.0.0.0:80&quot;, &quot;public/index.php&quot;]
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行号</th>
+<th>代码</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1–5</td>
+<td>注释</td>
+<td>镜像的承诺：<strong>一个镜像用于所有环境</strong>，设置在启动时给出</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>FROM php:8.3-cli-alpine</code></td>
+<td>官方的 PHP 8.3 镜像，命令行版本，基于 <strong>Alpine</strong>，一个只有几 MB 的 Linux：整个镜像 158 MB</td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>RUN docker-php-ext-install pdo_mysql</code></td>
+<td>官方 PHP 镜像自带的一个辅助工具：编译并启用一个 PHP 扩展，这里是 MySQL 驱动</td>
+</tr>
+<tr>
+<td>11</td>
+<td><code>ARG APP_VERSION=dev</code></td>
+<td>一个构建参数：流水线给出 <code>--build-arg APP_VERSION=sha-…</code>；不给就是 <code>dev</code></td>
+</tr>
+<tr>
+<td>12</td>
+<td><code>ENV APP_VERSION=${APP_VERSION}</code></td>
+<td>把它复制到一个 <code>ENV</code> 里，让<strong>运行中的</strong>容器知道自己的版本（<code>/api/v1/health</code> 会显示它）。只有 <code>ARG</code> 的话，它就没了</td>
+</tr>
+<tr>
+<td>14</td>
+<td><code>WORKDIR /app</code></td>
+<td>代码所在的文件夹；下面的 <code>COPY</code> 都写进这里</td>
+</tr>
+<tr>
+<td>15–18</td>
+<td><code>COPY public public</code> …</td>
+<td>只有四个文件夹。<code>tests/</code>、<code>scripts/</code> 和 <code>docker/</code> 留在外面：没复制进去的东西不会泄露，也不占空间</td>
+</tr>
+<tr>
+<td>22</td>
+<td><code>ENV PHP_CLI_SERVER_WORKERS=4</code></td>
+<td>PHP 内置服务器同时处理四个请求</td>
+</tr>
+<tr>
+<td>24</td>
+<td><code>EXPOSE 80</code></td>
+<td>API 在容器里监听 80 端口</td>
+</tr>
+<tr>
+<td>25</td>
+<td><code>HEALTHCHECK …</code></td>
+<td>每 10 秒调用一次 API 自己的健康页面；连续失败 5 次 = <code>unhealthy</code>。<code>wget</code> 是 Alpine 自带的</td>
+</tr>
+<tr>
+<td>26</td>
+<td><code>CMD [&quot;php&quot;, &quot;-d&quot;, …, &quot;-S&quot;, &quot;0.0.0.0:80&quot;, &quot;public/index.php&quot;]</code></td>
+<td>在所有地址的 80 端口上启动 PHP 内置的 Web 服务器，每个请求都交给 <code>public/index.php</code>；<code>-d</code> 在命令行上设置一个 PHP 设置</td>
+</tr>
+</tbody>
+</table></div>
+<p>第 11 行和第 12 行故意放在第 9 行<strong>之后</strong>：新版本会改变 <code>ARG</code>，它之后的一切都会重新运行
+（第 4 步）。如果放在第 9 行之前，每个版本都要重新编译一次 MySQL 驱动。</p>
+<p><strong>构建并运行它。</strong> 在 <code>D:\Sandbox\EUROACADEMY-V4\devops-lab</code> 下：</p>
+<pre><code class="language-powershell">docker build --build-arg APP_VERSION=tut-1 -t tut/lab-back:tut-1 repos/back
+docker run -d --name tut-back -p 127.0.0.1:18080:80 tut/lab-back:tut-1
+curl.exe -i http://127.0.0.1:18080/api/v1/health
+docker ps --filter name=tut-back --format &quot;{{.Names}}  {{.Status}}&quot;
+</code></pre>
+<pre><code class="language-text">HTTP/1.1 200 OK
+{&quot;status&quot;:&quot;ok&quot;,&quot;version&quot;:&quot;tut-1&quot;}
+
+tut-back  Up 17 seconds (healthy)
+</code></pre>
+<p><code>-p 127.0.0.1:18080:80</code> = 你电脑的 18080 端口（只在 <code>127.0.0.1</code> 上）通到容器的 80 端口。版本号
+<code>tut-1</code> 由 <code>--build-arg</code> 进来，经过 <code>ARG</code>，进入 <code>ENV</code>，再从健康页面出去。<code>(healthy)</code> 是
+<code>HEALTHCHECK</code> 在起作用。没有给 <code>DATABASE_URL</code>，但普通的健康检查照样回答：它只说明“进程在回应”。</p>
+<p><strong>还缺一样东西。</strong> 问问是谁在运行服务器：</p>
+<pre><code class="language-powershell">docker exec tut-back id
+docker rm -f tut-back
+</code></pre>
+<pre><code class="language-text">uid=0(root) gid=0(root) groups=0(root),...
+</code></pre>
+<p>这个 Dockerfile 没有 <code>USER</code>：API 在容器里以 <strong>root</strong> 身份运行。在演示里这可以接受；真实的
+back（第 11 步）和本页的每个 Node 镜像都以普通用户身份运行。</p>
+<blockquote>
+<p><strong>速查 — 第 6 步</strong></p>
+<ul>
+<li>🏷️ <code>ARG APP_VERSION</code> → <code>ENV APP_VERSION</code> = 版本号到达运行中的容器</li>
+<li>📂 只 <code>COPY</code> 要运行的东西 · <code>HEALTHCHECK</code> → <code>docker ps</code> 里的 <code>(healthy)</code></li>
+<li>⚠️ 没有 <code>USER</code> = root · <code>-p 127.0.0.1:host:container</code> = 只有你的电脑能访问</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-7-步--devops-labreposfrontdockerfile演示页面">第 7 步 — <code>devops-lab/repos/front/Dockerfile</code>：演示页面</h2>
+<p>实验环境的 front 是一个不用任何软件包的 Node 程序（<a href="FRONT.zh.html">front 仓库</a>）。15 行：</p>
+<pre><code class="language-dockerfile"> 1  # Production image of the demo front. Configuration (API_BASE, APP_ENV, BRAND_NAME) is read at start, never baked in.
+ 2  # Build:  docker build --build-arg APP_VERSION=sha-12345678 -t front:sha-12345678 .
+ 3  FROM node:20-alpine
+ 4
+ 5  ARG APP_VERSION=dev
+ 6  ENV APP_VERSION=${APP_VERSION} NODE_ENV=production
+ 7
+ 8  WORKDIR /app
+ 9  COPY package.json server.js ./
+10  COPY lib lib
+11
+12  USER node
+13  EXPOSE 3000
+14  HEALTHCHECK --interval=10s --timeout=3s --retries=5 CMD wget -qO- http://127.0.0.1:3000/health || exit 1
+15  CMD [&quot;node&quot;, &quot;server.js&quot;]
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行号</th>
+<th>代码</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3</td>
+<td><code>FROM node:20-alpine</code></td>
+<td>Alpine 上的 Node 20。<code>20</code> 是一个<strong>会变的</strong>标签：每次构建都取最新的 Node 20（真实的 front 固定在 <code>20.20.2</code>，第 13 步）</td>
+</tr>
+<tr>
+<td>5–6</td>
+<td><code>ARG</code> · <code>ENV APP_VERSION=… NODE_ENV=production</code></td>
+<td>版本号，和第 6 步一样；一个 <code>ENV</code> 可以设置多个变量。<code>NODE_ENV=production</code> 是常见的信号：“不要开发辅助工具”</td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>COPY package.json server.js ./</code></td>
+<td>两个文件复制到 <code>/app</code>（<code>./</code> = <code>WORKDIR</code>）；复制多个文件的 <code>COPY</code> 以一个文件夹和一个 <code>/</code> 结尾</td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>COPY lib lib</code></td>
+<td>其余的代码。没有 <code>npm install</code>：这个 front 不用任何软件包</td>
+</tr>
+<tr>
+<td>12</td>
+<td><code>USER node</code></td>
+<td>官方 Node 镜像自带一个用户 <code>node</code>（uid 1000）；从这里开始，不再有东西以 root 运行</td>
+</tr>
+<tr>
+<td>13–15</td>
+<td><code>EXPOSE</code> · <code>HEALTHCHECK</code> · <code>CMD</code></td>
+<td>3000 端口（高于 1024：普通用户可以监听），健康页面，以及启动命令</td>
+</tr>
+</tbody>
+</table></div>
+<pre><code class="language-powershell">docker build --build-arg APP_VERSION=tut-1 -t tut/lab-front:tut-1 repos/front
+docker run -d --name tut-front -p 127.0.0.1:13000:3000 -e APP_ENV=tutorial tut/lab-front:tut-1
+curl.exe http://127.0.0.1:13000/health
+docker logs tut-front
+docker exec tut-front id
+docker rm -f tut-front
+</code></pre>
+<pre><code class="language-text">{&quot;status&quot;:&quot;ok&quot;,&quot;version&quot;:&quot;tut-1&quot;}
+front tut-1 listening on 3000, API_BASE=http://localhost:8000/api/v1/
+uid=1000(node) gid=1000(node) groups=1000(node)
+</code></pre>
+<p><code>-e APP_ENV=tutorial</code> 是启动时给出的设置，预发布环境和生产环境也是这样拿到自己的设置的；<code>API_BASE</code> 没有
+给出，所以程序用了它自己的默认值。</p>
+<blockquote>
+<p><strong>速查 — 第 7 步</strong></p>
+<ul>
+<li>👤 <code>USER node</code> = 不用 root；高于 1024 的端口不需要特权</li>
+<li>🎯 <code>20-alpine</code> 会变 · <code>20.20.2-alpine</code> 是固定的</li>
+<li>⚙️ <code>docker run</code> 时的 <code>-e NAME=value</code> = 一个环境的设置</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-8-步--dockerignoredocker-能看到什么">第 8 步 — <code>.dockerignore</code>：Docker 能看到什么</h2>
+<p><img src="../../diagrams/df-07-dockerignore.zh.svg" alt="构建能看到什么：你的文件夹减去 .dockerignore" loading="lazy" /></p>
+<p>执行 <code>docker build</code> 时，整个构建上下文会在读第一行<strong>之前</strong>发送给 Docker。放在上下文根目录的 <code>.dockerignore</code>
+列出被排除在外的东西，用的模式和 <code>.gitignore</code> 一样。三个理由：</p>
+<ol>
+<li><strong>密钥。</strong> <code>COPY . .</code> 会复制它看到的一切，包括带密码的 <code>.env</code> 或一把私钥。</li>
+<li><strong>速度。</strong> <code>node_modules</code> 或 <code>vendor</code> 可能有几百 MB，白白发送过去。</li>
+<li><strong>缓存。</strong> 上下文里一个一直在变的文件（日志、缓存文件夹）会让 <code>COPY . .</code> 重新运行。</li>
+</ol>
+<p><strong><code>back/.dockerignore</code></strong>（67 行，主要的几行）：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行号</th>
+<th>模式</th>
+<th>为什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2–14</td>
+<td><code>.git</code>、<code>.claude</code>、<code>.vscode</code>、<code>.php-cs-fixer*</code> …</td>
+<td>历史记录和开发者的工具</td>
+</tr>
+<tr>
+<td>17–18</td>
+<td><code>.env</code> · <code>.env.*</code></td>
+<td>镜像里<strong>绝不</strong>放设置文件：一切都来自环境变量</td>
+</tr>
+<tr>
+<td>21–23</td>
+<td><code>vendor</code> · <code>var</code> · <code>node_modules</code></td>
+<td>在镜像里由 <code>composer install</code> 重新构建；本地的副本可能是给另一个 PHP 版本的</td>
+</tr>
+<tr>
+<td>26–40</td>
+<td><code>tests</code>、<code>docs</code>、<code>tools</code>、<code>scripts</code>、<code>phpunit.xml*</code> …</td>
+<td>开发时有用，运行时没用</td>
+</tr>
+<tr>
+<td>42</td>
+<td><code>!resources/migration/*.csv</code></td>
+<td><code>!</code> = 一个<strong>例外</strong>：第 39 行排除了所有 <code>*.csv</code>，这些又被放回来</td>
+</tr>
+<tr>
+<td>45–52</td>
+<td><code>*.sql</code>、<code>*.dump</code>、<code>*.pem</code>、<code>*.key</code>、<code>config/jwt</code></td>
+<td>数据库转储、密钥：绝不放进镜像</td>
+</tr>
+<tr>
+<td>55–58</td>
+<td><code>public/uploads</code> …</td>
+<td>用户的文件</td>
+</tr>
+<tr>
+<td>61–67</td>
+<td><code>Dockerfile</code>、<code>.dockerignore</code>、<code>docker/php</code>、<code>docker/mysql</code>、<code>docker/nginx</code> …</td>
+<td>旧开发环境的文件（第 12 步）</td>
+</tr>
+</tbody>
+</table></div>
+<p>第 61 行把 <code>Dockerfile</code> 本身排除了：没关系，<code>docker build</code> 是在上下文之外单独读取 Dockerfile 的。但第 65 行
+<code>docker/php</code> 有一个后果，你会在第 12 步遇到。</p>
+<p><strong><code>front/.dockerignore</code></strong>（12 行）：每一层的 <code>node_modules</code>（<code>.app/node_modules</code>、<code>layers/*/node_modules</code>…），
+构建输出 <code>.nuxt</code>、<code>.output</code>，日志，<code>.git</code> 和 <code>test-results</code>。没有它，front 的上下文会把你电脑上
+为 Windows 装的 <code>node_modules</code> 带进一个 Linux 镜像。</p>
+<p>实验环境的三个文件夹没有 <code>.dockerignore</code>：它们的 Dockerfile 只复制指名的文件夹，从不复制 <code>.</code>。</p>
+<blockquote>
+<p><strong>速查 — 第 8 步</strong></p>
+<ul>
+<li>🚫 <code>.dockerignore</code> = 构建永远看不到的东西 · 模式和 <code>.gitignore</code> 一样 · <code>!</code> = 例外</li>
+<li>🔐 永远排除：<code>.env*</code>、密钥、转储、<code>.git</code> · 🐘 排除：<code>vendor</code>、<code>node_modules</code></li>
+<li>📌 用了 <code>COPY . .</code>，<code>.dockerignore</code> 就是<strong>必需的</strong></li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-9-步--backdockerfile1参数和阶段">第 9 步 — <code>back/Dockerfile</code>（1）：参数和阶段</h2>
+<p><img src="../../diagrams/df-03-back-stages.zh.svg" alt="真实的后端：四个阶段，只有最后一个是镜像" loading="lazy" /></p>
+<p>真实的 API 是一个由 <strong>FrankenPHP</strong>（内置 PHP 的 Web 服务器）提供服务的 Symfony 应用。它的 Dockerfile 有
+93 行和<strong>四个阶段</strong>。每个 <code>FROM … AS name</code> 开始一个<strong>阶段（stage）</strong>；后面的阶段可以用 <code>COPY --from=name</code> 从
+前面的阶段复制文件。只有<strong>最后一个</strong>阶段成为镜像：其他阶段都是脚手架，连同它们安装的一切
+被丢掉。这叫<strong>多阶段构建（multi-stage build）</strong>。</p>
+<pre><code class="language-dockerfile"> 1  # syntax=docker/dockerfile:1
+ 2  # Image de production de l'API EuroAcademy v4 (docs/DOCKER.md) : FrankenPHP (mode classique) + PHP 8.3.
+ 3  # Une seule image, deux commandes : web (défaut) et cron (`env TZ=Europe/Paris supercronic /etc/supercronic/crontab`).
+ 4  # Construire :  docker build --build-arg APP_VERSION=4.1.0 -t euroacademy-back:4.1.0 .
+ 5
+ 6  ARG FRANKENPHP_VERSION=1.13.5
+ 7  ARG COMPOSER_VERSION=2.11.1
+ 8
+ 9  FROM composer:${COMPOSER_VERSION} AS composer-bin
+10
+11  # ─── Base : FrankenPHP + extensions PHP + binaires système utilisés par l'application ──────────────────────
+12  FROM dunglas/frankenphp:${FRANKENPHP_VERSION}-php8.3-bookworm AS base
+13
+14  # ffmpeg : remux « faststart » des vidéos MP4 (VideoFaststartService, fail-open) ; ghostscript : import PDF d'un
+15  # chapitre (ChapterService, fail-open) ; tzdata : crontab en heure de Paris ; curl : HEALTHCHECK.
+16  RUN apt-get update \
+17      &amp;&amp; apt-get install -y --no-install-recommends ca-certificates curl tzdata ghostscript ffmpeg \
+18      &amp;&amp; rm -rf /var/lib/apt/lists/*
+19
+20  # pdo_mysql (Doctrine), intl, zip (SCORM, exports), gd (images, logos PDF, variantes WebP), bcmath/exif
+21  # (PhpSpreadsheet, métadonnées d'images), opcache. mbstring, iconv, ctype, fileinfo, xml, dom sont déjà dans l'image.
+22  RUN install-php-extensions pdo_mysql intl zip gd bcmath exif opcache
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行号</th>
+<th>代码</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code># syntax=docker/dockerfile:1</code></td>
+<td>不是普通注释：这是一条<strong>解析器指令</strong>，放在最第一行。Docker 在读其余部分之前先下载最新的 Dockerfile 1.x 语法（日志里显示 <code>docker/dockerfile:pull token</code>）</td>
+</tr>
+<tr>
+<td>2–4</td>
+<td>注释</td>
+<td>“API 的生产镜像。一个镜像，两条命令：web（默认）和 cron。构建：…”</td>
+</tr>
+<tr>
+<td>6–7</td>
+<td><code>ARG FRANKENPHP_VERSION=1.13.5</code> · <code>ARG COMPOSER_VERSION=2.11.1</code></td>
+<td>放在<strong>任何 <code>FROM</code> 之前</strong>的参数：它们<strong>只能</strong>用在 <code>FROM</code> 行里。改版本只需改一个地方</td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>FROM composer:${COMPOSER_VERSION} AS composer-bin</code></td>
+<td>阶段 1，名为 <code>composer-bin</code>：官方的 Composer 镜像。这里什么都不做：它的作用是把自己的 <code>composer</code> 程序借给后面的阶段（第 26 行）</td>
+</tr>
+<tr>
+<td>12</td>
+<td><code>FROM dunglas/frankenphp:…-php8.3-bookworm AS base</code></td>
+<td>阶段 2，<code>base</code>：FrankenPHP 1.13.5，带 PHP 8.3，基于 Debian 12（“bookworm”）。后面两个阶段都需要的东西都放在这里</td>
+</tr>
+<tr>
+<td>14–15</td>
+<td>注释</td>
+<td>每个软件包的用途：<code>ffmpeg</code> 让 MP4 视频快速开始播放，<code>ghostscript</code> 用于导入 PDF，<code>tzdata</code> 用于 cron 的巴黎时间，<code>curl</code> 用于 <code>HEALTHCHECK</code></td>
+</tr>
+<tr>
+<td>16–18</td>
+<td><code>RUN apt-get update &amp;&amp; apt-get install … &amp;&amp; rm -rf …</code></td>
+<td>和第 5 步同样的写法。<code>ffmpeg</code> 和 <code>ghostscript</code> 会带进很多库：这一层有 481 MB，是镜像 1.81 GB 中最大的一层</td>
+</tr>
+<tr>
+<td>20–21</td>
+<td>注释</td>
+<td>每个 PHP 扩展的用途；<code>mbstring</code>、<code>iconv</code>、<code>xml</code>… 已经在基础镜像里了</td>
+</tr>
+<tr>
+<td>22</td>
+<td><code>RUN install-php-extensions pdo_mysql intl zip gd bcmath exif opcache</code></td>
+<td>FrankenPHP 镜像自带的一个辅助工具：安装扩展需要的系统库，编译并启用扩展，再删掉编译器。这是这里最慢的一步：233 秒</td>
+</tr>
+</tbody>
+</table></div>
+<p>在这台电脑上，第一次完整构建用了 <strong>567 秒</strong>，将近十分钟；日志里每个阶段的时间：</p>
+<pre><code class="language-text">composer-bin 1/1   20.5 s   FROM composer:2.11.1
+base 1/3           50.6 s   FROM dunglas/frankenphp:1.13.5-php8.3-bookworm  (download)
+base 2/3          137.7 s   RUN apt-get update &amp;&amp; apt-get install ...
+base 3/3          233.1 s   RUN install-php-extensions ...
+build 4/6          25.1 s   RUN composer install ...
+build 6/6          11.3 s   RUN composer dump-autoload ... cache:warmup
+runtime 7/7         5.8 s   COPY --from=build /app /app
+</code></pre>
+<p>互不依赖的阶段，Docker 会<strong>并行</strong>构建：日志里，<code>runtime 1/7</code>（下载
+supercronic）是在 <code>build</code> 安装 PHP 软件包的同时运行的。第二次构建如果只改了代码，就会从缓存中复用整个
+<code>base</code>，只要一分钟。</p>
+<blockquote>
+<p><strong>速查 — 第 9 步</strong></p>
+<ul>
+<li>🪜 <code>FROM … AS name</code> = 一个阶段 · <code>COPY --from=name</code> = 从它取文件 · 最后一个阶段 = 镜像</li>
+<li>📌 第一个 <code>FROM</code> 之前的 <code>ARG</code> = 只能用在 <code>FROM</code> 行里</li>
+<li>🧩 <code>install-php-extensions</code>（FrankenPHP 镜像）· <code>docker-php-ext-install</code>（官方 PHP 镜像）</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-10-步--backdockerfile2build-阶段">第 10 步 — <code>back/Dockerfile</code>（2）：<code>build</code> 阶段</h2>
+<pre><code class="language-dockerfile">24  # ─── Build : dépendances de production + cache prod chauffé ────────────────────────────────────────────────
+25  FROM base AS build
+26  COPY --from=composer-bin /usr/bin/composer /usr/local/bin/composer
+27  ENV COMPOSER_ALLOW_SUPERUSER=1 APP_ENV=prod APP_DEBUG=0 APP_RUNTIME_OPTIONS='{&quot;disable_dotenv&quot;:true}'
+28  WORKDIR /app
+29
+30  COPY composer.json composer.lock symfony.lock ./
+31  RUN composer install --no-dev --no-interaction --no-progress --no-scripts --prefer-dist
+32
+33  COPY . .
+34  # Valeurs FACTICES, seulement pour cette commande (jamais dans une couche ENV de l'image) : le conteneur de
+35  # compilation a besoin que les paramètres d'environnement se résolvent, pas de joindre quoi que ce soit.
+36  RUN composer dump-autoload --no-dev --optimize --classmap-authoritative \
+37      &amp;&amp; APP_SECRET=build-only-not-a-secret \
+38         DATABASE_URL='mysql://build:build@127.0.0.1:3306/build?serverVersion=8.0.45&amp;charset=utf8mb4' \
+39         JWT_SECRET_KEY=/nonexistent/private.pem JWT_PUBLIC_KEY=/nonexistent/public.pem JWT_PASSPHRASE=build \
+40         MAILER_DSN=null://null MAIL_FROM_ADDRESS=build@example.invalid MAIL_FROM_NAME=build \
+41         APP_BASE_URL=https://ci.example.invalid SUPPORT_FROM_EMAIL=ci@example.invalid SUPPORT_RECIPIENT_EMAIL=build@example.invalid \
+42         OVH_S3_ENDPOINT=http://localhost OVH_S3_REGION=build OVH_S3_BUCKET=build OVH_S3_ACCESS_KEY=build \
+43         OVH_S3_SECRET_KEY=build OVH_S3_PUBLIC_URL=http://localhost OVH_S3_PRESIGNED_EXPIRATION=3600 \
+44         LOCK_DSN=flock MICROSOFT_TENANT_ID=build MICROSOFT_CLIENT_ID=build MICROSOFT_CLIENT_SECRET=build \
+45         php bin/console cache:warmup --env=prod --no-debug \
+46      &amp;&amp; rm -rf var/log/* \
+47      &amp;&amp; mkdir -p var/log
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行号</th>
+<th>代码</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>24–25</td>
+<td><code>FROM base AS build</code></td>
+<td>阶段 3 从阶段 2 开始：系统和 PHP 已经准备好了</td>
+</tr>
+<tr>
+<td>26</td>
+<td><code>COPY --from=composer-bin /usr/bin/composer /usr/local/bin/composer</code></td>
+<td>从阶段 1 取一个文件：<code>composer</code> 程序。构建需要 Composer，运行不需要：它留在这个阶段</td>
+</tr>
+<tr>
+<td>27</td>
+<td><code>ENV COMPOSER_ALLOW_SUPERUSER=1 APP_ENV=prod …</code></td>
+<td>只给这个阶段的设置：允许 Composer 以 root 运行（否则它会警告），Symfony 用生产模式，还有 <code>disable_dotenv</code>：Symfony 不能去找 <code>.env</code> 文件</td>
+</tr>
+<tr>
+<td>30</td>
+<td><code>COPY composer.json composer.lock symfony.lock ./</code></td>
+<td><strong>只有依赖清单</strong>，在代码之前</td>
+</tr>
+<tr>
+<td>31</td>
+<td><code>RUN composer install --no-dev … --no-scripts --prefer-dist</code></td>
+<td>把库下载到 <code>vendor/</code>：<code>--no-dev</code> 不要测试工具，<code>--no-scripts</code> 因为脚本需要代码，而代码还没进来。第 30–31 行就是第 4 步的缓存技巧：改代码不会让这个 25 秒的步骤重新运行；只有改 <code>composer.lock</code> 才会</td>
+</tr>
+<tr>
+<td>33</td>
+<td><code>COPY . .</code></td>
+<td>现在才是代码：<code>.dockerignore</code> 放行的一切（第 8 步）</td>
+</tr>
+<tr>
+<td>36</td>
+<td><code>composer dump-autoload --no-dev --optimize --classmap-authoritative</code></td>
+<td>一次性生成“类 → 文件”的映射，这样 PHP 永远不用在磁盘上找类</td>
+</tr>
+<tr>
+<td>37–44</td>
+<td><code>APP_SECRET=build-only-not-a-secret DATABASE_URL=… … php bin/console …</code></td>
+<td>注释说得很清楚：<strong>假值</strong>，只给这条命令用。在同一行写 <code>NAME=value command</code>，只为那条命令设置变量：它不是 <code>ENV</code>，所以不在任何层里，也不在任何容器里。缺少预期的设置时 Symfony 拒绝预热；它并不需要连接任何东西</td>
+</tr>
+<tr>
+<td>45</td>
+<td><code>php bin/console cache:warmup --env=prod --no-debug</code></td>
+<td>现在、在构建时就编译好 Symfony 的容器、路由和模板，而不是等第一个请求来时再做</td>
+</tr>
+<tr>
+<td>46–47</td>
+<td><code>rm -rf var/log/* &amp;&amp; mkdir -p var/log</code></td>
+<td>不在镜像里留下构建的日志</td>
+</tr>
+</tbody>
+</table></div>
+<p>你可以检查这些假值确实被留在了后面。在完成的镜像里（第 11 步）：</p>
+<pre><code class="language-powershell">docker run --rm tut/back:tut-1 sh -c &quot;env | grep -E '^(APP_|TZ|JWT)' | sort&quot;
+</code></pre>
+<pre><code class="language-text">APP_DEBUG=0
+APP_ENV=prod
+APP_RUNTIME_OPTIONS={&quot;disable_dotenv&quot;:true}
+APP_VERSION=tut-1
+JWT_PUBLIC_KEY=/run/secrets/jwt/public.pem
+JWT_SECRET_KEY=/run/secrets/jwt/private.pem
+TZ=UTC
+</code></pre>
+<p>没有 <code>APP_SECRET</code>，没有 <code>DATABASE_URL</code>：显示的这些来自运行时的 <code>ENV</code>（第 11 步），只用于构建的值都不见了。</p>
+<p><img src="../../diagrams/df-08-settings.zh.svg" alt="一项设置最后在哪里" loading="lazy" /></p>
+<blockquote>
+<p><strong>速查 — 第 10 步</strong></p>
+<ul>
+<li>📋 先单独复制 <strong>lock 文件</strong>，安装，<strong>然后</strong>再 <code>COPY . .</code> → 改代码就跳过安装</li>
+<li>🧪 <code>RUN</code> 里的 <code>NAME=value command</code> = 只给那条命令，绝不进镜像 · <code>ENV</code> = 在每个容器里</li>
+<li>🔥 在构建时预热缓存：第一个请求不会慢</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-11-步--backdockerfile3runtime-阶段">第 11 步 — <code>back/Dockerfile</code>（3）：<code>runtime</code> 阶段</h2>
+<pre><code class="language-dockerfile">49  # ─── Runtime ─────────────────────────────────────────────────────────────────────────────────────────────────
+50  FROM base AS runtime
+51
+52  ARG APP_VERSION=dev
+53  # Aucun fichier .env dans l'image : `disable_dotenv` interdit à Symfony d'en chercher un, seule la
+54  # configuration par variables d'environnement s'applique. Les chemins des clés JWT sont les points de montage.
+55  ENV APP_ENV=prod \
+56      APP_DEBUG=0 \
+57      APP_VERSION=${APP_VERSION} \
+58      APP_RUNTIME_OPTIONS='{&quot;disable_dotenv&quot;:true}' \
+59      JWT_SECRET_KEY=/run/secrets/jwt/private.pem \
+60      JWT_PUBLIC_KEY=/run/secrets/jwt/public.pem \
+61      XDG_CONFIG_HOME=/config \
+62      XDG_DATA_HOME=/data \
+63      TZ=UTC
+64
+65  ARG SUPERCRONIC_VERSION=v0.2.51
+66  ARG SUPERCRONIC_SHA256=cc232108374e8e2b537045f2d5eaa1229f619db314c3ba6a14d38b35dc0aa123
+67  RUN curl -fsSL -o /usr/local/bin/supercronic \
+68          &quot;https://github.com/aptible/supercronic/releases/download/${SUPERCRONIC_VERSION}/supercronic-linux-amd64&quot; \
+69      &amp;&amp; echo &quot;${SUPERCRONIC_SHA256}  /usr/local/bin/supercronic&quot; | sha256sum -c - \
+70      &amp;&amp; chmod 0755 /usr/local/bin/supercronic
+71
+72  # Utilisateur non root ; FrankenPHP lie le port 80 grâce à la capacité (pas de root).
+73  RUN useradd --system --uid 10001 --user-group --home-dir /app --shell /usr/sbin/nologin app \
+74      &amp;&amp; setcap CAP_NET_BIND_SERVICE=+eip /usr/local/bin/frankenphp \
+75      &amp;&amp; mkdir -p /config/caddy /data/caddy /run/secrets/jwt \
+76      &amp;&amp; chown -R app:app /config /data
+77
+78  COPY docker/prod/php.ini &quot;$PHP_INI_DIR/conf.d/99-app.ini&quot;
+79  COPY docker/prod/Caddyfile /etc/caddy/Caddyfile
+80  COPY docker/crontab /etc/supercronic/crontab
+81
+82  WORKDIR /app
+83  COPY --from=build --chown=app:app /app /app
+84
+85  USER app
+86  EXPOSE 80
+87
+88  HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+89      CMD curl -fsS http://127.0.0.1/api/v1/health || exit 1
+90
+91  # Web par défaut. Cron (heures de Paris : supercronic suit TZ) :
+92  #   command: [&quot;env&quot;, &quot;TZ=Europe/Paris&quot;, &quot;supercronic&quot;, &quot;/etc/supercronic/crontab&quot;]   (HEALTHCHECK à désactiver)
+93  CMD [&quot;frankenphp&quot;, &quot;run&quot;, &quot;--config&quot;, &quot;/etc/caddy/Caddyfile&quot;]
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行号</th>
+<th>代码</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>50</td>
+<td><code>FROM base AS runtime</code></td>
+<td>阶段 4，也就是镜像，重新从 <code>base</code> 开始：<strong>不是</strong>从 <code>build</code>。所以 Composer 和第 27 行的 <code>ENV</code> 都不在这里</td>
+</tr>
+<tr>
+<td>52</td>
+<td><code>ARG APP_VERSION=dev</code></td>
+<td>版本号，由流水线给出（<code>back/.gitlab-ci.yml</code> 里的 <code>--build-arg APP_VERSION=&quot;$APP_VERSION&quot;</code>）</td>
+</tr>
+<tr>
+<td>53–54</td>
+<td>注释</td>
+<td>“镜像里没有 <code>.env</code> 文件：只有环境变量算数。JWT 密钥的路径是挂载点。”</td>
+</tr>
+<tr>
+<td>55–63</td>
+<td><code>ENV …</code></td>
+<td>一个 <code>ENV</code>，九个变量，用 <code>\</code> 连接。JWT 密钥是<strong>启动时挂载</strong>到 <code>/run/secrets/jwt/</code> 的文件，从不复制进镜像；<code>XDG_*</code> 告诉 FrankenPHP 它可以写到哪里；<code>TZ=UTC</code></td>
+</tr>
+<tr>
+<td>65–66</td>
+<td><code>ARG SUPERCRONIC_VERSION</code> · <code>ARG SUPERCRONIC_SHA256</code></td>
+<td><strong>supercronic</strong>（为容器设计的 cron）的版本，以及它的文件的指纹</td>
+</tr>
+<tr>
+<td>67–68</td>
+<td><code>curl -fsSL -o … https://github.com/…</code></td>
+<td>下载它。<code>-f</code>：遇到 HTTP 错误就失败，而不是把错误页面存下来</td>
+</tr>
+<tr>
+<td>69</td>
+<td><code>echo &quot;&lt;sha256&gt;  &lt;file&gt;&quot; | sha256sum -c -</code></td>
+<td>用预期的指纹检查下载的文件：文件不一样，构建就停下。在 Dockerfile 里从互联网下载的东西<strong>一定要</strong>检查</td>
+</tr>
+<tr>
+<td>73</td>
+<td><code>useradd --system --uid 10001 --user-group … --shell /usr/sbin/nologin app</code></td>
+<td>一个用户 <code>app</code>，uid 固定（挂载的 JWT 密钥必须能被 uid 10001 读取），不能登录</td>
+</tr>
+<tr>
+<td>74</td>
+<td><code>setcap CAP_NET_BIND_SERVICE=+eip /usr/local/bin/frankenphp</code></td>
+<td>1024 以下的端口属于 root；这只给 FrankenPHP 监听 80 端口的权限，所以它不需要 root</td>
+</tr>
+<tr>
+<td>75–76</td>
+<td><code>mkdir -p …</code> · <code>chown -R app:app /config /data</code></td>
+<td>服务器唯一会写的文件夹</td>
+</tr>
+<tr>
+<td>78–80</td>
+<td><code>COPY docker/prod/php.ini …</code> · <code>Caddyfile</code> · <code>crontab</code></td>
+<td>仓库里的三个设置文件：PHP 的限制（512 MB，上传最多 512 MB，<code>opcache.validate_timestamps = 0</code>：镜像里的代码永远不变），Web 服务器（80 端口，只有 HTTP：TLS 由前面的 Traefik 处理），cron 表</td>
+</tr>
+<tr>
+<td>83</td>
+<td><code>COPY --from=build --chown=app:app /app /app</code></td>
+<td>从阶段 3 取出完成的应用，所有者是 <code>app</code></td>
+</tr>
+<tr>
+<td>85</td>
+<td><code>USER app</code></td>
+<td>从这里开始，在每个容器里：uid 10001</td>
+</tr>
+<tr>
+<td>88–89</td>
+<td><code>HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3</code></td>
+<td><code>--start-period</code>：前 20 秒的失败不算，留时间启动</td>
+</tr>
+<tr>
+<td>91–92</td>
+<td>注释</td>
+<td><strong>cron 容器</strong>用同一个镜像，换一条命令，并且不要健康检查</td>
+</tr>
+<tr>
+<td>93</td>
+<td><code>CMD [&quot;frankenphp&quot;, &quot;run&quot;, &quot;--config&quot;, &quot;/etc/caddy/Caddyfile&quot;]</code></td>
+<td>默认命令：Web 服务器</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>一个镜像，两份工作。</strong> <code>CMD</code> 只是一个默认值。平台把同一个镜像启动两次：一次原样启动（web），一次
+用 <code>env TZ=Europe/Paris supercronic /etc/supercronic/crontab</code> 启动（cron）。两个容器，一个镜像，一个版本。</p>
+<p><strong>构建它。</strong> 在 <code>D:\Sandbox\EUROACADEMY-V4\back</code> 下：</p>
+<pre><code class="language-powershell">docker build --build-arg APP_VERSION=tut-1 -t tut/back:tut-1 .
+docker image ls tut/back
+</code></pre>
+<pre><code class="language-text">tut/back   tut-1   ...   1.81GB
+</code></pre>
+<p><strong>不带设置运行它。</strong> 镜像里没有任何设置：没有设置的容器无法工作。</p>
+<pre><code class="language-powershell">docker run -d --name tut-bp -p 127.0.0.1:18081:80 tut/back:tut-1
+curl.exe -s -o NUL -w &quot;%{http_code}`n&quot; http://127.0.0.1:18081/api/v1/health
+docker rm -f tut-bp
+</code></pre>
+<pre><code class="language-text">500
+</code></pre>
+<p><strong>带上仅供学习的设置运行它。</strong> 在任意文件夹里写一个 <code>learn.env</code>，填上假值（名字和第
+37–44 行相同，没有任何真实的东西）：</p>
+<pre><code class="language-text">APP_SECRET=learn-only-not-a-secret
+DATABASE_URL=mysql://learn:learn@127.0.0.1:3306/learn?serverVersion=8.0.45&amp;charset=utf8mb4
+JWT_PASSPHRASE=learn
+MAILER_DSN=null://null
+MAIL_FROM_ADDRESS=learn@example.invalid
+MAIL_FROM_NAME=learn
+APP_BASE_URL=https://learn.example.invalid
+SUPPORT_FROM_EMAIL=learn@example.invalid
+SUPPORT_RECIPIENT_EMAIL=learn@example.invalid
+OVH_S3_ENDPOINT=http://localhost
+OVH_S3_REGION=learn
+OVH_S3_BUCKET=learn
+OVH_S3_ACCESS_KEY=learn
+OVH_S3_SECRET_KEY=learn
+OVH_S3_PUBLIC_URL=http://localhost
+LOCK_DSN=flock
+MICROSOFT_TENANT_ID=learn
+MICROSOFT_CLIENT_ID=learn
+MICROSOFT_CLIENT_SECRET=learn
+</code></pre>
+<pre><code class="language-powershell">docker run -d --name tut-bp -p 127.0.0.1:18081:80 --env-file learn.env tut/back:tut-1
+curl.exe -i http://127.0.0.1:18081/api/v1/health
+curl.exe -i &quot;http://127.0.0.1:18081/api/v1/health?db=1&quot;
+docker exec tut-bp id
+docker rm -f tut-bp
+</code></pre>
+<pre><code class="language-text">HTTP/1.1 200 OK
+{&quot;status&quot;:&quot;ok&quot;,&quot;version&quot;:&quot;tut-1&quot;}
+
+HTTP/1.1 503 Service Unavailable
+{&quot;status&quot;:&quot;error&quot;,&quot;version&quot;:&quot;tut-1&quot;,&quot;database&quot;:&quot;unavailable&quot;}
+
+uid=10001(app) gid=999(app) groups=999(app)
+</code></pre>
+<p><code>--env-file</code> 从一个文件读取变量：一次给出很多变量的办法。普通的健康检查回答了；带上 <code>?db=1</code> 时它
+还会尝试连接数据库，并老实地说没有数据库。而且服务器以 <code>app</code> 身份运行，不是 root。</p>
+<p><strong>1.81 GB 都去了哪里。</strong> <code>docker history</code> 列出镜像的各个层，最新的在前（省略了 0 B 的行）：</p>
+<pre><code class="language-powershell">docker history tut/back:tut-1 --format &quot;{{.Size}}`t{{.CreatedBy}}&quot;
+</code></pre>
+<pre><code class="language-text">187MB   COPY --chown=app:app /app /app # buildkit
+16.4kB  COPY docker/crontab /etc/supercronic/crontab…
+16.4kB  COPY docker/prod/Caddyfile /etc/caddy/Caddyf…
+28.7kB  COPY docker/prod/php.ini /usr/local/etc/php/…
+59.8MB  RUN |3 APP_VERSION=tut-1 SUPERCRONIC_VERSION…
+15.5MB  RUN |3 APP_VERSION=tut-1 SUPERCRONIC_VERSION…
+7MB     RUN /bin/sh -c install-php-extensions pdo_my…
+481MB   RUN /bin/sh -c apt-get update     &amp;&amp; apt-get…
+...
+59.8MB  COPY /usr/local/bin/frankenphp /usr/local/bi…
+</code></pre>
+<p>应用连同它的 <code>vendor/</code> 是 187 MB；supercronic 15.5 MB；第 16–18 行的软件包 481 MB。还有一个
+意外：第 73–76 行的 <code>RUN</code> 有 <strong>59.8 MB</strong>，正好是下面 FrankenPHP 的大小。<code>setcap</code> 修改了
+文件 <code>frankenphp</code>，而一个层不能修改下面那层的文件：它保存的是一份<strong>完整的新副本</strong>。在后面的 <code>RUN</code> 里对大文件
+做任何 <code>chmod</code> 或 <code>chown</code>，都会这样。（<code>RUN |3 …</code> 是 Docker 对一个能看到三个构建参数的 <code>RUN</code> 的写法。）
+其余部分是 FrankenPHP 镜像本身。</p>
+<p><strong>测试 cron 命令</strong>，不启动任何 cron：supercronic 的 <code>-test</code> 读取 cron 表后就停下。</p>
+<pre><code class="language-powershell">docker run --rm --no-healthcheck tut/back:tut-1 env TZ=Europe/Paris supercronic -test /etc/supercronic/crontab
+</code></pre>
+<pre><code class="language-text">level=info msg=&quot;read crontab: /etc/supercronic/crontab&quot;
+level=info msg=&quot;crontab is valid&quot;
+</code></pre>
+<p>镜像名后面的词替换了 <code>CMD</code>：这就是镜像的“第二份工作”。</p>
+<blockquote>
+<p><strong>速查 — 第 11 步</strong></p>
+<ul>
+<li>🔁 最后一个阶段 <code>FROM base</code>，不是 <code>FROM build</code> → 构建工具留在后面 · <code>COPY --from=build --chown=…</code></li>
+<li>🔐 密钥：启动时用挂载的文件或 <code>-e</code> / <code>--env-file</code>，<strong>绝不</strong>放进镜像 · 下载 + <code>sha256sum -c</code></li>
+<li>👤 <code>useradd --uid 10001</code> + <code>setcap</code> = 不用 root 也能用 80 端口 · 同一个镜像，换一个 <code>CMD</code> = cron</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-12-步--backdockerphpdockerfile旧的开发镜像">第 12 步 — <code>back/docker/php/Dockerfile</code>：旧的开发镜像</h2>
+<p>这个文件是 back 以前的一种工作方式留下来的：PHP-FPM 在 nginx 后面，加上 MySQL，全都在容器里。
+<code>back/docs/MAINTENANCE.md</code> 把 <code>docker/php/</code> 称为“一个开发环境”；仓库里已经没有 compose 文件
+用它了。它仍然值得一读：它展示了写 PHP 镜像的<strong>经典</strong>方式，以及初学者会遇到的三个问题。</p>
+<pre><code class="language-dockerfile"> 1  FROM php:8.2-fpm-alpine
+ 2
+ 3  # Install system dependencies
+ 4  RUN apk add --no-cache \
+ 5      bash \
+ 6      curl \
+ 7      git \
+ 8      unzip \
+ 9      icu-dev \
+10      libzip-dev \
+11      oniguruma-dev \
+12      freetype-dev \
+13      libjpeg-turbo-dev \
+14      libpng-dev \
+15      libxml2-dev \
+16      linux-headers
+17
+18  # Install PHP extensions
+19  RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
+20      &amp;&amp; docker-php-ext-install -j$(nproc) \
+21          pdo_mysql \
+22          zip \
+23          intl \
+24          opcache \
+25          mbstring \
+26          gd \
+27          xml \
+28          bcmath \
+29          sockets
+30
+31  # Install APCu
+32  RUN pecl install apcu redis \
+33      &amp;&amp; docker-php-ext-enable apcu redis
+34
+35  # Composer
+36  COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+37
+38  # PHP config
+39  COPY docker/php/php.ini /usr/local/etc/php/conf.d/app.ini
+40
+41  WORKDIR /var/www/html
+42
+43  # Non-root user
+44  RUN addgroup -g 1000 symfony &amp;&amp; adduser -u 1000 -G symfony -s /bin/bash -D symfony \
+45      &amp;&amp; chown -R symfony:symfony /var/www/html
+46
+47  COPY docker/php/entrypoint.sh /usr/local/bin/entrypoint.sh
+48  RUN chmod +x /usr/local/bin/entrypoint.sh
+49
+50  USER symfony
+51
+52  ENTRYPOINT [&quot;/usr/local/bin/entrypoint.sh&quot;]
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行号</th>
+<th>代码</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>FROM php:8.2-fpm-alpine</code></td>
+<td>PHP <strong>8.2</strong>，<strong>FPM</strong> 版本（它回应 nginx，不回应浏览器），基于 Alpine。生产镜像用的是 8.3：两者已经分道扬镳</td>
+</tr>
+<tr>
+<td>4–16</td>
+<td><code>RUN apk add --no-cache …</code></td>
+<td><code>apk</code> 是 Alpine 的 <code>apt-get</code>；<code>--no-cache</code> 不保留软件包列表，所以不需要清理。<code>-dev</code> 软件包是编译扩展时要链接的库</td>
+</tr>
+<tr>
+<td>19</td>
+<td><code>docker-php-ext-configure gd --with-freetype --with-jpeg</code></td>
+<td>在编译一个扩展之前设置它的选项：<code>gd</code> 带字体和 JPEG 支持</td>
+</tr>
+<tr>
+<td>20–29</td>
+<td><code>docker-php-ext-install -j$(nproc) …</code></td>
+<td>用所有处理器（<code>$(nproc)</code>）编译九个扩展。这里用了 <strong>303 秒</strong></td>
+</tr>
+<tr>
+<td>32–33</td>
+<td><code>pecl install apcu redis</code> · <code>docker-php-ext-enable</code></td>
+<td>两个不属于 PHP 本身的扩展，来自 PECL，PHP 的扩展商店</td>
+</tr>
+<tr>
+<td>36</td>
+<td><code>COPY --from=composer:2 /usr/bin/composer …</code></td>
+<td><code>--from</code> 可以指定<strong>任何镜像</strong>，不只是阶段：这里是 Composer 2，取当时最新的 2.x</td>
+</tr>
+<tr>
+<td>39</td>
+<td><code>COPY docker/php/php.ini …/conf.d/app.ini</code></td>
+<td>开发用的设置：错误写进日志，<code>opcache.validate_timestamps = 1</code>（代码改动能被看到）</td>
+</tr>
+<tr>
+<td>44–45</td>
+<td><code>addgroup -g 1000 symfony &amp;&amp; adduser -u 1000 …</code></td>
+<td>一个普通用户，uid 1000，在 Linux 上通常就是你：它在挂载的文件夹里创建的文件仍然属于你</td>
+</tr>
+<tr>
+<td>47–48</td>
+<td><code>COPY docker/php/entrypoint.sh …</code> · <code>chmod +x</code></td>
+<td>启动脚本</td>
+</tr>
+<tr>
+<td>50</td>
+<td><code>USER symfony</code></td>
+<td>不用 root</td>
+</tr>
+<tr>
+<td>52</td>
+<td><code>ENTRYPOINT […/entrypoint.sh]</code></td>
+<td>每次启动：<code>composer install</code>，缺少 JWT 密钥就生成，缓存，等待 MySQL，迁移，然后 <code>exec php-fpm</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>这个脚本在<strong>每次启动</strong>时做的，正是生产镜像在<strong>构建时一次性</strong>做的事：安装，预热缓存。而且它
+自己运行迁移。对开发来说这很方便；在生产环境里它会又慢又有风险，这就是
+<code>back/Dockerfile</code> 两样都不做的原因。</p>
+<p><strong>问题 1：它不能在 back 的文件夹里构建。</strong></p>
+<pre><code class="language-powershell">cd D:\Sandbox\EUROACADEMY-V4\back
+docker build -f docker/php/Dockerfile -t tut/back-dev .
+</code></pre>
+<pre><code class="language-text">ERROR: failed to build: failed to solve: failed to compute cache key: failed to calculate checksum of ref ...: &quot;/docker/php/entrypoint.sh&quot;: not found
+</code></pre>
+<p>文件明明在磁盘上。但 <code>back/.dockerignore</code> 第 65 行排除了 <code>docker/php</code>（第 8 步）：这是为
+生产镜像写的，却把这个镜像自己的文件藏起来了。一个 <code>.dockerignore</code> 服务于从那个上下文构建的<strong>每一个</strong>
+Dockerfile。干净的修法是专门给这个 Dockerfile 写第二个忽略文件：如果存在
+<code>docker/php/Dockerfile.dockerignore</code>，Docker 会读它而不是 <code>.dockerignore</code>。</p>
+<p><strong>问题 2：<code>pecl</code> 无法编译。</strong> 把文件给全了（把 <code>docker/php/</code> 复制到一个空文件夹里），构建走得
+更远一些，停在第 32 行：</p>
+<pre><code class="language-text">#11 5.713 Cannot find autoconf. Please check your autoconf installation and the
+#11 5.721 ERROR: `phpize' failed
+ERROR: failed to build: failed to solve: process &quot;/bin/sh -c pecl install apcu redis ...&quot; did not complete successfully: exit code: 1
+</code></pre>
+<p>Alpine 的 PHP 镜像不带 PECL 需要的编译器。它们把编译器的名字放在一个变量 <code>$PHPIZE_DEPS</code> 里。在
+这一行里安装，用完删除，写在同一个 <code>RUN</code> 里：</p>
+<pre><code class="language-dockerfile">RUN apk add --no-cache --virtual .build-deps $PHPIZE_DEPS \
+    &amp;&amp; pecl install apcu redis \
+    &amp;&amp; docker-php-ext-enable apcu redis \
+    &amp;&amp; apk del .build-deps
+</code></pre>
+<p><code>--virtual .build-deps</code> 把这些软件包归到一个名字下，所以 <code>apk del .build-deps</code> 能把它们全部删除。做了这个
+改动后镜像能构建了（212 MB），带有 <code>apcu</code>、<code>redis</code>、<code>pdo_mysql</code>、<code>intl</code> 和 <code>gd</code>，以 <code>symfony</code>（uid
+1000）身份运行，PHP 8.2.36，Composer 2.10.3。</p>
+<p><strong>问题 3，在 Windows 上：行尾符。</strong> 在这台电脑上，<code>docker/php/entrypoint.sh</code> 检出时带的是 Windows 的行尾符
+（CRLF），因为 back 仓库没有 <code>.gitattributes</code>。于是 Linux 把第一行读成 <code>#!/bin/sh\r</code>，一个
+不存在的程序，容器就无法启动。实验环境在自己的 <code>.gitattributes</code> 里有解药：
+<code>* text=auto eol=lf</code>。它的 <code>vm-template/entrypoint.sh</code> 在 Windows 上也是 LF。</p>
+<p>front 的 e2e 镜像也有同样的第三个问题（第 15 步）。本教程没有在 back 仓库里修复这三个问题中的任何一个：这个镜像没人用，修不修由 back
+团队决定。它们出现在这里，是因为你在自己的 Dockerfile 里会一个个遇到它们。</p>
+<blockquote>
+<p><strong>速查 — 第 12 步</strong></p>
+<ul>
+<li>🗂️ 一个 <code>.dockerignore</code> 服务于上下文里的每个 Dockerfile · 每个 Dockerfile 单独一个：<code>&lt;name&gt;.dockerignore</code></li>
+<li>🧰 Alpine 上的 <code>pecl</code>：<code>apk add --virtual .build-deps $PHPIZE_DEPS</code> … <code>apk del .build-deps</code></li>
+<li>↩️ 给 Linux 用的 shell 脚本需要 <strong>LF</strong>：<code>.gitattributes</code> 里写 <code>* text=auto eol=lf</code></li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-13-步--frontdockerfile先构建再只保留结果">第 13 步 — <code>front/Dockerfile</code>：先构建，再只保留结果</h2>
+<p><img src="../../diagrams/df-04-front-images.zh.svg" alt="一个前端文件夹，三个 Dockerfile，三个镜像" loading="lazy" /></p>
+<p>真实的 front 是一个 <strong>Nuxt</strong> 应用：Vue 页面，由 Vite 构建成 JavaScript，由一个小小的 Node 服务器
+（Nitro）提供服务。构建需要 pnpm、所有软件包和好几 GB 内存；运行只需要构建出来的文件夹 <code>.output</code>。
+所以是两个阶段。</p>
+<pre><code class="language-dockerfile"> 1  # Stage 1: Build
+ 2  FROM node:20.20.2-alpine AS builder
+ 3
+ 4  # Install pnpm
+ 5  RUN corepack enable &amp;&amp; corepack prepare pnpm@8.14.0 --activate
+ 6
+ 7  WORKDIR /app
+ 8
+ 9  # Copy workspace config files
+10  COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+11  COPY patches/ ./patches/
+12
+13  # Copy all layer and app sources needed for install
+14  COPY layers/ ./layers/
+15  COPY .app/ ./.app/
+16  COPY .demo/ ./.demo/
+17  COPY assets/ ./assets/
+18  COPY components/ ./components/
+19  COPY types/ ./types/
+20
+21  # Install dependencies (includes @azure/msal-browser, now declared in .app/package.json
+22  # + pnpm-lock.yaml). Previously msal was added here via a build-time `pnpm add`, which
+23  # hit the npm registry on every build and caused flaky CI failures — removed.
+24  RUN pnpm install --frozen-lockfile
+25
+26  # Build the app.
+27  # NOTE: API_BASE / MEDIA_BASE are intentionally NOT baked here. Both are read from
+28  # process.env at *runtime* (API_BASE by the Nitro proxy routes; MEDIA_BASE / NUXT_PUBLIC_MEDIA_BASE
+29  # by server/plugins/runtime-env.ts when the Node server boots). Baking them would freeze one
+30  # environment's URLs into the image and break &quot;build once, run anywhere&quot;. They are supplied at
+31  # container start via `environment:` (compose, fed from GitLab CI/CD variables). In production
+32  # the server refuses to start without API_BASE, a media base and S3_BUCKET (docs/configuration.md).
+33  # Bump Node's heap limit for the build: the Nuxt/Vite build peaks above the
+34  # ~2 GB V8 default and OOM-crashes (SIGABRT &quot;heap out of memory&quot;). 4 GB is
+35  # comfortable on the CI/build host and only affects this build step, not the
+36  # runtime stage.
+37  # Preset Nitro choisi AU BUILD : `node-server` (défaut, 1 process) ou `node-cluster`.
+38  ARG NITRO_PRESET=node-server
+39  ENV NITRO_PRESET=$NITRO_PRESET
+40  # Tas du build : 4096 par défaut (deploy:test inchangé) ; le job `image:build` passe 6144 et le borne
+41  # ainsi explicitement (le build tourne dans le démon de l'hôte, hors limite mémoire du job CI).
+42  ARG BUILD_HEAP_MB=4096
+43  RUN NODE_OPTIONS=&quot;--max-old-space-size=${BUILD_HEAP_MB}&quot; pnpm build
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行号</th>
+<th>代码</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2</td>
+<td><code>FROM node:20.20.2-alpine AS builder</code></td>
+<td>阶段 1，<code>builder</code>：Node <strong>固定</strong>在 20.20.2。每次构建、在每台机器上，拿到的都是同一个 Node</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>corepack enable &amp;&amp; corepack prepare pnpm@8.14.0 --activate</code></td>
+<td>Node 自带的 Corepack 安装精确版本的 <strong>pnpm</strong>：就是写出 <code>pnpm-lock.yaml</code> 的那个版本</td>
+</tr>
+<tr>
+<td>10–11</td>
+<td><code>COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./</code> · <code>patches/</code></td>
+<td>依赖清单，以及 pnpm 给某些软件包打的补丁</td>
+</tr>
+<tr>
+<td>14–19</td>
+<td><code>COPY layers/</code> … <code>COPY types/</code></td>
+<td>源代码。这个仓库是一个<strong>工作区（workspace）</strong>（几个包：<code>.app</code>、<code>layers/*</code>、<code>.demo</code>）：pnpm 安装时需要每个包的 <code>package.json</code>，所以这些文件夹要在安装之前复制。第 4 步的缓存技巧在这里效果差一些：改了 <code>.app/</code> 里的代码，安装会重新运行</td>
+</tr>
+<tr>
+<td>21–23</td>
+<td>注释</td>
+<td>以前有一个 <code>RUN pnpm add</code>，每次构建都访问互联网，随机失败：已删除。Dockerfile 不应该添加 lock 文件里没有的软件包</td>
+</tr>
+<tr>
+<td>24</td>
+<td><code>RUN pnpm install --frozen-lockfile</code></td>
+<td>严格按 <code>pnpm-lock.yaml</code> 安装；如果 <code>package.json</code> 和 lock 文件不一致，就失败，而不是去“修正”它</td>
+</tr>
+<tr>
+<td>26–32</td>
+<td>注释</td>
+<td><strong>构建一次，到处运行</strong>：API 和媒体地址<strong>不</strong>放进构建，而是在服务器启动时读取。在生产环境中，缺了它们服务器拒绝启动（你会看到）</td>
+</tr>
+<tr>
+<td>33–36</td>
+<td>注释</td>
+<td>Vite 构建需要的内存超过 Node 默认的约 2 GB</td>
+</tr>
+<tr>
+<td>37–39</td>
+<td><code>ARG NITRO_PRESET=node-server</code> · <code>ENV NITRO_PRESET=$NITRO_PRESET</code></td>
+<td>服务器类型，在构建时选择：一个进程（默认）或一个集群。<code>ARG</code> 复制到 <code>ENV</code> 里，让 <code>pnpm build</code> 能看到它</td>
+</tr>
+<tr>
+<td>40–43</td>
+<td><code>ARG BUILD_HEAP_MB=4096</code> · <code>RUN NODE_OPTIONS=&quot;--max-old-space-size=…&quot; pnpm build</code></td>
+<td>构建的内存：默认 4096 MB，在流水线里是 6144（<code>--build-arg BUILD_HEAP_MB</code>）。在命令行上设置，只给那条命令用（第 10 步）</td>
+</tr>
+</tbody>
+</table></div>
+<pre><code class="language-dockerfile">45  # Stage 2: Production
+46  FROM node:20.20.2-alpine AS runner
+47
+48  WORKDIR /app
+49
+50  # Copy built output from builder
+51  COPY --from=builder --chown=node:node /app/.app/.output ./
+52
+53  # Version de l'image (inoffensive : simple variable d'environnement, lisible par `docker inspect`
+54  # ou `env`). Valeur injectée par la CI : `--build-arg APP_VERSION=&lt;tag ou sha&gt;`.
+55  ARG APP_VERSION=dev
+56  ENV APP_VERSION=$APP_VERSION
+57  LABEL org.opencontainers.image.version=$APP_VERSION
+58
+59  ENV HOST=0.0.0.0
+60  ENV PORT=3000
+61  ENV NODE_ENV=production
+62  # Tas V8 par process (RSS observé &lt; 710 Mo avec le défaut ; ne pas descendre sous 512).
+63  ENV NODE_OPTIONS=--max-old-space-size=768
+64  # Utilisé seulement par un build `--build-arg NITRO_PRESET=node-cluster` (défaut 2 workers).
+65  ENV NITRO_CLUSTER_WORKERS=2
+66
+67  # Non-root : le port 3000 n'est pas privilégié et le serveur n'écrit que dans /tmp.
+68  USER node
+69
+70  EXPOSE 3000
+71
+72  # Tell Docker/compose when the app is actually serving (not just &quot;process started&quot;).
+73  # wget ships with node:20.20.2-alpine (busybox). --start-period gives Nitro time to boot.
+74  HEALTHCHECK --interval=30s --timeout=3s --start-period=20s --retries=3 \
+75    CMD wget -q -O- http://127.0.0.1:3000/ &gt;/dev/null 2&gt;&amp;1 || exit 1
+76
+77  CMD [&quot;node&quot;, &quot;server/index.mjs&quot;]
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行号</th>
+<th>代码</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>46</td>
+<td><code>FROM node:20.20.2-alpine AS runner</code></td>
+<td>阶段 2 从一个<strong>干净的</strong> Node 开始：没有 pnpm，没有 <code>node_modules</code>，没有源代码</td>
+</tr>
+<tr>
+<td>51</td>
+<td><code>COPY --from=builder --chown=node:node /app/.app/.output ./</code></td>
+<td>唯一保留的东西：构建好的服务器，它自己带着需要的少数几个软件包</td>
+</tr>
+<tr>
+<td>53–57</td>
+<td><code>ARG APP_VERSION</code> · <code>ENV</code> · <code>LABEL org.opencontainers.image.version=…</code></td>
+<td>版本号，作为 <code>ENV</code>（程序能看到）和作为<strong>标签（label）</strong>（<code>docker inspect</code> 能看到，不用启动任何东西）</td>
+</tr>
+<tr>
+<td>59–61</td>
+<td><code>HOST=0.0.0.0</code> · <code>PORT=3000</code> · <code>NODE_ENV=production</code></td>
+<td>监听容器的所有地址（默认的 <code>localhost</code> 从容器外面无法访问）</td>
+</tr>
+<tr>
+<td>62–63</td>
+<td><code>NODE_OPTIONS=--max-old-space-size=768</code></td>
+<td>运行时每个 Node 进程的内存：“观察到低于 710 MB；绝不低于 512”</td>
+</tr>
+<tr>
+<td>64–65</td>
+<td><code>NITRO_CLUSTER_WORKERS=2</code></td>
+<td>只有集群构建才会读取</td>
+</tr>
+<tr>
+<td>67–68</td>
+<td><code>USER node</code></td>
+<td>“不用 root：3000 端口不是特权端口，服务器只写 <code>/tmp</code>”</td>
+</tr>
+<tr>
+<td>74–75</td>
+<td><code>HEALTHCHECK … wget … http://127.0.0.1:3000/</code></td>
+<td>首页必须回应，而不只是进程存在</td>
+</tr>
+<tr>
+<td>77</td>
+<td><code>CMD [&quot;node&quot;, &quot;server/index.mjs&quot;]</code></td>
+<td>启动构建好的服务器</td>
+</tr>
+</tbody>
+</table></div>
+<p>流水线（<code>front/.gitlab-ci.yml</code>）构建它两次：<code>docker build --target builder</code> 在第一个阶段后停下，
+这个带着 Node 20 和所有软件包的镜像运行 <code>verify</code> 作业的检查；然后一次完整构建生成
+要推送的镜像。</p>
+<p><strong>构建它。</strong> 在 <code>D:\Sandbox\EUROACADEMY-V4\front</code> 下：</p>
+<pre><code class="language-powershell">docker build --build-arg APP_VERSION=tut-1 -t tut/front:tut-1 .
+</code></pre>
+<p>这里用了 589 秒；日志里两个很长的步骤：</p>
+<pre><code class="language-text">builder 12/13   141.5 s   RUN pnpm install --frozen-lockfile
+builder 13/13   424.4 s   RUN NODE_OPTIONS=&quot;--max-old-space-size=4096&quot; pnpm build
+runner   3/3      2.3 s   COPY --from=builder --chown=node:node /app/.app/.output ./
+</code></pre>
+<p>第 2 到第 7 步显示 <code>CACHED</code>，虽然这个镜像从没构建过：<code>Dockerfile.dev</code>（第 14 步）刚刚在同样的文件上运行过一模一样的
+前几条指令，而缓存属于 Docker，不属于某一个 Dockerfile。第 8 步
+<code>COPY .demo/</code> 是两个文件分道的地方，所以从那里开始一切都运行了。</p>
+<p>结果：<strong>260 MB</strong>，而同一份代码的开发镜像是 1.26 GB。builder 阶段，连同它的
+软件包和源代码，都不在里面：</p>
+<pre><code class="language-powershell">docker run --rm tut/front:tut-1 sh -c &quot;ls /app; du -sh /app&quot;
+</code></pre>
+<pre><code class="language-text">nitro.json
+public
+server
+51.3M   /app
+</code></pre>
+<p><strong>不带设置运行它</strong>，就像第 27–32 行的注释承诺的那样：</p>
+<pre><code class="language-powershell">docker run --rm tut/front:tut-1
+</code></pre>
+<pre><code class="language-text">[runtime-env] variables obligatoires manquantes en production : API_BASE, NUXT_PUBLIC_MEDIA_BASE, S3_BUCKET — voir docs/configuration.md
+Error: [runtime-env] variables obligatoires manquantes en production : API_BASE, NUXT_PUBLIC_MEDIA_BASE, S3_BUCKET — voir docs/configuration.md
+Node.js v20.20.2
+</code></pre>
+<p>“生产环境中缺少必需的变量。”一个立刻停下、并说出缺了什么的容器，
+远比一个启动起来却提供指向虚空的页面的容器要好。带上三个假值：</p>
+<pre><code class="language-powershell">docker run -d --name tut-fp -p 127.0.0.1:13001:3000 -e API_BASE=http://127.0.0.1:9/api/v1/ -e NUXT_PUBLIC_MEDIA_BASE=https://media.example.invalid -e S3_BUCKET=learn tut/front:tut-1
+curl.exe -s -i http://127.0.0.1:13001/
+docker ps --filter name=tut-fp --format &quot;{{.Status}}&quot;
+docker inspect tut/front:tut-1 --format &quot;{{index .Config.Labels \&quot;org.opencontainers.image.version\&quot;}}&quot;
+docker rm -f tut-fp
+</code></pre>
+<pre><code class="language-text">HTTP/1.1 302 Found
+location: /auth/login?redirect=/
+
+Up 31 seconds (healthy)
+
+tut-1
+</code></pre>
+<p>首页把访客送到登录页：网站能工作，即使没有 back 可以对话。而版本号是
+从标签里读出来的，不用启动任何东西。</p>
+<blockquote>
+<p><strong>速查 — 第 13 步</strong></p>
+<ul>
+<li>🏗️ <code>builder</code> 阶段：pnpm、所有软件包、构建 · 🚢 <code>runner</code> 阶段：只有 <code>.output</code></li>
+<li>🔒 固定工具版本：<code>node:20.20.2</code>、<code>pnpm@8.14.0</code>、<code>--frozen-lockfile</code></li>
+<li>🌍 地址在启动时给出，绝不在构建时 · <code>--target builder</code> = 只构建第一个阶段</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-14-步--frontdockerfiledev用来写代码的镜像">第 14 步 — <code>front/Dockerfile.dev</code>：用来写代码的镜像</h2>
+<pre><code class="language-dockerfile"> 1  FROM node:20.20.2-alpine
+ 2
+ 3  RUN corepack enable &amp;&amp; corepack prepare pnpm@8.14.0 --activate
+ 4
+ 5  WORKDIR /app
+ 6
+ 7  # Copy workspace manifests first (dependency layer cache)
+ 8  COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+ 9  COPY patches/ ./patches/
+10
+11  # Copy all workspace sources
+12  COPY layers/ ./layers/
+13  COPY .app/ ./.app/
+14  COPY assets/ ./assets/
+15  COPY components/ ./components/
+16  COPY types/ ./types/
+17
+18  # Install all dependencies strictly from the lockfile (msal-browser and
+19  # modern-screenshot are declared in .app/package.json + pnpm-lock.yaml)
+20  RUN pnpm install --frozen-lockfile
+21
+22  ENV HOST=0.0.0.0
+23  ENV PORT=3000
+24  ENV NODE_ENV=development
+25  ENV NUXT_TELEMETRY_DISABLED=1
+26
+27  EXPOSE 3000
+28
+29  # Run nuxt dev directly to avoid the --open flag from package.json scripts
+30  CMD [&quot;pnpm&quot;, &quot;--filter=app&quot;, &quot;exec&quot;, &quot;nuxt&quot;, &quot;dev&quot;, &quot;--host=0.0.0.0&quot;, &quot;--port=3000&quot;]
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行号</th>
+<th>代码</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1–20</td>
+<td><code>builder</code> 的前半部分</td>
+<td>和第 13 步一样的 Node、pnpm 和安装，只是没有 <code>.demo/</code></td>
+</tr>
+<tr>
+<td>24</td>
+<td><code>NODE_ENV=development</code></td>
+<td>开发模式</td>
+</tr>
+<tr>
+<td>25</td>
+<td><code>NUXT_TELEMETRY_DISABLED=1</code></td>
+<td>Nuxt 不发送使用统计</td>
+</tr>
+<tr>
+<td>30</td>
+<td><code>CMD [&quot;pnpm&quot;, &quot;--filter=app&quot;, &quot;exec&quot;, &quot;nuxt&quot;, &quot;dev&quot;, …]</code></td>
+<td>不构建：在包 <code>app</code>（<code>.app</code> 文件夹）里运行 <code>nuxt dev</code>，它提供页面，并在你保存时重新构建它们</td>
+</tr>
+</tbody>
+</table></div>
+<p>没有第二个阶段，没有 <code>USER</code>，没有 <code>HEALTHCHECK</code>：这个镜像从不离开你的电脑。它真正的搭档是
+<code>front/docker-compose.dev.yml</code>，它补上了 Dockerfile 做不到的事：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Compose 行</th>
+<th>它补上了什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>build: { context: ., dockerfile: Dockerfile.dev }</code></td>
+<td>构建哪个 Dockerfile</td>
+</tr>
+<tr>
+<td><code>network_mode: host</code></td>
+<td>容器共享你机器的网络：你电脑上的 <code>localhost:3000</code> 就是开发服务器</td>
+</tr>
+<tr>
+<td><code>- ./.app:/app/.app</code></td>
+<td><strong>你的</strong> <code>.app/</code> 文件夹挂载在构建时复制的副本上面：保存的文件立刻被看到（热重载）</td>
+</tr>
+<tr>
+<td><code>- /app/node_modules</code> · <code>- /app/.app/node_modules</code></td>
+<td>两个匿名卷保住镜像里装好的 <code>node_modules</code>，而不是让它们被你的文件夹盖住</td>
+</tr>
+<tr>
+<td><code>NODE_OPTIONS=--max-old-space-size=4096</code> · <code>API_BASE=…</code></td>
+<td>内存，以及 back 的地址</td>
+</tr>
+<tr>
+<td><code>healthcheck:</code></td>
+<td>加在这里，而不是 Dockerfile 里</td>
+</tr>
+</tbody>
+</table></div>
+<p>所以第 13 行的 <code>COPY .app/</code> 主要是为了安装；一旦 compose 启动它，你编辑的文件就是你自己的。
+这里构建用了 211 秒（<code>pnpm install</code>：52 秒），得到一个 1.26 GB 的镜像：所有软件包，用于开发。</p>
+<blockquote>
+<p><strong>速查 — 第 14 步</strong></p>
+<ul>
+<li>🧑‍💻 开发镜像 = 工具 + <code>nuxt dev</code>，不构建，没有阶段，留在你的电脑上</li>
+<li>📂 compose 把你的源代码挂载到镜像上面（<code>./.app:/app/.app</code>）→ 热重载</li>
+<li>🗃️ 匿名卷 <code>/app/node_modules</code> = 在挂载下保住镜像的软件包</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-15-步--frontdockerfilee2e装着测试的镜像">第 15 步 — <code>front/Dockerfile.e2e</code>：装着测试的镜像</h2>
+<p><strong>端到端测试</strong>通过一个真实的网站驱动一个真实的浏览器：登录，点击，检查。这个镜像装着 front 的 Playwright
+测试，<strong>不是</strong> front 本身：它可以指向任何已部署的网站。</p>
+<pre><code class="language-dockerfile"> 1  # ─────────────────────────────────────────────────────────────────────────────
+ 2  # Image front-e2e : la suite Playwright EuroAcademy, prête à être lancée contre
+ 3  # n'importe quel déploiement (staging, test…). Elle ne contient PAS le build de l'app.
+ 4  #
+ 5  #   docker run --rm -e E2E_BASE_URL=https://… -e E2E_USERNAME=… -e E2E_PASSWORD=… \
+ 6  #     &lt;registry&gt;/euroacademy-v4/front/e2e:&lt;tag&gt; [args playwright, ex. e2e/smoke --grep …]
+ 7  #
+ 8  # Sans argument : projet `smoke-chromium` (fumée). Rapports JUnit + HTML écrits dans
+ 9  # /results SEULEMENT si ce dossier est monté (`-v &quot;$PWD/out:/results&quot;`) ; sinon rien
+10  # n'est écrit hors du conteneur (sortie `list` sur stdout).
+11  #
+12  # ⚠ La version de l'image Playwright DOIT être celle de @playwright/test dans pnpm-lock.yaml
+13  #   (build-arg PLAYWRIGHT_VERSION, vérifié par la CI) : navigateurs et bibliothèque vont ensemble.
+14  # ─────────────────────────────────────────────────────────────────────────────
+15  ARG PLAYWRIGHT_VERSION=1.54.1
+16  FROM mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION}-noble
+17
+18  ARG PLAYWRIGHT_VERSION=1.54.1
+19  ARG APP_VERSION=dev
+20  ENV APP_VERSION=$APP_VERSION \
+21      npm_config_update_notifier=false
+22
+23  WORKDIR /e2e
+24
+25  # Dépendance unique des specs et des helpers (tout le reste est `node:*` ou relatif).
+26  RUN printf '{&quot;name&quot;:&quot;front-e2e&quot;,&quot;private&quot;:true,&quot;type&quot;:&quot;module&quot;,&quot;devDependencies&quot;:{&quot;@playwright/test&quot;:&quot;%s&quot;}}\n' &quot;$PLAYWRIGHT_VERSION&quot; &gt; package.json \
+27   &amp;&amp; npm install --no-audit --no-fund --no-package-lock --ignore-scripts \
+28   &amp;&amp; npm cache clean --force
+29
+30  # Mêmes règles de résolution que dans le dépôt : `.app` est un paquet ESM et les alias `~` / `@` / `@@`
+31  # (utils/types importés par les specs via `~/…`) sont déclarés dans un tsconfig que Playwright lit.
+32  RUN printf '{&quot;name&quot;:&quot;app&quot;,&quot;private&quot;:true,&quot;type&quot;:&quot;module&quot;}\n' &gt; .app-package.json \
+33   &amp;&amp; mkdir -p .app \
+34   &amp;&amp; mv .app-package.json .app/package.json \
+35   &amp;&amp; printf '{&quot;compilerOptions&quot;:{&quot;baseUrl&quot;:&quot;.&quot;,&quot;paths&quot;:{&quot;~/*&quot;:[&quot;./*&quot;],&quot;@/*&quot;:[&quot;./*&quot;],&quot;@@/*&quot;:[&quot;../*&quot;]}}}\n' &gt; .app/tsconfig.json
+36
+37  # Config + tests, et les modules de l'app que certains specs importent en relatif
+38  # (types, utils, server/utils, locales, scripts d'icônes). Pas de build Nuxt.
+39  COPY playwright.config.ts ./
+40  COPY .app/tests/ ./.app/tests/
+41  COPY .app/types/ ./.app/types/
+42  COPY .app/utils/ ./.app/utils/
+43  COPY .app/server/ ./.app/server/
+44  COPY .app/i18n/ ./.app/i18n/
+45  COPY .app/scripts/ ./.app/scripts/
+46  COPY scripts/e2e-entrypoint.sh /usr/local/bin/e2e-entrypoint
+47
+48  # Le fichier de session de global-setup vit sous .app/tests/.auth : dossier inscriptible, à l'intérieur du conteneur.
+49  RUN chmod +x /usr/local/bin/e2e-entrypoint \
+50   &amp;&amp; mkdir -p .app/tests/.auth /results \
+51   &amp;&amp; chown -R pwuser:pwuser /e2e /results
+52  USER pwuser
+53
+54  ENTRYPOINT [&quot;/usr/local/bin/e2e-entrypoint&quot;]
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行号</th>
+<th>代码</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1–14</td>
+<td>注释</td>
+<td>“Playwright 测试套件，随时可以对任何部署运行。它<strong>不</strong>包含应用。不带参数：冒烟测试。只有挂载了 <code>/results</code> 文件夹，报告才会写进去。Playwright 镜像的版本<strong>必须</strong>和 <code>pnpm-lock.yaml</code> 里的 <code>@playwright/test</code> 一致：浏览器和库是配套的。”</td>
+</tr>
+<tr>
+<td>15–16</td>
+<td><code>ARG PLAYWRIGHT_VERSION=1.54.1</code> · <code>FROM mcr.microsoft.com/playwright:v${…}-noble</code></td>
+<td>微软的 Playwright 镜像：Node，以及 Chromium、Firefox 和 WebKit 和它们需要的所有库，基于 Ubuntu 24.04（“noble”）</td>
+</tr>
+<tr>
+<td>18</td>
+<td><strong>再一次</strong> <code>ARG PLAYWRIGHT_VERSION=1.54.1</code></td>
+<td><code>FROM</code> 之前的 <code>ARG</code> 在 <code>FROM</code> 之后就被忘掉了（第 9 步）。要在阶段里用它，就再声明一次。漏了这一行，第 26 行就会写出一个空的版本号</td>
+</tr>
+<tr>
+<td>19–21</td>
+<td><code>ARG APP_VERSION</code> · <code>ENV … npm_config_update_notifier=false</code></td>
+<td>版本号；并且让 npm 不再提示更新自己</td>
+</tr>
+<tr>
+<td>26</td>
+<td><code>printf '{…&quot;@playwright/test&quot;:&quot;%s&quot;…}' &quot;$PLAYWRIGHT_VERSION&quot; &gt; package.json</code></td>
+<td>现场写一个 <code>package.json</code>，只有一个软件包，版本和镜像<strong>相同</strong></td>
+</tr>
+<tr>
+<td>27–28</td>
+<td><code>npm install --no-audit --no-fund --no-package-lock --ignore-scripts</code> · <code>npm cache clean --force</code></td>
+<td>安静地安装它，不运行任何软件包脚本，并在同一层里丢掉 npm 的缓存</td>
+</tr>
+<tr>
+<td>32–35</td>
+<td><code>printf … &gt; .app/package.json</code> · <code>.app/tsconfig.json</code></td>
+<td>重建测试期望从仓库里得到的两个小文件：<code>.app</code> 是一个 ES 模块包，以及导入快捷方式 <code>~/</code>、<code>@/</code>、<code>@@/</code></td>
+</tr>
+<tr>
+<td>39–45</td>
+<td><code>COPY playwright.config.ts</code> · <code>COPY .app/tests/</code> …</td>
+<td>测试，以及它们导入的少数几个应用模块。没有 Nuxt 构建，没有 front 的 <code>node_modules</code></td>
+</tr>
+<tr>
+<td>46</td>
+<td><code>COPY scripts/e2e-entrypoint.sh /usr/local/bin/e2e-entrypoint</code></td>
+<td>启动脚本</td>
+</tr>
+<tr>
+<td>49–51</td>
+<td><code>chmod +x</code> · <code>mkdir -p .app/tests/.auth /results</code> · <code>chown -R pwuser:pwuser</code></td>
+<td>测试要写的文件夹，所有者是 <code>pwuser</code>，Playwright 镜像里的普通用户</td>
+</tr>
+<tr>
+<td>52</td>
+<td><code>USER pwuser</code></td>
+<td>不用 root</td>
+</tr>
+<tr>
+<td>54</td>
+<td><code>ENTRYPOINT [&quot;.../e2e-entrypoint&quot;]</code></td>
+<td>每次启动都经过这个脚本；镜像名后面的词会传给它</td>
+</tr>
+</tbody>
+</table></div>
+<p>脚本 <code>front/scripts/e2e-entrypoint.sh</code>：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行号</th>
+<th>代码</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>7–9</td>
+<td><code>: &quot;${E2E_BASE_URL:?…}&quot;</code> · <code>E2E_USERNAME</code> · <code>E2E_PASSWORD</code></td>
+<td>网站和一个账号是必需的，在启动时给出；绝不放进镜像</td>
+</tr>
+<tr>
+<td>13–18</td>
+<td><code>if mountpoint -q /results; then reporters=&quot;list,junit,html&quot; …</code></td>
+<td>只有你在 <code>/results</code> 上挂载了文件夹，才会写报告</td>
+</tr>
+<tr>
+<td>20–22</td>
+<td><code>if [ &quot;$#&quot; -eq 0 ]; then set -- --project=smoke-chromium; fi</code></td>
+<td>没有参数：在 Chromium 里跑冒烟测试</td>
+</tr>
+<tr>
+<td>24</td>
+<td><code>exec npx playwright test --reporter=&quot;$reporters&quot; &quot;$@&quot;</code></td>
+<td>用你的参数运行 Playwright，作为 1 号进程</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>构建它。</strong> 在 <code>D:\Sandbox\EUROACADEMY-V4\front</code> 下，用 lock 文件里写的版本（<code>pnpm-lock.yaml</code> 里的
+<code>@playwright/test@1.54.1</code>）：</p>
+<pre><code class="language-powershell">docker build -f Dockerfile.e2e --build-arg PLAYWRIGHT_VERSION=1.54.1 --build-arg APP_VERSION=tut-1 -t tut/front-e2e:tut-1 .
+</code></pre>
+<p>146 秒，其中 125 秒用来下载 Playwright 镜像：<strong>3.68 GB</strong>，三个浏览器和它们的库。很大，但
+每台机器只下载一次。</p>
+<p><strong>运行它。</strong> 在这台电脑上它启动不了：</p>
+<pre><code class="language-powershell">docker run --rm tut/front-e2e:tut-1
+</code></pre>
+<pre><code class="language-text">exec /usr/local/bin/e2e-entrypoint: no such file or directory
+</code></pre>
+<p>文件明明在。这是第 12 步的第三个问题：front 仓库也没有 <code>.gitattributes</code>，所以在 Windows 上
+<code>scripts/e2e-entrypoint.sh</code> 检出时带着 CRLF，镜像原样拿到了它：</p>
+<pre><code class="language-powershell">docker run --rm --entrypoint sh tut/front-e2e:tut-1 -c &quot;head -1 /usr/local/bin/e2e-entrypoint | od -c | head -1&quot;
+</code></pre>
+<pre><code class="language-text">0000000   #   !   /   b   i   n   /   s   h  \r  \n
+
+</code></pre>
+<p><code>\r</code> 就是那个多出来的字符：系统去找一个叫 <code>/bin/sh\r</code> 的程序。流水线在 Linux 上构建，那里
+文件是 LF，所以它的镜像能工作。<code>--entrypoint</code> 在一次运行中替换 <code>ENTRYPOINT</code>；这里它让你去掉
+<code>\r</code>，照样运行脚本，看看它做什么：</p>
+<pre><code class="language-powershell">docker run --rm --entrypoint sh tut/front-e2e:tut-1 -c &quot;tr -d '\r' &lt; /usr/local/bin/e2e-entrypoint &gt; /tmp/e &amp;&amp; sh /tmp/e&quot;
+</code></pre>
+<pre><code class="language-text">/tmp/e: 7: E2E_BASE_URL: E2E_BASE_URL est requis (ex. https://staging.exemple)
+</code></pre>
+<p>“E2E_BASE_URL 是必需的”：脚本的第 7 行。带上三个变量，再加 <code>--list</code>（列出测试，一个也不运行）：</p>
+<pre><code class="language-powershell">docker run --rm -e E2E_BASE_URL=http://127.0.0.1:9 -e E2E_USERNAME=learn -e E2E_PASSWORD=learn --entrypoint sh tut/front-e2e:tut-1 -c &quot;tr -d '\r' &lt; /usr/local/bin/e2e-entrypoint &gt; /tmp/e &amp;&amp; sh /tmp/e --project=smoke-chromium --list&quot;
+</code></pre>
+<pre><code class="language-text">  [smoke-chromium] › smoke/cross-browser-smoke.spec.ts:35:5 › Fumée multi-navigateurs › connecté › la recherche de l’en-tête s’ouvre
+Total: 4 tests in 1 file
+</code></pre>
+<p>四个冒烟测试。只用 <code>--list</code> 时，镜像列出整个套件：186 个文件里的 2033 个测试。</p>
+<blockquote>
+<p><strong>速查 — 第 15 步</strong></p>
+<ul>
+<li>🧪 测试镜像 = 工具 + 测试，<strong>没有应用</strong> · 目标和账号在启动时给出（<code>-e E2E_BASE_URL=…</code>）</li>
+<li>🔁 在 <code>FROM</code> 之前<strong>和</strong>之后都要用的 <code>ARG</code>，要声明两次</li>
+<li>📁 只有 <code>-v …:/results</code> 才有报告 · 镜像后面的词 = <code>ENTRYPOINT</code> 的参数</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-16-步--八个文件并排对比">第 16 步 — 八个文件并排对比</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th></th>
+<th>vm-template</th>
+<th>演示 back</th>
+<th>演示 front</th>
+<th>back</th>
+<th>back dev</th>
+<th>front</th>
+<th>front dev</th>
+<th>front e2e</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>基础镜像固定到</td>
+<td>主版本（<code>24.04</code>）</td>
+<td>次版本（<code>8.3</code>）</td>
+<td>主版本（<code>20</code>）</td>
+<td>精确版本</td>
+<td>次版本</td>
+<td>精确版本</td>
+<td>精确版本</td>
+<td>精确版本</td>
+</tr>
+<tr>
+<td>阶段</td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+<td>4</td>
+<td>1</td>
+<td>2</td>
+<td>1</td>
+<td>1</td>
+</tr>
+<tr>
+<td>运行身份</td>
+<td>root（sshd）</td>
+<td><strong>root</strong></td>
+<td><code>node</code></td>
+<td><code>app</code> 10001</td>
+<td><code>symfony</code> 1000</td>
+<td><code>node</code></td>
+<td>root</td>
+<td><code>pwuser</code></td>
+</tr>
+<tr>
+<td><code>HEALTHCHECK</code></td>
+<td>–</td>
+<td>✓</td>
+<td>✓</td>
+<td>✓</td>
+<td>–</td>
+<td>✓</td>
+<td>在 compose 里</td>
+<td>–</td>
+</tr>
+<tr>
+<td>设置</td>
+<td>启动时给密钥</td>
+<td>启动时给环境变量</td>
+<td>启动时给环境变量</td>
+<td>环境变量 + 挂载的密钥</td>
+<td><code>.env</code> 文件</td>
+<td>启动时给环境变量</td>
+<td>compose</td>
+<td>启动时给环境变量</td>
+</tr>
+<tr>
+<td>版本（<code>APP_VERSION</code>）</td>
+<td>–</td>
+<td>✓</td>
+<td>✓</td>
+<td>✓</td>
+<td>–</td>
+<td>✓ + <code>LABEL</code></td>
+<td>–</td>
+<td>✓</td>
+</tr>
+<tr>
+<td>检查下载</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td><code>sha256sum -c</code></td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+</tr>
+<tr>
+<td>这里的大小</td>
+<td>205 MB</td>
+<td>158 MB</td>
+<td>193 MB</td>
+<td>1.81 GB</td>
+<td>212 MB*</td>
+<td>260 MB</td>
+<td>1.26 GB</td>
+<td>3.68 GB</td>
+</tr>
+<tr>
+<td>构建</td>
+<td>86 秒</td>
+<td>几秒</td>
+<td>几秒</td>
+<td>567 秒</td>
+<td>原样会失败</td>
+<td>589 秒</td>
+<td>211 秒</td>
+<td>146 秒</td>
+</tr>
+<tr>
+<td>在这台电脑上启动</td>
+<td>✓</td>
+<td>✓</td>
+<td>✓</td>
+<td>✓</td>
+<td>–</td>
+<td>✓</td>
+<td>✓</td>
+<td>CRLF 脚本</td>
+</tr>
+</tbody>
+</table></div>
+<p>* 做了第 12 步的两处修复之后。<code>vm-template</code> 以 root 运行 <code>sshd</code> 是不得已的：和真实服务器一样，它以
+root 启动，再给每次登录分配各自的用户。</p>
+<p>它们合在一起教给你的：</p>
+<ol>
+<li><strong>一个镜像，所有环境。</strong> 里面没有地址、密码或密钥；它们在 <code>docker run</code> 时进来。</li>
+<li><strong>固定你构建的起点。</strong> 一个精确的标签（<code>node:20.20.2-alpine</code>、<code>frankenphp:1.13.5</code>）下个月构建出的还是同一个镜像；
+一个宽松的标签（<code>node:20-alpine</code>、<code>composer:2</code>）就不一定了。</li>
+<li><strong>为缓存排好顺序。</strong> 软件包，依赖清单，安装，代码。</li>
+<li><strong>工具放进阶段。</strong> 构建用的东西运行时不需要：两个真实的生产镜像都把它们留在了后面。</li>
+<li><strong>不用 root。</strong> <code>USER</code>，需要低端口时加上 <code>setcap</code>。</li>
+<li><strong>说出你是否健康。</strong> 一个询问程序本身的 <code>HEALTHCHECK</code>，而不只是“进程在不在”。</li>
+</ol>
+<blockquote>
+<p><strong>速查 — 第 16 步</strong></p>
+<ul>
+<li>🌍 里面不放设置 · 📌 精确标签 · 🧱 缓存顺序 · 🪜 阶段 · 👤 不用 root · ❤️ 健康检查</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-17-步--每个初学者都会犯的错误">第 17 步 — 每个初学者都会犯的错误</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>错误</th>
+<th>会发生什么</th>
+<th>应该怎么做</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RUN apt-get update</code> 和 <code>RUN apt-get install</code> 分两行写</td>
+<td>缓存里的 <code>update</code> 已经是几个月前的；安装失败，或者装上旧软件包</td>
+<td>一个 <code>RUN</code>：<code>update &amp;&amp; install &amp;&amp; rm -rf /var/lib/apt/lists/*</code></td>
+</tr>
+<tr>
+<td>在后面的 <code>RUN</code> 里清理</td>
+<td>文件仍然占着前面那一层的空间</td>
+<td>在同一个 <code>RUN</code> 里清理</td>
+</tr>
+<tr>
+<td>在后面的 <code>RUN</code> 里对大文件做 <code>chmod</code>、<code>chown</code> 或 <code>setcap</code></td>
+<td>文件被完整复制进新的层（第 11 步里是 59.8 MB）</td>
+<td><code>COPY --chown=…</code> / <code>COPY --chmod=…</code>，或者在生成它的那个 <code>RUN</code> 里改</td>
+</tr>
+<tr>
+<td>在安装之前 <code>COPY . .</code></td>
+<td>每次改代码都重新安装所有软件包</td>
+<td>先复制 lock 文件，安装，然后 <code>COPY . .</code></td>
+</tr>
+<tr>
+<td>没有 <code>.dockerignore</code></td>
+<td><code>.env</code>、密钥、<code>.git</code>、<code>node_modules</code> 进了镜像</td>
+<td>先写它（第 8 步）</td>
+</tr>
+<tr>
+<td>把密码放在 <code>ENV</code> 或 <code>ARG</code> 里</td>
+<td>任何拉取镜像的人都能看到（<code>docker history</code>、<code>docker inspect</code>）</td>
+<td>启动时用 <code>-e</code>、<code>--env-file</code> 或挂载的文件</td>
+</tr>
+<tr>
+<td><code>FROM node:latest</code></td>
+<td>下个月换成另一个 Node，毫无预警</td>
+<td>一个精确的标签</td>
+</tr>
+<tr>
+<td>没有 <code>USER</code></td>
+<td>程序以 root 运行</td>
+<td><code>USER node</code> / <code>useradd</code> + <code>USER</code></td>
+</tr>
+<tr>
+<td><code>CMD node server.js</code>（shell 形式）</td>
+<td>shell 是 1 号进程；Docker 的停止信号可能到不了程序</td>
+<td><code>CMD [&quot;node&quot;, &quot;server.js&quot;]</code></td>
+</tr>
+<tr>
+<td>脚本结尾没有 <code>exec</code></td>
+<td>脚本仍是 1 号进程，程序是它的子进程</td>
+<td>结尾写 <code>exec program</code></td>
+</tr>
+<tr>
+<td>用 CRLF 保存的 shell 脚本</td>
+<td>启动时报 <code>no such file or directory</code>，虽然文件明明在</td>
+<td><code>.gitattributes</code>：<code>* text=auto eol=lf</code></td>
+</tr>
+<tr>
+<td>在 <code>FROM</code> 之前声明的 <code>ARG</code>，在它之后使用</td>
+<td>值为空</td>
+<td>在 <code>FROM</code> 之后再声明一次 <code>ARG</code></td>
+</tr>
+<tr>
+<td>只写 <code>EXPOSE 3000</code>，别的什么都没有</td>
+<td>从你的电脑访问不到这个端口</td>
+<td><code>docker run -p 127.0.0.1:3000:3000</code></td>
+</tr>
+<tr>
+<td>下载的二进制文件没有检查</td>
+<td>一个被改过或损坏的文件进了生产环境</td>
+<td><code>sha256sum -c</code>（第 11 步）</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>清理。</strong> 本页的每个镜像都叫 <code>tut/…</code>：</p>
+<pre><code class="language-powershell">docker image ls &quot;tut/*&quot;
+docker image rm tut/vm-template:24.04 tut/lab-back:tut-1 tut/lab-front:tut-1 tut/back:tut-1 tut/back-dev tut/front:tut-1 tut/front-dev tut/front-e2e:tut-1
+docker builder prune -f
+</code></pre>
+<p>最后一行清空构建缓存：下一次构建从零开始。</p>
+<hr />
+<h2 id="术语">术语</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>术语</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>image（镜像）</strong></td>
+<td>一个只读的盒子：文件、设置和一条启动命令</td>
+</tr>
+<tr>
+<td><strong>container（容器）</strong></td>
+<td>一个正在运行的镜像</td>
+</tr>
+<tr>
+<td><strong>Dockerfile</strong></td>
+<td>镜像的配方</td>
+</tr>
+<tr>
+<td><strong>build context（构建上下文）</strong></td>
+<td>交给 <code>docker build</code> 的文件夹；<code>COPY</code> 从这里取文件</td>
+</tr>
+<tr>
+<td><strong>layer（层）</strong></td>
+<td>一个 <code>RUN</code> 或 <code>COPY</code> 改动的文件，叠在其他层上面</td>
+</tr>
+<tr>
+<td><strong>cache（缓存）</strong></td>
+<td>Docker 保存起来、在没有变化时复用的步骤（<code>CACHED</code>）</td>
+</tr>
+<tr>
+<td><strong>stage（阶段）</strong></td>
+<td>Dockerfile 中以 <code>FROM … AS name</code> 开始的一部分</td>
+</tr>
+<tr>
+<td><strong>multi-stage build（多阶段构建）</strong></td>
+<td>多个阶段；只有最后一个成为镜像</td>
+</tr>
+<tr>
+<td><strong>tag（标签）</strong></td>
+<td><code>name:tag</code> 中 <code>:</code> 后面的部分，通常是一个版本</td>
+</tr>
+<tr>
+<td><strong>registry（镜像仓库）</strong></td>
+<td>存放镜像的服务器：Docker Hub，GitLab 的镜像仓库</td>
+</tr>
+<tr>
+<td><strong>base image（基础镜像）</strong></td>
+<td><code>FROM</code> 指定的镜像</td>
+</tr>
+<tr>
+<td><strong>Alpine</strong></td>
+<td>一个非常小的 Linux，用来做小镜像；它的软件包工具是 <code>apk</code></td>
+</tr>
+<tr>
+<td><strong>exec form（exec 形式）</strong></td>
+<td><code>CMD [&quot;prog&quot;, &quot;arg&quot;]</code>：程序不经过 shell 直接启动</td>
+</tr>
+<tr>
+<td><strong>entrypoint（入口点）</strong></td>
+<td>容器启动时总是运行的程序</td>
+</tr>
+<tr>
+<td><strong>health check（健康检查）</strong></td>
+<td>一条说明容器是否真的在工作的命令</td>
+</tr>
+<tr>
+<td><strong><code>.dockerignore</code></strong></td>
+<td>构建上下文排除在外的东西</td>
+</tr>
+<tr>
+<td><strong>CRLF / LF</strong></td>
+<td>Windows 的行尾符 / Linux 的行尾符</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<p>下一步：实验环境自己的镜像在它们的仓库里，<a href="BACK.zh.html">back 仓库</a>和 <a href="FRONT.zh.html">front 仓库</a>，以及
+<a href="GITLAB-CI.zh.html">流水线</a>怎样构建它们。</p>
+
+<footer>由 <code>docs/local/DOCKERFILES.zh.md</code> 生成。请修改 Markdown 文件，然后重新运行 <code>python docs/html/build_html.py</code>。</footer>
+</main>
+</div>
+</body>
+</html>

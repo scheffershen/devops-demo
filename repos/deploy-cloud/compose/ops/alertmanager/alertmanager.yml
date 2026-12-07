@@ -1,0 +1,12 @@
+# Alertmanager: groups the alerts Prometheus raises. It sends them NOWHERE yet: read them in Grafana (Alerting) or
+# on http://127.0.0.1:9093 through an SSH tunnel. To be told by e-mail or by a chat, add a receiver below: its
+# password or its web address is a secret, so put it in a file on the ops VM, never in this repo.
+route:
+  receiver: nobody
+  group_by: [alertname, host, instance]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 12h
+
+receivers:
+  - name: nobody

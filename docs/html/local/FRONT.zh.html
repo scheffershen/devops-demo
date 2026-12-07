@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>front 仓库：导览</title>
+<style>
+:root { --fg:#1f2328; --muted:#59636e; --line:#d1d9e0; --soft:#f6f8fa; --accent:#0969da; --quote:#eef6ff; }
+* { box-sizing: border-box; }
+html { scroll-padding-top: 16px; }
+body { margin: 0; color: var(--fg); background: #fff; line-height: 1.75; font-size: 16px;
+  font-family: -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC",
+  "Helvetica Neue", Arial, sans-serif; }
+.layout { display: flex; max-width: 1400px; margin: 0 auto; }
+nav.toc { position: sticky; top: 0; align-self: flex-start; width: 270px; flex: none; max-height: 100vh; overflow: auto;
+  padding: 24px 16px 24px 24px; font-size: 14px; border-right: 1px solid var(--line); }
+nav.toc .home { display: block; margin-bottom: 12px; font-weight: 600; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; }
+nav.toc li { margin: 4px 0; line-height: 1.45; }
+nav.toc a { color: var(--muted); text-decoration: none; }
+nav.toc a:hover { color: var(--accent); }
+main { flex: 1; min-width: 0; padding: 24px 48px 64px; max-width: 1100px; }
+h1, h2, h3, h4 { line-height: 1.35; margin: 1.6em 0 .6em; }
+h1 { font-size: 2em; margin-top: .4em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h2 { font-size: 1.5em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h3 { font-size: 1.25em; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+p, ul, ol, blockquote, pre, .table { margin: 0 0 1em; }
+code { font-family: Consolas, "SFMono-Regular", Menlo, "Microsoft YaHei", monospace; font-size: .88em;
+  background: rgba(175,184,193,.2); padding: .15em .35em; border-radius: 5px; }
+pre { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow: auto;
+  line-height: 1.5; }
+pre code { background: none; padding: 0; font-size: .86em; }
+blockquote { margin-left: 0; padding: 10px 16px; background: var(--quote); border-left: 4px solid var(--accent);
+  border-radius: 0 8px 8px 0; }
+blockquote > :last-child { margin-bottom: 0; }
+.table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .95em; }
+th, td { border: 1px solid var(--line); padding: 6px 12px; vertical-align: top; text-align: left; }
+th { background: var(--soft); font-weight: 600; }
+tr:nth-child(2n) td { background: #fbfcfd; }
+img { max-width: 100%; height: auto; }
+p > img:only-child { display: block; margin: 8px auto; border: 1px solid var(--line); border-radius: 10px; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
+@media (max-width: 900px) { nav.toc { display: none; } main { padding: 16px 20px 48px; } }
+@media print { nav.toc { display: none; } main { max-width: none; padding: 0; } a { color: inherit; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc"><a class="home" href="../index.html">← 全部指南</a>
+<ol>
+<li><a href="#第-1-步--front-做什么">第 1 步 — front 做什么</a></li>
+<li><a href="#第-2-步--地图">第 2 步 — 地图</a></li>
+<li><a href="#第-3-步--启动时读取的设置">第 3 步 — 启动时读取的设置</a></li>
+<li><a href="#第-4-步--询问-back">第 4 步 — 询问 back</a></li>
+<li><a href="#第-5-步--表单提交重定向获取">第 5 步 — 表单：提交、重定向、获取</a></li>
+<li><a href="#第-6-步--下载">第 6 步 — 下载</a></li>
+<li><a href="#第-7-步--页面librenderjs">第 7 步 — 页面：lib/render.js</a></li>
+<li><a href="#第-8-步--测试">第 8 步 — 测试</a></li>
+<li><a href="#第-9-步--镜像和流水线">第 9 步 — 镜像和流水线</a></li>
+<li><a href="#第-10-步--claude-code-助手claude">第 10 步 — Claude Code 助手：.claude/</a></li>
+<li><a href="#第-11-步--日常任务">第 11 步 — 日常任务</a></li>
+<li><a href="#第-12-步--自己动手试试">第 12 步 — 自己动手试试</a></li>
+<li><a href="#第-13-步--术语">第 13 步 — 术语</a></li>
+<li><a href="#第-14-步--每个初学者都会犯的错误">第 14 步 — 每个初学者都会犯的错误</a></li>
+<li><a href="#在真实项目中">在真实项目中</a></li>
+</ol>
+</nav>
+<main>
+<h1 id="front-仓库导览">front 仓库：导览</h1>
+<p><a href="../../local/FRONT.md">English</a> · <strong>中文</strong> · 返回<a href="TUTORIAL.zh.html">教程</a></p>
+<p><code>repos/front</code>（项目 <code>app-lab/front</code>）是实验环境的<strong>网站</strong>：你在 https://staging.localhost 和 https://demo.localhost 打开的那些页面。它是一个很小的 <strong>Node 20</strong> 服务器，没有框架，也不需要安装任何软件包：两个代码文件，大约 300 行，再加上它们的测试。它自己不保存任何数据：它显示的一切，都是向 back 要来的。本指南是这个仓库的地图：每个文件做什么，一个页面和一个表单是怎么走的，为什么这个网站能避开常见的错误，如何测试，以及一次修改如何到达预发布环境。你不需要任何 JavaScript 基础。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>文件或文件夹</th>
+<th>存放什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>server.js</code></td>
+<td>服务器：每条路由、对 back 的调用、表单、下载</td>
+</tr>
+<tr>
+<td><code>lib/render.js</code></td>
+<td>每一个 HTML 页面，写成返回文本的函数</td>
+</tr>
+<tr>
+<td><code>tests/render.test.js</code>、<code>tests/documents.test.js</code></td>
+<td>测试：单独测试页面，以及让真实的服务器对接一个假的 back</td>
+</tr>
+<tr>
+<td><code>package.json</code></td>
+<td>命令：<code>npm start</code>、<code>npm test</code>、<code>npm run lint</code>。没有依赖</td>
+</tr>
+<tr>
+<td><code>Dockerfile</code></td>
+<td>镜像</td>
+</tr>
+<tr>
+<td><code>.gitlab-ci.yml</code>、<code>scripts/staging-bump.sh</code></td>
+<td>流水线（<a href="GITLAB-CI.zh.html">流水线指南</a>第 3 步）以及它通往 deploy 仓库的桥</td>
+</tr>
+<tr>
+<td><code>.claude/</code>、<code>CLAUDE_AGENTS_TUTORIAL.md</code>、<code>docs/diagrams/</code></td>
+<td>给 Claude Code 用的助手，以及它们自己的教程（第 10 步）</td>
+</tr>
+<tr>
+<td><code>README.md</code>、<code>README-zh.md</code></td>
+<td>一页纸的总结：路由、设置、检查、Claude Code 助手</td>
+</tr>
+</tbody>
+</table></div>
+<p><img src="../../diagrams/front-01-where.zh.svg" alt="front 在哪里" loading="lazy" /></p>
+<p><strong>怎么读这份指南。</strong> 流程图使用教程的配色（黄色：你或浏览器，蓝色：front 和 back，灰色：网关，绿色：数据，红色：失败）。截图展示 front 生成的页面：上方有一行 <strong>📍 地址</strong>，图片的深色横条里画着同样的地址，带编号的红框标出要点击的地方。每一步都以一个<strong>速查</strong>框结束；第 13 步和第 14 步汇总全部内容。每条命令都不需要安装 Node：由一个容器来运行。</p>
+<hr />
+<h2 id="第-1-步--front-做什么">第 1 步 — front 做什么</h2>
+<p>浏览器询问网关，网关把请求交给 3000 端口上的 front，front 生成一个 HTML 页面。每当页面需要数据时，front 就通过这组容器的私有网络，在地址 <code>API_BASE</code>（在预发布环境和实验室中是 <code>http://back/api/v1/</code>）询问 back。浏览器永远访问不到 back。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>路由</th>
+<th>front 做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /</code></td>
+<td>首页：环境、两个版本号、数据库。每次浏览都会记录一次访问（向 back 发送 <code>POST visits</code>）</td>
+</tr>
+<tr>
+<td><code>GET /health</code></td>
+<td><code>{&quot;status&quot;:&quot;ok&quot;,&quot;version&quot;:&quot;sha-…&quot;}</code>：front 在响应。供 Docker 健康检查使用</td>
+</tr>
+<tr>
+<td><code>GET /versions</code></td>
+<td><code>{&quot;front&quot;:…,&quot;back&quot;:…,&quot;database&quot;:…,&quot;environment&quot;:…}</code>。部署作业读取它，检查上线的是正确的那一对</td>
+</tr>
+<tr>
+<td><code>GET /documents</code></td>
+<td>文档列表和上传表单</td>
+</tr>
+<tr>
+<td><code>POST /documents</code></td>
+<td>把上传表单交给 back，然后重定向</td>
+</tr>
+<tr>
+<td><code>GET /documents/&lt;id&gt;/edit</code></td>
+<td>修改一个文档的表单</td>
+</tr>
+<tr>
+<td><code>POST /documents/&lt;id&gt;</code></td>
+<td>把修改交给 back，然后重定向</td>
+</tr>
+<tr>
+<td><code>POST /documents/&lt;id&gt;/delete</code></td>
+<td>请 back 删除，然后重定向</td>
+</tr>
+<tr>
+<td><code>GET /documents/&lt;id&gt;/file</code></td>
+<td>把 back 的下载转交给浏览器</td>
+</tr>
+</tbody>
+</table></div>
+<p>删除用的是 <code>POST</code>，而不是 <code>DELETE</code>：HTML 表单只能发送 <code>GET</code> 或 <code>POST</code>。front 再把它变成发给 back 的 <code>DELETE</code>。</p>
+<p>预发布环境的首页（<code>GET /</code>）：front 的版本、back 的版本和数据库，每一项都是向 back 询问得来的。</p>
+<p>📍 <strong>https://staging.localhost</strong></p>
+<p><img src="../../img/21-staging-site.png" alt="预发布环境的首页，由 front 生成" loading="lazy" /></p>
+<blockquote>
+<p><strong>速查 — 第 1 步</strong></p>
+<ul>
+<li>🖥️ <strong>front</strong>：页面和表单；自己不保存数据</li>
+<li>🔌 <strong>back</strong>：在私有网络上通过 <code>API_BASE</code> 访问；浏览器从不访问它</li>
+<li>✅ <strong>记住</strong>：每次发布之后，部署检查的就是 <code>/versions</code></li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-2-步--地图">第 2 步 — 地图</h2>
+<pre><code>repos/front/
+├── server.js                 服务器：路由、对 back 的调用、表单、下载
+├── lib/render.js             HTML 页面
+├── tests/
+│   ├── render.test.js        单独测试页面（5 个测试）
+│   └── documents.test.js     先测试页面，再让真实的服务器对接假的 back（18 个测试）
+├── package.json              npm start · npm test · npm run lint
+├── Dockerfile
+├── .gitlab-ci.yml
+├── scripts/staging-bump.sh   把新标签写进 deploy 仓库
+├── .claude/                  Claude Code：CLAUDE.md、5 个代理和 5 个命令，英文和中文
+├── CLAUDE_AGENTS_TUTORIAL.md 怎么使用它们（以及 .zh.md）
+├── docs/diagrams/            那份教程的流程图
+├── .gitattributes            LF 换行符
+└── README.md、README-zh.md
+</code></pre>
+<p>在生产环境中运行的只有 <code>server.js</code> 和 <code>lib/render.js</code>。其他都是测试、工具或文档。</p>
+<blockquote>
+<p><strong>速查 — 第 2 步</strong></p>
+<ul>
+<li>⚙️ <strong>运行的：</strong><code>server.js</code> + <code>lib/render.js</code>，没有别的</li>
+<li>🧪 <strong>检查的：</strong><code>tests/</code>、<code>npm run lint</code></li>
+<li>✅ <strong>记住</strong>：没有依赖：<code>package.json</code> 里只列了命令</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-3-步--启动时读取的设置">第 3 步 — 启动时读取的设置</h2>
+<p><code>server.js</code> 的最后几行只在你启动这个文件时（<code>node server.js</code>）才会运行，测试加载它时不会运行：</p>
+<pre><code class="language-js">if (require.main === module) {
+  const config = {
+    version: process.env.APP_VERSION || 'dev',
+    apiBase: process.env.API_BASE || 'http://localhost:8000/api/v1/',
+    environment: process.env.APP_ENV || 'local',
+    brand: process.env.BRAND_NAME || 'App Lab',
+  };
+  const port = Number(process.env.PORT || 3000);
+  const server = createServer(config);
+  server.listen(port, '0.0.0.0', ...);
+  process.on('SIGTERM', () =&gt; server.close(() =&gt; process.exit(0)));
+}
+</code></pre>
+<ul>
+<li><code>process.env</code> 存放<strong>环境变量</strong>。<code>A || B</code> 的意思是“如果设置了 A 就用 A，否则用 B”：没有任何设置时，front 在你的电脑上运行，并期望在 <code>localhost:8000</code> 上有一个 back。</li>
+<li>在预发布环境和实验室中，deploy 仓库的 Compose 文件提供 <code>API_BASE</code>、<code>APP_ENV</code> 和 <code>BRAND_NAME</code>（<a href="DEPLOY.zh.html">deploy 仓库指南</a>第 5 步）。<code>APP_VERSION</code> 在构建时写进镜像。所以<strong>一个镜像</strong>就能为预发布环境和每个实验室服务。</li>
+<li><code>createServer(config)</code> 只用这四个值来构建服务器，别的都不用。<code>module.exports</code> 把它提供给测试，测试会用自己的设置启动它（第 8 步）。</li>
+<li><code>SIGTERM</code> 是 Docker 停止容器时发出的信号：服务器先处理完正在进行的请求，然后退出。</li>
+</ul>
+<p><img src="../../diagrams/front-04-one-image.zh.svg" alt="一个镜像，不同的设置：启动时读取一次" loading="lazy" /></p>
+<p>同样的代码在实验室 <code>demo</code> 中：不同的 <code>BRAND_NAME</code>、不同的 <code>APP_ENV</code>、不同的版本。和第 1 步中预发布环境的首页比较一下。</p>
+<p>📍 <strong>https://demo.localhost</strong></p>
+<p><img src="../../img/22-prod-site.png" alt="demo 实验室的首页：同一个 front，不同的设置" loading="lazy" /></p>
+<blockquote>
+<p><strong>速查 — 第 3 步</strong></p>
+<ul>
+<li>🌍 <strong>设置：</strong><code>APP_VERSION</code>、<code>API_BASE</code>、<code>APP_ENV</code>、<code>BRAND_NAME</code>、<code>PORT</code>，启动时读取</li>
+<li>🏭 <strong>createServer(config)</strong>：整个 front 由四个值构建而成；测试也调用它</li>
+<li>✅ <strong>记住</strong>：一个镜像用于所有环境；只有环境变量不同</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-4-步--询问-back">第 4 步 — 询问 back</h2>
+<p><code>server.js</code> 有两个调用 back 的小辅助函数：</p>
+<pre><code class="language-js">async function callBack(path, method = 'GET') {
+  try {
+    const res = await fetch(new URL(path, apiBase), { method, signal: AbortSignal.timeout(2000) });
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  }
+}
+</code></pre>
+<ul>
+<li><code>fetch</code> 发送一个 HTTP 请求；<code>new URL('hello', apiBase)</code> 拼出 <code>http://back/api/v1/hello</code>。</li>
+<li><code>await</code> 等待回答，但不会阻塞其他访客。</li>
+<li><code>AbortSignal.timeout(2000)</code>：<strong>2 秒</strong>后放弃。</li>
+<li>任何失败都返回 <code>null</code>。这时首页会显示“Back: not reachable”，而不是崩溃：一个部分坏了，绝不会拖垮整个页面。</li>
+</ul>
+<p><code>backJson()</code> 为文档做同样的事，超时时间是 30 秒（上传可能需要时间），并返回 back 的<strong>状态码和内容</strong>，这样 front 就能把 back 的错误代码传下去。如果 back 完全没有回应，状态码是 <code>0</code>，front 就使用自己的代码 <code>back_down</code>。</p>
+<p><img src="../../diagrams/front-05-back-down.zh.svg" alt="back 不回应时，页面照样显示" loading="lazy" /></p>
+<blockquote>
+<p><strong>速查 — 第 4 步</strong></p>
+<ul>
+<li>📡 <strong>callBack</strong>：2 秒，任何失败都返回 <code>null</code> → 页面照样显示</li>
+<li>📦 <strong>backJson</strong>：30 秒，返回 <code>{status, body}</code>；<code>status: 0</code> = back 停了</li>
+<li>✅ <strong>记住</strong>：front 从不因为 back 停了而崩溃；它会如实说明</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-5-步--表单提交重定向获取">第 5 步 — 表单：提交、重定向、获取</h2>
+<p><img src="../../diagrams/front-02-form.zh.svg" alt="提交一个表单：提交、重定向、获取" loading="lazy" /></p>
+<p>当你上传一个文档时：</p>
+<ol>
+<li>浏览器发送 <code>POST /documents</code>，带着标题和文件（<code>multipart/form-data</code>）。</li>
+<li>front 把请求<strong>原样</strong>转给 back，既不读取也不保存文件：<pre><code class="language-js">body: Readable.toWeb(req),
+duplex: 'half',
+</code></pre>
+<code>Readable.toWeb(req)</code> 把收到的请求变成一个 <code>fetch</code> 能发送的流；<code>duplex: 'half'</code> 让它可以一边接收一边发送。文件像水流过管道一样流过 front：一个 5 MB 的上传从不会停留在 front 的内存中。</li>
+<li>back 检查一切（标题、大小、类型：<a href="BACK.zh.html">back 仓库指南</a>第 4 步），回答 <code>201</code>，或者一个带<strong>代码</strong>的错误，例如 <code>title_required</code>。</li>
+<li>front 用一个<strong>重定向</strong>（<code>303</code>）回答浏览器，指向 <code>/documents?ok=created</code> 或 <code>/documents?error=title_required</code>。</li>
+<li>浏览器用 <code>GET</code> 加载这个地址，页面把代码变成一句话。</li>
+</ol>
+<p>这种模式叫作<strong>提交/重定向/获取（post/redirect/get）</strong>。因为浏览器最后停在一个 <code>GET</code> 上，刷新页面不会再次提交表单。</p>
+<p>有两个细节让它更安全：</p>
+<ul>
+<li><strong>地址中只传代码</strong>，从不传句子。句子保存在 <code>lib/render.js</code> 中（<code>MESSAGES</code>）；未知的代码显示 “Something went wrong.”。没有人能发一个链接，让网站显示他们自己写的文字。</li>
+<li><strong>太大的请求在门口就被拒绝。</strong> front 读取请求的 <code>Content-Length</code>。超过 <code>MAX_UPLOAD_BYTES</code>（5 MB 再加上给表单字段的 64 KB）时，它自己回答 <code>file_too_large</code>，不去打扰 back。它仍然会把上传的剩余部分读完并丢掉（<code>req.resume()</code>），因为上传到一半被切断的浏览器会显示网络错误，而不是回答。</li>
+</ul>
+<p><img src="../../diagrams/front-06-upload-door.zh.svg" alt="一次上传：在门口拒绝，或原样转发" loading="lazy" /></p>
+<p>这些步骤开始时的表单，带 <strong>Upload</strong> 按钮：</p>
+<p>📍 <strong>https://staging.localhost/documents</strong></p>
+<p><img src="../../img/25-documents.png" alt="文档页面：上传表单和列表" loading="lazy" /></p>
+<blockquote>
+<p><strong>速查 — 第 5 步</strong></p>
+<ul>
+<li>🔁 <strong>POST → 303 → GET</strong>：刷新页面永远不会重复提交表单</li>
+<li>🚰 <strong>流式转发</strong>：文件原样交给 back，front 从不保存它</li>
+<li>🏷️ <strong>地址中的代码：</strong><code>?ok=created</code>、<code>?error=title_required</code>；句子保存在 <code>render.js</code> 中</li>
+<li>✅ <strong>记住</strong>：什么是有效的由 back 决定；front 只拒绝远远超过大小的请求</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-6-步--下载">第 6 步 — 下载</h2>
+<p><code>GET /documents/&lt;id&gt;/file</code> 向 back 要文件，然后转交出去：</p>
+<ul>
+<li>它从 back 复制四个响应头：<code>content-type</code>、<code>content-length</code>、<code>content-disposition</code>（<code>attachment</code>：浏览器保存文件，而不是打开它）和 <code>x-content-type-options</code>（<code>nosniff</code>：浏览器不去猜类型）。上传的文件绝不会作为本网站的页面运行。</li>
+<li>它以流的方式转发内容（<code>Readable.fromWeb(back.body).pipe(res)</code>），逐字节传递，不保存它。</li>
+<li>如果文件已经不在存储中，back 回答 <code>404</code>，front 显示 “The file is no longer in the storage.”，而不是一个空的下载。</li>
+</ul>
+<p><img src="../../diagrams/front-07-download.zh.svg" alt="一次下载：原样转交 back 的响应头和字节" loading="lazy" /></p>
+<blockquote>
+<p><strong>速查 — 第 6 步</strong></p>
+<ul>
+<li>📥 <strong>原样转交</strong>：back 的响应头和字节，不做任何修改</li>
+<li>🛡️ <strong>attachment + nosniff</strong>：文件被保存，绝不被运行</li>
+<li>✅ <strong>记住</strong>：缺失的文件是一条提示，而不是一个空的下载</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-7-步--页面librenderjs">第 7 步 — 页面：<code>lib/render.js</code></h2>
+<p>每个页面都是一个<strong>返回文本的函数</strong>：<code>renderPage()</code>（首页）、<code>renderDocuments()</code>（列表和上传表单）、<code>renderEditDocument()</code>。它们使用<strong>模板字符串（template literal）</strong>，也就是反引号之间的文本，<code>${…}</code> 在其中插入一个值：</p>
+<pre><code class="language-js">`&lt;td class=&quot;title&quot;&gt;${escapeHtml(d.title)}&lt;/td&gt;`
+</code></pre>
+<h3 id="escapehtmlfront-最重要的函数"><code>escapeHtml</code>：front 最重要的函数</h3>
+<p>每一个来自外部的值（用户输入的标题、文件名，甚至品牌名）都要经过 <code>escapeHtml()</code>，它把 <code>&lt;</code> 变成 <code>&amp;lt;</code>，把 <code>&quot;</code> 变成 <code>&amp;quot;</code>，等等。没有它，一个标题为 <code>&lt;script&gt;…&lt;/script&gt;</code> 的文档就会在每个访客的浏览器中<strong>运行</strong>。这种攻击叫作<strong>跨站脚本（XSS）</strong>。有了它，标题会被当作文字显示。测试会检查这一点。</p>
+<p><img src="../../diagrams/front-08-escape.zh.svg" alt="escapeHtml：标题被显示，而不是被执行" loading="lazy" /></p>
+<h3 id="给测试用的钩子">给测试用的钩子</h3>
+<p>元素带有稳定的名字：<code>id=&quot;front-version&quot;</code>、<code>id=&quot;back-down&quot;</code>、<code>&lt;tr data-id=&quot;7&quot;&gt;</code>、<code>class=&quot;delete&quot;</code>。测试通过这些名字找到元素，从不依靠它们的措辞或外观，所以修改文字或样式不会让测试失败。</p>
+<h3 id="是提示不是规则">是提示，不是规则</h3>
+<p><code>required</code>、<code>maxlength=&quot;200&quot;</code> 和 <code>accept=&quot;.png,.jpg,…&quot;</code> 帮助访客在提交之前发现错误。它们<strong>不是</strong>保护：任何人都可以不用浏览器发送请求。back 会把一切再检查一遍。</p>
+<p>编辑页面，由 <code>renderEditDocument()</code> 生成：标题和文件上有同样的提示。</p>
+<p>📍 <strong>https://staging.localhost/documents/2/edit</strong></p>
+<p><img src="../../img/26-document-edit.png" alt="文档的编辑页面：新标题，以及可选的新文件" loading="lazy" /></p>
+<blockquote>
+<p><strong>速查 — 第 7 步</strong></p>
+<ul>
+<li>📝 <strong>页面 = 函数</strong>：数据进，HTML 文本出</li>
+<li>🛡️ <strong>对外部来的一切都做 escapeHtml</strong>：没有 XSS</li>
+<li>🎯 <strong>稳定的钩子</strong>：给测试用的 <code>id</code>、<code>data-id</code>、<code>class</code></li>
+<li>✅ <strong>记住</strong>：浏览器的检查只是一种礼貌；back 的检查才是规则</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-8-步--测试">第 8 步 — 测试</h2>
+<p><img src="../../diagrams/front-03-tests.zh.svg" alt="测试：真实的服务器，假的 back" loading="lazy" /></p>
+<p><code>npm test</code> 运行 <code>node --test tests/</code>：Node 自带的测试运行器，不需要安装任何东西。23 个测试，大约半秒钟：</p>
+<ul>
+<li><strong>单独测试页面</strong>（<code>render.test.js</code>，以及 <code>documents.test.js</code> 的开头部分）：用一些数据调用一个渲染函数，然后检查 HTML，例如标题中的 <code>&lt;script&gt;</code> 是否被转义了。</li>
+<li><strong>让真实的服务器对接一个假的 back</strong>（<code>documents.test.js</code> 的其余部分）。<code>startFakeBack(reply)</code> 启动一个很小的 HTTP 服务器，它记录每一次调用，并按测试的要求回答。<code>createServer()</code> 启动真实的 front，并让 <code>API_BASE</code> 指向它。然后测试向 front 发送一个请求，检查两件事：front 回答了什么，以及 <strong>back 收到了什么</strong>。例如：
+<ul>
+<li>一次上传原样到达 back，包括 multipart 分隔符，然后带着一条提示重定向；</li>
+<li>太大的请求体被 front 拒绝，假的 back 什么都没收到；</li>
+<li>下载逐字节原样输出，并带有 <code>attachment</code>；</li>
+<li>back 停了的时候，页面会如实说明。</li>
+</ul>
+</li>
+</ul>
+<p><code>npm run lint</code> 对两个代码文件运行 <code>node --check</code>：它只检查<strong>语法</strong>。一个文件可能通过 lint，却仍然有错，这正是测试存在的意义。</p>
+<blockquote>
+<p><strong>速查 — 第 8 步</strong></p>
+<ul>
+<li>🧪 <strong>npm test</strong>：23 个测试，半秒钟，不需要浏览器，不需要数据库</li>
+<li>🎭 <strong>假的 back</strong>：记录它收到的东西；测试检查两边</li>
+<li>🔎 <strong>npm run lint</strong>：只检查语法</li>
+<li>✅ <strong>记住</strong>：每次修改 <code>server.js</code> 或 <code>render.js</code>，都加一个测试</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-9-步--镜像和流水线">第 9 步 — 镜像和流水线</h2>
+<pre><code class="language-dockerfile">FROM node:20-alpine
+ARG APP_VERSION=dev
+ENV APP_VERSION=${APP_VERSION} NODE_ENV=production
+WORKDIR /app
+COPY package.json server.js ./
+COPY lib lib
+USER node
+EXPOSE 3000
+HEALTHCHECK --interval=10s --timeout=3s --retries=5 CMD wget -qO- http://127.0.0.1:3000/health || exit 1
+CMD [&quot;node&quot;, &quot;server.js&quot;]
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FROM node:20-alpine</code></td>
+<td>官方的 Node 20 镜像，精简的 Alpine 版</td>
+</tr>
+<tr>
+<td><code>ARG</code> / <code>ENV APP_VERSION</code></td>
+<td>版本号，在构建时给出；<code>/health</code> 和 <code>/versions</code> 会报告它。这是唯一写进镜像的东西</td>
+</tr>
+<tr>
+<td><code>NODE_ENV=production</code></td>
+<td>告诉 Node 程序这里不是开发者电脑的常用信号</td>
+</tr>
+<tr>
+<td><code>COPY package.json server.js ./</code>、<code>COPY lib lib</code></td>
+<td>只复制要运行的东西：没有测试，没有 <code>.claude/</code>，没有文档</td>
+</tr>
+<tr>
+<td><code>USER node</code></td>
+<td>以普通用户 <code>node</code> 而不是 <code>root</code> 运行：代码中的漏洞能拿到的权限更少</td>
+</tr>
+<tr>
+<td><code>HEALTHCHECK</code></td>
+<td>Docker 每 10 秒请求一次 <code>/health</code></td>
+</tr>
+<tr>
+<td><code>CMD [&quot;node&quot;, &quot;server.js&quot;]</code></td>
+<td>启动服务器</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="GITLAB-CI.zh.html">流水线指南</a>第 3 步逐行讲解了流水线：<code>lint</code> → <code>test:unit</code> → <code>image:build</code> → <code>staging:bump</code>。<code>image:build</code> 用一个哪里都不通的 <code>API_BASE</code> 启动一次镜像，检查 <code>/health</code> 仍然有回应：front 绝不能依赖 back 才能启动。<code>scripts/staging-bump.sh</code> 就是 back 的那个脚本，只是把 <code>back:</code> 换成了 <code>front:</code>（<a href="BACK.zh.html">back 仓库指南</a>第 9 步）。</p>
+<blockquote>
+<p><strong>速查 — 第 9 步</strong></p>
+<ul>
+<li>📦 <strong>镜像</strong>：两个文件和 <code>lib/</code>，以用户 <code>node</code> 运行</li>
+<li>🚦 <strong>流水线</strong>：lint → test:unit → image:build → staging:bump（只在 dev 上）</li>
+<li>✅ <strong>记住</strong>：即使访问不到 back，镜像也必须能启动</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-10-步--claude-code-助手claude">第 10 步 — Claude Code 助手：<code>.claude/</code></h2>
+<p>front 仓库中还带着给 <strong>Claude Code</strong>（在终端中使用的 AI 助手）用的助手。当 Claude Code 会话在 <code>repos/front</code> 中启动时，它们就会加载：</p>
+<ul>
+<li><code>.claude/CLAUDE.md</code>：这个仓库的简短指南，每个会话开始时都会读取。</li>
+<li>五个<strong>代理（agent）</strong>，每个都有英文版和中文版（<code>-zh</code>）：<code>security-auditor</code>、<code>devops-cicd</code>、<code>e2e-test-writer</code>、<code>design-extractor</code>、<code>urs-tracker</code>，每个都有一条<strong>命令</strong>来调用它（<code>/security-audit</code>、<code>/e2e-test</code>……）。</li>
+</ul>
+<p>怎么一步一步地使用它们，见这个仓库自己的教程：<code>repos/front/CLAUDE_AGENTS_TUTORIAL.zh.md</code>（<a href="../../../repos/front/CLAUDE_AGENTS_TUTORIAL.zh.md">打开它</a>；英文版：<code>CLAUDE_AGENTS_TUTORIAL.md</code>）。</p>
+<blockquote>
+<p><strong>速查 — 第 10 步</strong></p>
+<ul>
+<li>🤖 <strong>.claude/</strong>：一份指南、5 个代理和 5 条命令，英文和中文</li>
+<li>✅ <strong>记住</strong>：只有在 <code>repos/front</code> 中启动的 Claude Code 会话才会加载它们</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-11-步--日常任务">第 11 步 — 日常任务</h2>
+<h3 id="修改一个页面上的文字">修改一个页面上的文字</h3>
+<ol>
+<li>在 <code>lib/render.js</code> 中修改它。</li>
+<li>如果某个测试检查了这段文字，就在同一次提交中更新它。尽量检查 <code>id</code>，而不是一句话。</li>
+<li>运行测试（第 12 步练习 1），提交，推送到 <code>dev</code>，用 <code>python status.py --wait</code> 跟踪。</li>
+</ol>
+<h3 id="显示一条新的提示">显示一条新的提示</h3>
+<p>把代码和它的句子加到 <code>lib/render.js</code> 的 <code>MESSAGES</code> 中。如果 back 在 front 认识某个代码之前就开始发送它，这段时间会显示 “Something went wrong.”：什么都不会坏。</p>
+<h3 id="新增一个页面">新增一个页面</h3>
+<p>在 <code>server.js</code> 中加上路由，在 <code>lib/render.js</code> 中加上页面，再加一个让服务器对接假 back 的测试（照着 <code>documents.test.js</code> 中的某一个复制）。如果页面需要新的数据，back 需要先加一条新路由。</p>
+<h3 id="在你的电脑上运行-front">在你的电脑上运行 front</h3>
+<p>见练习 2 和 3：一条 <code>docker run</code> 命令，单独运行，或者连接到预发布环境的 back。</p>
+<blockquote>
+<p><strong>速查 — 第 11 步</strong></p>
+<ul>
+<li>✏️ <strong>文字：</strong><code>render.js</code> + 它的测试 → 推送到 <code>dev</code></li>
+<li>💬 <strong>提示</strong>：在 <code>MESSAGES</code> 中加一个代码和一句话</li>
+<li>➕ <strong>页面：</strong><code>server.js</code> 中的路由 + <code>render.js</code> 中的页面 + 一个带假 back 的测试</li>
+<li>✅ <strong>记住</strong>：加到页面上的每个值都要转义</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-12-步--自己动手试试">第 12 步 — 自己动手试试</h2>
+<p>在 <code>repos/front</code> 中的 PowerShell 里运行。</p>
+<ol>
+<li><strong>运行 lint 和测试</strong>，在一个 Node 容器中：<pre><code class="language-powershell">docker run --rm -v &quot;${PWD}:/app&quot; -w /app node:20-alpine sh -c &quot;npm run lint &amp;&amp; npm test&quot;
+</code></pre>
+汇总的结尾是 <code># pass 23</code> 和 <code># fail 0</code>。</li>
+<li><strong>单独运行 front</strong>，地址 http://127.0.0.1:3000 ：<pre><code class="language-powershell">docker run -d --rm --name front-try -v &quot;${PWD}:/app&quot; -w /app -p 127.0.0.1:3000:3000 node:20-alpine node server.js
+</code></pre>
+http://127.0.0.1:3000/ 显示 “Back: <strong>not reachable</strong>”，http://127.0.0.1:3000/versions 回答 <code>{&quot;front&quot;:&quot;dev&quot;,&quot;back&quot;:null,&quot;database&quot;:null,&quot;environment&quot;:&quot;local&quot;}</code>。http://127.0.0.1:3000/documents 显示 “The back does not answer”。什么都没有崩溃。用 <code>docker stop front-try</code> 停止它。</li>
+<li><strong>把它连接到预发布环境的 back。</strong> 在预发布环境的私有网络上启动它，使用和预发布环境相同的 <code>API_BASE</code>：<pre><code class="language-powershell">docker run -d --rm --name front-try --network app-staging_internal -e API_BASE=http://back/api/v1/ -v &quot;${PWD}:/app&quot; -w /app -p 127.0.0.1:3000:3000 node:20-alpine node server.js
+</code></pre>
+现在 http://127.0.0.1:3000/versions 显示预发布环境的 back 版本和 <code>&quot;database&quot;:&quot;ok&quot;</code>。注意：这是预发布环境真实的 back。浏览一次首页会记录一次访问，上传的文件会进入预发布环境的存储桶。用 <code>docker stop front-try</code> 停止它。</li>
+<li><strong>看看页面底下是什么。</strong> 打开 https://staging.localhost/documents ，按 Ctrl+U 查看 HTML，找到 <code>id=&quot;document-form&quot;</code> 和 <code>data-id</code> 这些钩子。</li>
+<li><strong>看着 back 的规则生效。</strong> 做一个 ZIP 文件（在 Windows 资源管理器中：右键点击任意文件 › <strong>发送到 › 压缩(zipped)文件夹</strong>），把它的扩展名从 <code>.zip</code> 改成 <code>.png</code>。在 https://staging.localhost/documents 中带上一个标题上传它。浏览器会放行（<code>accept</code> 只看名字），back 读取真实的类型，页面显示 “Only PNG, JPEG, GIF, PDF and text files are accepted.”。看看地址栏：<code>?error=type_not_allowed</code>。</li>
+</ol>
+<hr />
+<h2 id="第-13-步--术语">第 13 步 — 术语</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>术语</th>
+<th>含义</th>
+<th>在这个仓库中</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>路由（route）</td>
+<td>服务器回答的一个地址 + 一个方法</td>
+<td><code>GET /documents</code></td>
+</tr>
+<tr>
+<td>环境变量</td>
+<td>程序启动时交给它的设置</td>
+<td><code>API_BASE</code>、<code>APP_ENV</code></td>
+</tr>
+<tr>
+<td><code>async</code> / <code>await</code></td>
+<td>等待回答，但不阻塞其他访客</td>
+<td><code>await fetch(…)</code></td>
+</tr>
+<tr>
+<td>超时（timeout）</td>
+<td>放弃之前等待多久</td>
+<td>2 秒、30 秒</td>
+</tr>
+<tr>
+<td>流（stream）</td>
+<td>一块一块传递的数据，从不整个保存</td>
+<td>上传、下载</td>
+</tr>
+<tr>
+<td>提交/重定向/获取</td>
+<td>用一个指向页面的重定向来回答表单</td>
+<td><code>303</code> → <code>/documents?ok=created</code></td>
+</tr>
+<tr>
+<td>转义（escaping）</td>
+<td>把 <code>&lt;</code>、<code>&quot;</code>……变成无害的文字</td>
+<td><code>escapeHtml()</code></td>
+</tr>
+<tr>
+<td>XSS</td>
+<td>通过数据注入到页面中的脚本</td>
+<td>转义所防止的问题</td>
+</tr>
+<tr>
+<td>替身（fake）</td>
+<td>测试中代替 back 的对象</td>
+<td><code>startFakeBack()</code></td>
+</tr>
+<tr>
+<td>Lint</td>
+<td>只检查语法的快速检查</td>
+<td><code>node --check</code></td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="第-14-步--每个初学者都会犯的错误">第 14 步 — 每个初学者都会犯的错误</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>现象</th>
+<th>原因</th>
+<th>解决办法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>无法识别 <code>node</code> 或 <code>npm</code></td>
+<td>电脑上没有安装 Node</td>
+<td>使用第 12 步中的容器命令</td>
+</tr>
+<tr>
+<td>在你的电脑上显示 “Back: not reachable”</td>
+<td><code>localhost:8000</code> 上没有 back：front 单独运行时这是正常的</td>
+<td>做练习 3，或者不用管它</td>
+</tr>
+<tr>
+<td>在你的电脑上 <code>/documents</code> 返回 <code>502</code></td>
+<td>同上：没有 back</td>
+<td>同上</td>
+</tr>
+<tr>
+<td>修改一句话之后某个测试失败</td>
+<td>测试检查了措辞</td>
+<td>更新测试；尽量检查 <code>id</code></td>
+</tr>
+<tr>
+<td>lint 通过了，页面还是不对</td>
+<td><code>node --check</code> 只检查语法</td>
+<td>运行 <code>npm test</code></td>
+</tr>
+<tr>
+<td>输入为 <code>&lt;b&gt;Hi&lt;/b&gt;</code> 的标题显示出了标签，而不是粗体文字</td>
+<td>没有问题：标题被当作文字显示</td>
+<td>这正是转义在起作用</td>
+</tr>
+<tr>
+<td>“The file is too large (5 MB at most).”</td>
+<td>front 或 back 拒绝了它</td>
+<td>换一个小一点的文件</td>
+</tr>
+<tr>
+<td>“Only PNG, JPEG, GIF, PDF and text files are accepted.”</td>
+<td>back 读取了文件的真实类型</td>
+<td>发送一个真正属于允许类型的文件</td>
+</tr>
+<tr>
+<td>浏览器提示证书有问题</td>
+<td>实验环境自己的证书颁发机构</td>
+<td><a href="TUTORIAL.zh.html">教程</a>第 10 课</td>
+</tr>
+<tr>
+<td>“Something went wrong.”</td>
+<td>back 发送了一个 front 不认识的代码</td>
+<td>把这个代码加到 <code>MESSAGES</code> 中</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="在真实项目中">在真实项目中</h2>
+<p>真实的 front 用框架（Vue、React、Nuxt……）、组件和构建步骤来开发，并在真实的浏览器中测试（例如用 Playwright）。这个仓库中的思路可以原样带过去：启动时读取设置，让一个镜像为所有环境服务；转义每一个外部来的值；用重定向回答表单；文件以流的方式传递，从不信任；把 API 自己的检查当作规则；测试让真实的代码对接一个假的 API。</p>
+
+<footer>由 <code>docs/local/FRONT.zh.md</code> 生成。请修改 Markdown 文件，然后重新运行 <code>python docs/html/build_html.py</code>。</footer>
+</main>
+</div>
+</body>
+</html>

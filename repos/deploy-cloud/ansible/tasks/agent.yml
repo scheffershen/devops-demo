@@ -1,0 +1,42 @@
+# The monitoring agent of a VM (compose/agent): it pushes the VM's numbers and its containers' logs to the ops VM.
+# Included by socle.yml (staging, labs) and by ops.yml (the ops VM itself). Variable: ops_ip.
+- name: Create the folders of the agent
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner }}"
+    group: "{{ item.owner }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: /opt/app-agent, owner: deploy, mode: "0750" }
+    # Small *.prom files other tools write for the agent (scripts/db-backup.sh writes one).
+    - { path: /var/lib/app-metrics, owner: root, mode: "0755" }
+
+- name: Copy the Compose file and the configuration of the agent
+  ansible.builtin.copy:
+    src: "../compose/agent/{{ item }}"
+    dest: "/opt/app-agent/{{ item }}"
+    owner: deploy
+    group: deploy
+    mode: "0640"
+  loop: [compose.yml, config.alloy]
+  register: agent_files
+
+- name: Write the settings of the agent
+  ansible.builtin.copy:
+    dest: /opt/app-agent/.env
+    content: |
+      # Written by Ansible. AGENT_HOST is the label `host` of everything this VM sends.
+      AGENT_HOST={{ inventory_hostname }}
+      OPS_IP={{ ops_ip }}
+    owner: deploy
+    group: deploy
+    mode: "0640"
+  register: agent_env
+
+- name: Start the agent
+  ansible.builtin.command:
+    cmd: "docker compose up -d {{ '--force-recreate' if agent_files.changed or agent_env.changed else '' }}"
+    chdir: /opt/app-agent
+  register: agent_up
+  changed_when: "'Started' in agent_up.stderr or 'Created' in agent_up.stderr or 'Recreated' in agent_up.stderr"

@@ -1,0 +1,2273 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>deploy-cloud 仓库：逐个文件的导览</title>
+<style>
+:root { --fg:#1f2328; --muted:#59636e; --line:#d1d9e0; --soft:#f6f8fa; --accent:#0969da; --quote:#eef6ff; }
+* { box-sizing: border-box; }
+html { scroll-padding-top: 16px; }
+body { margin: 0; color: var(--fg); background: #fff; line-height: 1.75; font-size: 16px;
+  font-family: -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC",
+  "Helvetica Neue", Arial, sans-serif; }
+.layout { display: flex; max-width: 1400px; margin: 0 auto; }
+nav.toc { position: sticky; top: 0; align-self: flex-start; width: 270px; flex: none; max-height: 100vh; overflow: auto;
+  padding: 24px 16px 24px 24px; font-size: 14px; border-right: 1px solid var(--line); }
+nav.toc .home { display: block; margin-bottom: 12px; font-weight: 600; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; }
+nav.toc li { margin: 4px 0; line-height: 1.45; }
+nav.toc a { color: var(--muted); text-decoration: none; }
+nav.toc a:hover { color: var(--accent); }
+main { flex: 1; min-width: 0; padding: 24px 48px 64px; max-width: 1100px; }
+h1, h2, h3, h4 { line-height: 1.35; margin: 1.6em 0 .6em; }
+h1 { font-size: 2em; margin-top: .4em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h2 { font-size: 1.5em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h3 { font-size: 1.25em; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+p, ul, ol, blockquote, pre, .table { margin: 0 0 1em; }
+code { font-family: Consolas, "SFMono-Regular", Menlo, "Microsoft YaHei", monospace; font-size: .88em;
+  background: rgba(175,184,193,.2); padding: .15em .35em; border-radius: 5px; }
+pre { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow: auto;
+  line-height: 1.5; }
+pre code { background: none; padding: 0; font-size: .86em; }
+blockquote { margin-left: 0; padding: 10px 16px; background: var(--quote); border-left: 4px solid var(--accent);
+  border-radius: 0 8px 8px 0; }
+blockquote > :last-child { margin-bottom: 0; }
+.table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .95em; }
+th, td { border: 1px solid var(--line); padding: 6px 12px; vertical-align: top; text-align: left; }
+th { background: var(--soft); font-weight: 600; }
+tr:nth-child(2n) td { background: #fbfcfd; }
+img { max-width: 100%; height: auto; }
+p > img:only-child { display: block; margin: 8px auto; border: 1px solid var(--line); border-radius: 10px; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
+@media (max-width: 900px) { nav.toc { display: none; } main { padding: 16px 20px 48px; } }
+@media print { nav.toc { display: none; } main { max-width: none; padding: 0; } a { color: inherit; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc"><a class="home" href="../index.html">← 全部指南</a>
+<ol>
+<li><a href="#第-1-步--地图十个条目三种文件">第 1 步 — 地图：十个条目，三种文件</a></li>
+<li><a href="#第-2-步--四种事实文件">第 2 步 — 四种事实文件</a></li>
+<li><a href="#第-3-步--流水线gitlab-ciyml">第 3 步 — 流水线：.gitlab-ci.yml</a></li>
+<li><a href="#第-4-步--工具箱scriptslibsh">第 4 步 — 工具箱：scripts/lib.sh</a></li>
+<li><a href="#第-5-步--scriptsvalidatesh不需要任何服务器的检查">第 5 步 — scripts/validate.sh：不需要任何服务器的检查</a></li>
+<li><a href="#第-6-步--scriptsstaging-wait-imagessh作业-prepare">第 6 步 — scripts/staging-wait-images.sh：作业 prepare</a></li>
+<li><a href="#第-7-步--从模板得到一台虚拟机terraform">第 7 步 — 从模板得到一台虚拟机：terraform/</a></li>
+<li><a href="#第-8-步--一台为站点准备好的虚拟机staging-infrash-和-ansiblesocleyml">第 8 步 — 一台为站点准备好的虚拟机：staging-infra.sh 和 ansible/socle.yml</a></li>
+<li><a href="#第-9-步--虚拟机自己的数据库composemysql-和-db-backupsh">第 9 步 — 虚拟机自己的数据库：compose/mysql 和 db-backup.sh</a></li>
+<li><a href="#第-10-步--部署预发布环境composestaging-和-staging-deploysh">第 10 步 — 部署预发布环境：compose/staging 和 staging-deploy.sh</a></li>
+<li><a href="#第-11-步--scriptsstaging-e2esh以访客身份做-21-项检查">第 11 步 — scripts/staging-e2e.sh：以访客身份做 21 项检查</a></li>
+<li><a href="#第-12-步--scriptsrelease-recordsh一对测试过的版本得到名称">第 12 步 — scripts/release-record.sh：一对测试过的版本得到名称</a></li>
+<li><a href="#第-13-步--实验室的按钮cilaboymlprod-chaineshdeployeryml">第 13 步 — 实验室的按钮：ci/labo.yml、prod-chaine.sh、deployer.yml</a></li>
+<li><a href="#第-14-步--监控composeagentcomposeopsansibleopsyml">第 14 步 — 监控：compose/agent、compose/ops、ansible/ops.yml</a></li>
+<li><a href="#第-15-步--所有内容汇总在一页上">第 15 步 — 所有内容汇总在一页上</a></li>
+</ol>
+</nav>
+<main>
+<h1 id="deploy-cloud-仓库逐个文件的导览">deploy-cloud 仓库：逐个文件的导览</h1>
+<p><a href="../../cloud/DEPLOY.md">English</a> · <strong>中文</strong> · 返回<a href="CLOUD.zh.html">把实验环境的站点装到 OVHcloud</a></p>
+<p><code>repos/deploy-cloud</code> 是把实验环境的站点装到 OVHcloud 的那个仓库。它有 53 个文件，大约 2,800 行，而且它什么都不构建：它说明<strong>哪些版本在哪里运行</strong>，并存放把它们送到那里的工具。它是照着一个真实的生产仓库的样子做的：Terraform 创建服务器，每台服务器保存自己的数据库并且每晚备份，一个作业记录发布版本，一套监控栈看着全部。这份导览会打开每个文件夹和每个脚本，说明每一行或每一段做什么。读它不需要安装任何东西。想跟着看的话，在编辑器里打开文件夹 <code>repos\deploy-cloud</code>，把它放在本页旁边。</p>
+<p><a href="CLOUD.zh.html">把实验环境的站点装到 OVHcloud</a> 一步一步告诉你要<strong>做</strong>什么。本页告诉你，<strong>你做完之后</strong>这个仓库做了什么。本地实验环境的仓库也有一份同样的导览：<a href="../local/DEPLOY.zh.html">deploy 仓库：导览</a>。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>步骤</th>
+<th>你打开</th>
+<th>你学到</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>整个文件夹</td>
+<td>每个文件夹是做什么用的</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>site.env</code>、<code>staging.yml</code>、<code>releases/</code>、<code>clients/</code></td>
+<td>存放事实的四个文件</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>.gitlab-ci.yml</code></td>
+<td>哪个作业在什么时候运行</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>scripts/lib.sh</code></td>
+<td>所有脚本共用的工具</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>scripts/validate.sh</code></td>
+<td>不需要任何服务器的检查</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>scripts/staging-wait-images.sh</code></td>
+<td>一个作业怎样等待镜像</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>terraform/</code></td>
+<td>一台虚拟机怎样被克隆出来，又怎样自己完成设置</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>scripts/staging-infra.sh</code>、<code>ansible/socle.yml</code></td>
+<td>一台新虚拟机怎样为站点做好准备</td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>compose/mysql</code>、<code>scripts/db-backup.sh</code></td>
+<td>虚拟机自己的数据库，以及它的备份</td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>compose/staging</code>、<code>scripts/staging-deploy.sh</code></td>
+<td>预发布环境怎样通过 SSH 部署</td>
+</tr>
+<tr>
+<td>11</td>
+<td><code>scripts/staging-e2e.sh</code></td>
+<td>流水线以访客身份做的 21 项检查</td>
+</tr>
+<tr>
+<td>12</td>
+<td><code>scripts/release-record.sh</code></td>
+<td>一对测试过的版本怎样得到名称</td>
+</tr>
+<tr>
+<td>13</td>
+<td><code>ci/labo.yml</code>、<code>scripts/prod-chaine.sh</code>、<code>ansible/deployer.yml</code></td>
+<td>一个实验室的按钮，和它的三个作业</td>
+</tr>
+<tr>
+<td>14</td>
+<td><code>compose/agent</code>、<code>compose/ops</code>、<code>ansible/ops.yml</code></td>
+<td>监控</td>
+</tr>
+<tr>
+<td>15</td>
+<td>本页</td>
+<td>所有内容汇总在一页上</td>
+</tr>
+</tbody>
+</table></div>
+<p><img src="../../diagrams/dcloud-01-map.zh.svg" alt="deploy-cloud 的文件夹，以及谁读取它们" loading="lazy" /></p>
+<p><strong>怎么读这一页。</strong> 图是会动的：圆点沿着箭头移动，把过程重放一遍。每张图的底部都说明了它的颜色代表什么。名为<strong>行</strong>的表格指的是编辑器显示的行号。文件里以 <code>#</code> 开头的行是注释：它是写给读者看的说明，计算机会跳过它。每一步都以一个<strong>速查</strong>框结束；第 15 步把它们汇总起来。</p>
+<p><strong>开始之前，先认识三个词。</strong></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>词</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>作业</td>
+<td>流水线的一项工作。GitLab 把它交给 runner，runner 在虚拟机 <code>applab</code> 上的一个全新容器里运行它</td>
+</tr>
+<tr>
+<td>脚本</td>
+<td>一个写着命令的文本文件，从上到下执行。这里的脚本都是 <code>sh</code> 脚本</td>
+</tr>
+<tr>
+<td>变量</td>
+<td>一个保存着值的名字：<code>$STAGING_HOST</code> 的意思是“<code>STAGING_HOST</code> 的值”</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="第-1-步--地图十个条目三种文件">第 1 步 — 地图：十个条目，三种文件</h2>
+<pre><code>deploy-cloud/
+├── site.env                  the addresses of this installation
+├── staging.yml               the pair of versions staging runs
+├── releases/1.1.0.yml        a pair, frozen under a name
+├── clients/demo/instance.yml one lab
+├── .gitlab-ci.yml            the pipeline
+├── ci/labo.yml               the jobs of one lab
+├── scripts/                  one script per job, lib.sh, db-backup.sh
+├── compose/                  staging, prod (a site) · mysql · agent · ops
+├── terraform/                the VMs
+└── ansible/                  what is installed on a VM
+</code></pre>
+<p>每个文件都属于三种之一：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>种类</th>
+<th>文件</th>
+<th>谁修改它</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>事实</strong>：什么必须为真</td>
+<td><code>site.env</code>、<code>staging.yml</code>、<code>releases/</code>、<code>clients/</code></td>
+<td>你，back 和 front 的 <code>staging:bump</code> 作业，以及作业 <code>release:record</code></td>
+</tr>
+<tr>
+<td><strong>编排</strong>：哪个作业，什么时候</td>
+<td><code>.gitlab-ci.yml</code>、<code>ci/labo.yml</code></td>
+<td>几乎没有人</td>
+</tr>
+<tr>
+<td><strong>工具</strong>：一个作业怎样完成工作</td>
+<td><code>scripts/</code>、<code>compose/</code>、<code>terraform/</code>、<code>ansible/</code></td>
+<td>几乎没有人</td>
+</tr>
+</tbody>
+</table></div>
+<p>一次部署，就是对一个<strong>事实</strong>文件的一次修改，并提交到 git。工具发现这个修改，让服务器与它一致。没有人在服务器上敲命令。</p>
+<p><strong>这个仓库里没有什么。</strong> 没有密码，也没有秘密密钥：它们是 GitLab 的 CI/CD 变量。也没有任何东西去创建网关、虚拟机 <code>applab</code>、模板或存储桶：这些是在另一份指南里手工创建的，只创建一次。</p>
+<blockquote>
+<p><strong>速查 — 第 1 步</strong></p>
+<ul>
+<li>🧾 <strong>事实</strong>：<code>site.env</code>（在哪里）、<code>staging.yml</code> 和 <code>releases/</code>（哪些版本）、<code>clients/</code>（哪些实验室）</li>
+<li>🎼 <strong>编排</strong>：<code>.gitlab-ci.yml</code> 和 <code>ci/labo.yml</code></li>
+<li>🧰 <strong>工具</strong>：<code>scripts/</code>、<code>compose/</code>、<code>terraform/</code>、<code>ansible/</code></li>
+<li>✅ <strong>记住</strong>：部署就是修改一个事实文件，然后推送</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-2-步--四种事实文件">第 2 步 — 四种事实文件</h2>
+<h3 id="siteenv东西在哪里"><code>site.env</code>：东西在哪里</h3>
+<p>这是第一次推送之前你唯一必须填写的文件。它有 47 行，其中 23 行是值，分成六组。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>名称</th>
+<th>它保存什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1–3</td>
+<td>注释</td>
+<td>这个文件的规则：地址写在这里，机密绝不写在这里</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>REGISTRY</code></td>
+<td>公司 GitLab 的镜像仓库，带端口</td>
+</tr>
+<tr>
+<td>10–12</td>
+<td><code>NET_PREFIX</code>、<code>NET_GATEWAY</code>、<code>NET_DNS</code></td>
+<td>私有网络：Terraform 创建的每台虚拟机都得到这三项</td>
+</tr>
+<tr>
+<td>15</td>
+<td><code>OPS_IP</code></td>
+<td>虚拟机 <code>applab</code>：runner 和监控</td>
+</tr>
+<tr>
+<td>20–25</td>
+<td><code>VSPHERE_SERVER</code> … <code>VSPHERE_NETWORK</code></td>
+<td>vSphere 把新虚拟机放在哪里：vCenter、数据中心、集群、资源池、数据存储、端口组</td>
+</tr>
+<tr>
+<td>27</td>
+<td><code>VSPHERE_TEMPLATE</code></td>
+<td>每台虚拟机都从它克隆出来的模板</td>
+</tr>
+<tr>
+<td>30</td>
+<td><code>STAGING_HOST</code></td>
+<td>预发布环境的公网名称：网关的一条路由</td>
+</tr>
+<tr>
+<td>31–34</td>
+<td><code>STAGING_VM_IP</code>、<code>_CPU</code>、<code>_MEMORY_MB</code>、<code>_DISK_GB</code></td>
+<td>staging 虚拟机的地址和规格</td>
+</tr>
+<tr>
+<td>38–39</td>
+<td><code>S3_ENDPOINT</code>、<code>S3_REGION</code></td>
+<td>Object Storage 的地址</td>
+</tr>
+<tr>
+<td>41–42</td>
+<td><code>STAGING_S3_BUCKET</code>、<code>STAGING_S3_ACCESS_KEY</code></td>
+<td>预发布环境的存储桶，以及它的 S3 密钥的<strong>名称</strong></td>
+</tr>
+<tr>
+<td>43</td>
+<td><code>PROD_DEMO_S3_ACCESS_KEY</code></td>
+<td>实验室 demo 的 S3 密钥的名称</td>
+</tr>
+<tr>
+<td>47</td>
+<td><code>GRAFANA_HOST</code></td>
+<td>监控页面的公网名称</td>
+</tr>
+</tbody>
+</table></div>
+<p>一个 S3 密钥有两半。<strong>访问密钥</strong>是一个名称，像登录名：它放在这里。<strong>秘密密钥</strong>是密码：它是一个 CI/CD 变量。这个文件只有简单的 <code>NAME=value</code> 行，因为 <code>scripts/lib.sh</code> 用一条命令就把它读进来（第 4 步）。</p>
+<h3 id="stagingyml预发布环境运行什么"><code>staging.yml</code>：预发布环境运行什么</h3>
+<pre><code class="language-yaml">front: sha-ce78123c
+back: sha-d07c2d11
+</code></pre>
+<p>重要的只有两行，第 4 行和第 5 行。每一行用<strong>标签</strong>指明一个镜像：<code>sha-</code> 加上构建它的那次提交的前 8 个字符。你永远不用编辑这个文件。back 和 front 的作业 <code>staging:bump</code> 在每次推送到 <code>dev</code> 之后写入自己的那一行，这次提交会启动本仓库的流水线。</p>
+<h3 id="releases110yml一对版本冻结起来"><code>releases/1.1.0.yml</code>：一对版本，冻结起来</h3>
+<p>同样的两行，放在一个版本号下面。一个发布版本，就是<strong>一起</strong>通过了预发布环境检查的一对版本。文件写好之后就不再改变：<code>1.1.0</code> 永远指同样的两个镜像。这个文件也不用你来写：作业 <code>release:record</code> 会提议它（第 12 步）。</p>
+<h3 id="clientsdemoinstanceyml一个实验室"><code>clients/demo/instance.yml</code>：一个实验室</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>键</th>
+<th>它说明什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3</td>
+<td><code>name: Demo Lab</code></td>
+<td>站点显示的名称</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>release: 1.1.0</code></td>
+<td>这个实验室运行 <code>releases/</code> 里的哪个文件</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>vm_ip</code></td>
+<td>实验室的虚拟机在私有网络上的地址</td>
+</tr>
+<tr>
+<td>8–10</td>
+<td><code>vm_cpu</code>、<code>vm_memory_mb</code>、<code>vm_disk_gb</code></td>
+<td>这台虚拟机的规格</td>
+</tr>
+<tr>
+<td>12</td>
+<td><code>host</code></td>
+<td>实验室站点的公网名称</td>
+</tr>
+<tr>
+<td>14</td>
+<td><code>bucket</code></td>
+<td>实验室在 Object Storage 里的存储桶</td>
+</tr>
+<tr>
+<td>17</td>
+<td><code>replicas: 2</code></td>
+<td>一次部署启动的 front 和 back 的副本数</td>
+</tr>
+<tr>
+<td>18</td>
+<td><code>max_replicas: 4</code></td>
+<td>最多允许的副本数：网关认识四个端口</td>
+</tr>
+</tbody>
+</table></div>
+<p>要把一个实验室换到另一个发布版本，你修改第 4 行，然后推送。“发布到生产环境”的全部动作就是这样。第 7 到 10 行就足够让 Terraform 创建这台服务器：没有别的文件描述它。</p>
+<p><img src="../../diagrams/dcloud-03-values.zh.svg" alt="staging 的 back 的每一项设置从哪里来" loading="lazy" /></p>
+<blockquote>
+<p><strong>速查 — 第 2 步</strong></p>
+<ul>
+<li>📍 <strong><code>site.env</code></strong>：地址、vSphere 名称和密钥的<strong>名称</strong>；只填写一次</li>
+<li>🔖 <strong><code>staging.yml</code></strong>：两个标签，由 <code>staging:bump</code> 写入，绝不由你来写</li>
+<li>🧊 <strong><code>releases/X.Y.Z.yml</code></strong>：一对永不改变的版本，由 <code>release:record</code> 提议</li>
+<li>🏷️ <strong><code>clients/&lt;lab&gt;/instance.yml</code></strong>：实验室的虚拟机，以及 <code>release:</code>，要发布时你修改的那一行</li>
+<li>✅ <strong>记住</strong>：访问密钥是一个名称；秘密密钥是一个 CI/CD 变量</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-3-步--流水线gitlab-ciyml">第 3 步 — 流水线：<code>.gitlab-ci.yml</code></h2>
+<p>这个文件告诉 GitLab 有哪些作业，以及它们什么时候运行。它有 137 行。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>它做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5–10</td>
+<td><code>workflow</code>：什么时候才会有一条流水线。合并请求一条，推送到分支一条，同一次提交绝不会两条都有</td>
+</tr>
+<tr>
+<td>13</td>
+<td><code>stages</code>：流水线的各列，从左到右。<code>prod</code> 放一个实验室的按钮，<code>prod:demo</code> 放它的三个作业，<code>ops</code> 放监控</td>
+</tr>
+<tr>
+<td>15–18</td>
+<td><code>include</code>：读取 <code>ci/labo.yml</code> 一次，带上 <code>lab: demo</code>。这样就创建了实验室的四个作业（第 13 步）</td>
+</tr>
+<tr>
+<td>20–21</td>
+<td><code>default: image</code>：除非作业另有说明，它在一个带有 Docker 客户端的容器里运行</td>
+</tr>
+<tr>
+<td>23–25</td>
+<td><code>.on-main</code>：一条有名字的规则。使用它的作业只在 <code>main</code> 上运行，绝不在合并请求里运行</td>
+</tr>
+<tr>
+<td>28–33</td>
+<td><code>.machines</code>：第二个共用的块：Terraform 镜像，再加上 Ansible、SSH、<code>curl</code> 和 <code>jq</code>。创建或准备机器的作业使用它（<code>extends</code>）</td>
+</tr>
+<tr>
+<td>35–39</td>
+<td><code>validate</code>：每条流水线都运行。工作只有一行：<code>sh scripts/validate.sh</code></td>
+</tr>
+<tr>
+<td>41–53</td>
+<td><code>prepare</code>：等待镜像，然后把 <code>tags.env</code> 发布为一份 <strong>dotenv 报告</strong>：GitLab 把它的各行变成后续作业的变量</td>
+</tr>
+<tr>
+<td>58–65</td>
+<td><code>infra:staging</code>：让 staging 虚拟机存在并且准备就绪（第 7 到 9 步）</td>
+</tr>
+<tr>
+<td>67–83</td>
+<td><code>deploy:staging</code>：等待 <code>prepare</code> 和 <code>infra:staging</code>（<code>needs</code>），加上一个 SSH 客户端，然后是一个脚本</td>
+</tr>
+<tr>
+<td>85–103</td>
+<td><code>e2e:staging</code>：一个脚本；它的结果保留 7 天，显示在流水线的 <strong>Tests</strong> 标签页里</td>
+</tr>
+<tr>
+<td>107–120</td>
+<td><code>release:record</code>：一个手动作业，在一个带有 <code>curl</code> 和 <code>jq</code> 的小型 Alpine 镜像里运行</td>
+</tr>
+<tr>
+<td>124–137</td>
+<td><code>ops:apply</code>：一个手动作业，独占一列；<code>needs: []</code> 让它不用等待任何其他作业就能开始</td>
+</tr>
+</tbody>
+</table></div>
+<p>有四个词在每个作业里都会出现：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>词</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tags: [staging-runner]</code></td>
+<td>哪个 runner 可以接这个作业。另一份指南的第 8 步把这些标签给了 <code>applab</code> 的 runner</td>
+</tr>
+<tr>
+<td><code>rules: !reference [.on-main, rules]</code></td>
+<td>“使用名为 <code>.on-main</code> 的规则”：只改一处，所有作业都跟着变</td>
+</tr>
+<tr>
+<td><code>resource_group: staging</code></td>
+<td>两条流水线绝不会同时运行这个作业：第二条会等待</td>
+</tr>
+<tr>
+<td><code>after_script: rm -rf …/.docker-config</code></td>
+<td>删除作业写下的镜像仓库登录信息，即使作业失败了也删除</td>
+</tr>
+</tbody>
+</table></div>
+<p>有两个作业可以用退出码 3 结束，这时 GitLab 显示的是警告，不是失败（第 92–93 行和第 114–115 行）：一个是 <code>e2e:staging</code>，在一条更新的流水线替换了它那一对版本时（第 11 步）；另一个是 <code>release:record</code>，在点击它却没有给出版本时（第 12 步）。</p>
+<p><img src="../../diagrams/dcloud-02-pipeline.zh.svg" alt="deploy-cloud 的流水线：预发布环境六个作业，实验室四个，监控一个" loading="lazy" /></p>
+<blockquote>
+<p><strong>速查 — 第 3 步</strong></p>
+<ul>
+<li>🧱 <strong>阶段</strong>：<code>validate</code> → <code>prepare</code> → <code>infra</code> → <code>deploy</code> → <code>e2e</code> → <code>release</code> → <code>prod</code> → <code>prod:demo</code> → <code>ops</code></li>
+<li>🔀 <strong>在合并请求上</strong>：只有 <code>validate</code> · <strong>在 <code>main</code> 上</strong>：全部</li>
+<li>🔗 <strong><code>needs</code></strong>：它列出的作业一变绿，这个作业就开始</li>
+<li>🖐️ <strong>三个手动作业</strong>：<code>release:record</code>、<code>demo:lancer</code>、<code>ops:apply</code></li>
+<li>✅ <strong>记住</strong>：每个作业只有一行，<code>sh scripts/&lt;something&gt;.sh</code>：工作都在脚本里</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-4-步--工具箱scriptslibsh">第 4 步 — 工具箱：<code>scripts/lib.sh</code></h2>
+<p>每个脚本都以 <code>. scripts/lib.sh</code> 开头。这个点的意思是“读取这个文件，就像它的各行写在这里一样”：脚本就得到了下面所有的名称和工具。这个文件有 132 行。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>名称</th>
+<th>它提供什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5</td>
+<td><code>. ./site.env</code></td>
+<td><code>site.env</code> 里的每个地址都变成一个变量。所以那个文件只用简单的 <code>NAME=value</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>REGISTRY_GROUP</code></td>
+<td><code>app-lab</code>，存放镜像的那个组</td>
+</tr>
+<tr>
+<td>9–11</td>
+<td><code>yaml_get FILE KEY</code></td>
+<td>一行 <code>key: value</code> 的值。<code>yaml_get staging.yml front</code> 打印 <code>sha-ce78123c</code></td>
+</tr>
+<tr>
+<td>14–16</td>
+<td><code>title TEXT</code></td>
+<td>在作业日志里打印 <code>===== TEXT =====</code>，让你看出是哪一步出了问题</td>
+</tr>
+<tr>
+<td>19–26</td>
+<td><code>registry_login</code></td>
+<td>用只读的<strong>部署令牌</strong>（deploy token）让 Docker 登录镜像仓库，登录信息保存在作业自己的文件夹里</td>
+</tr>
+<tr>
+<td>30</td>
+<td><code>GATEWAY_SLOTS=4</code></td>
+<td>网关为每个实验室列出四个端口：一个 front 的副本数绝不能超过它</td>
+</tr>
+<tr>
+<td>35–43</td>
+<td><code>deploy_ssh_setup</code></td>
+<td>在作业里安装用户 <code>deploy</code> 的 SSH 密钥</td>
+</tr>
+<tr>
+<td>46–50</td>
+<td><code>ansible_setup NAME IP</code></td>
+<td>同样的事，然后写入一份<strong>清单（inventory）</strong>：一个只有一行的文件，告诉 Ansible 机器在哪里</td>
+</tr>
+<tr>
+<td>53–58</td>
+<td><code>labs</code></td>
+<td>打印各个实验室的名称：也就是 <code>clients/</code> 里的文件夹</td>
+</tr>
+<tr>
+<td>61–64</td>
+<td><code>STAGING_DB_NAME</code>、<code>db_name LAB</code></td>
+<td>数据库的名称：<code>app_staging</code>，以及实验室 <code>demo</code> 的 <code>app_demo</code></td>
+</tr>
+<tr>
+<td>68–70</td>
+<td><code>site_get HOST PATH</code></td>
+<td>像访客一样获取 <code>https://HOST/PATH</code>；遇到错误页面就失败</td>
+</tr>
+<tr>
+<td>73–75</td>
+<td><code>site_code HOST PATH</code></td>
+<td>同样的请求，但只打印状态码（200、404……）</td>
+</tr>
+<tr>
+<td>79–81</td>
+<td><code>s3_status KEY SECRET BUCKET</code></td>
+<td>用那个密钥向存储请求“列出这个存储桶”：200 表示允许，403 表示拒绝</td>
+</tr>
+<tr>
+<td>84–86</td>
+<td><code>s3_keys KEY SECRET BUCKET</code></td>
+<td>列出一个存储桶里 <code>documents/</code> 下面的文件</td>
+</tr>
+<tr>
+<td>94–132</td>
+<td><code>vm_terraform …</code></td>
+<td>用 Terraform 创建或更新一台虚拟机（第 7 步）</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong><code>yaml_get</code>，逐词解释</strong>（第 10 行）。<code>sed -n &quot;s/^front:[[:space:]]*//p&quot;</code> 只保留以 <code>front:</code> 开头的那一行，并去掉这个开头。<code>head -n 1</code> 保留第一个匹配。第二个 <code>sed</code> 去掉行尾的注释和引号。所以事实文件只使用扁平的 <code>key: value</code> 行：三条小命令就能读取它们，任何作业都不需要 YAML 工具。</p>
+<p><strong><code>deploy_ssh_setup</code>，逐行解释。</strong></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>它做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>36</td>
+<td>变量 <code>PROD_DEPLOY_SSH_KEY</code> 缺失时，用一条清楚的消息停止作业</td>
+</tr>
+<tr>
+<td>37</td>
+<td>在作业的容器里创建文件夹 <code>~/.ssh</code></td>
+</tr>
+<tr>
+<td>39</td>
+<td>把密钥复制到那里，去掉空行，并以一个换行符结尾：没有它，SSH 会拒绝这个密钥</td>
+</tr>
+<tr>
+<td>40</td>
+<td><code>chmod 600</code>：只有所有者可读。别人能读的密钥，SSH 会拒绝</td>
+</tr>
+<tr>
+<td>41</td>
+<td>写入一份 SSH 配置：以 <code>deploy</code> 身份连接，使用这个密钥，并信任第一次遇到的主机</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong><code>: &quot;${NAME:?message}&quot;</code></strong> 在很多脚本里出现。它的意思是：“如果 <code>NAME</code> 为空，就在这里停止，并打印这条消息”。这样，作业会在第一行就失败，并给出一句话，而不是晚些时候留下一个谜。</p>
+<blockquote>
+<p><strong>速查 — 第 4 步</strong></p>
+<ul>
+<li>📎 <strong><code>. scripts/lib.sh</code></strong>：每个脚本的第一行工作；它读取 <code>site.env</code></li>
+<li>🔍 <strong><code>yaml_get FILE KEY</code></strong>：读取事实文件里的一个值</li>
+<li>🔑 <strong><code>deploy_ssh_setup</code>、<code>ansible_setup</code></strong>：作业从此能以 <code>deploy</code> 身份连到一台虚拟机</li>
+<li>🧪 <strong><code>s3_status</code></strong>：“这个密钥能打开那个存储桶吗？”：答案是 200 或 403</li>
+<li>✅ <strong>记住</strong>：<code>: &quot;${NAME:?…}&quot;</code> 在变量缺失时让作业尽早停止</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-5-步--scriptsvalidatesh不需要任何服务器的检查">第 5 步 — <code>scripts/validate.sh</code>：不需要任何服务器的检查</h2>
+<p>作业 <code>validate</code> 在每次推送和每个合并请求上运行这个脚本。它不需要任何机密，也不连接任何服务器，所以在任何分支上运行都是安全的。<code>validate</code> 变红会阻止合并。129 行。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>它做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5</td>
+<td><code>set -eu</code>：在第一条失败的命令处停止（<code>e</code>），在第一个不存在的变量处停止（<code>u</code>）</td>
+</tr>
+<tr>
+<td>8–9</td>
+<td>一个计数器，以及 <code>fail</code>：打印 <code>ERROR: …</code> 并加一。脚本继续运行，好一次显示<strong>所有</strong>错误</td>
+</tr>
+<tr>
+<td>11–13</td>
+<td><code>result</code>：只有当 <code>NAME</code> 没有增加错误时，才打印 <code>NAME ok</code></td>
+</tr>
+<tr>
+<td>14</td>
+<td><code>tag_ok</code>：标签必须是 <code>sha-</code> 加 8 个字符的样子，或者是 <code>vX.Y.Z</code></td>
+</tr>
+<tr>
+<td>17–22</td>
+<td><strong><code>site.env</code></strong>：如果 <code>example.com</code>、<code>xxxxxxxx</code> 或 <code>replace-with</code> 还留在 <code>site.env</code> 或某个实验室文件的某个值里，就失败</td>
+</tr>
+<tr>
+<td>24–30</td>
+<td><strong><code>staging.yml</code></strong>：两行都存在，并且都是有效的标签。<code>latest</code> 会被拒绝</td>
+</tr>
+<tr>
+<td>32–40</td>
+<td><strong><code>releases/</code></strong>：每个发布版本文件都有两个有效的标签</td>
+</tr>
+<tr>
+<td>43–44</td>
+<td>两个小测试：<code>ip_ok</code>（四个数字和三个点）和 <code>number_ok</code>（一个数字，并且不小于某个值）</td>
+</tr>
+<tr>
+<td>46–48</td>
+<td>记下已经被占用的名称、地址和存储桶，用来拒绝重复使用其中之一的实验室</td>
+</tr>
+<tr>
+<td>52–66</td>
+<td><strong>网络和 staging 虚拟机</strong>：四个地址、前缀、虚拟机的规格，并且没有空着的 <code>VSPHERE_…</code> 行</td>
+</tr>
+<tr>
+<td>68–104</td>
+<td><strong><code>clients/</code></strong>：每个实验室检查一遍，细节见下文</td>
+</tr>
+<tr>
+<td>106–107</td>
+<td><code>compose/</code> 里的任何镜像都不能使用标签 <code>latest</code></td>
+</tr>
+<tr>
+<td>109–122</td>
+<td>对五个 Compose 文件运行 <code>docker compose config -q</code>，使用假的值：文件里的拼写错误在这里就被抓住</td>
+</tr>
+<tr>
+<td>124–129</td>
+<td>有一个或多个错误：打印错误数，并以 <code>exit 1</code> 结束，作业因此变红</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>对一个实验室的检查</strong>（第 69–104 行）：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>它拒绝</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>74–76</td>
+<td>缺少 <code>name</code>、<code>release</code>、<code>vm_ip</code>、<code>vm_cpu</code>、<code>vm_memory_mb</code>、<code>vm_disk_gb</code>、<code>host</code> 或 <code>bucket</code> 的实验室文件</td>
+</tr>
+<tr>
+<td>77–78</td>
+<td>在 <code>releases/</code> 里没有对应文件的 <code>release:</code></td>
+</tr>
+<tr>
+<td>81–83</td>
+<td>不是主机名、或者已经被另一个站点使用的 <code>host</code></td>
+</tr>
+<tr>
+<td>84–86</td>
+<td>不是地址、或者已经被网关、<code>applab</code>、staging 或另一个实验室占用的 <code>vm_ip</code></td>
+</tr>
+<tr>
+<td>87–89</td>
+<td>没有 CPU、内存少于 2048 MB 或磁盘少于 20 GB 的虚拟机</td>
+</tr>
+<tr>
+<td>90–93</td>
+<td>名称被 S3 拒绝的 <code>bucket</code>，或者另一个环境已经在用的存储桶</td>
+</tr>
+<tr>
+<td>96–101</td>
+<td>不满足 1 ≤ <code>replicas</code> ≤ <code>max_replicas</code> ≤ 4 的 <code>replicas</code> 和 <code>max_replicas</code></td>
+</tr>
+<tr>
+<td>102</td>
+<td>在 <code>.gitlab-ci.yml</code> 里没有 <code>include</code> 的实验室：它会没有按钮</td>
+</tr>
+</tbody>
+</table></div>
+<p>在你的 PC 上，在 <code>repos\deploy-cloud</code> 里运行它，和流水线的做法完全一样：</p>
+<pre><code class="language-powershell">docker run --rm -v &quot;${PWD}:/repo&quot; -w /repo -v /var/run/docker.sock:/var/run/docker.sock docker:29.9.3-cli sh scripts/validate.sh
+</code></pre>
+<p>在一份全新的副本上，它以 <code>1 error(s).</code> 结束：原因是 <code>site.env</code> 里的示例值。这正说明检查在起作用。</p>
+<blockquote>
+<p><strong>速查 — 第 5 步</strong></p>
+<ul>
+<li>🛡️ <strong>在哪里运行</strong>：每次推送和每个合并请求；不需要机密，不需要服务器</li>
+<li>🧮 <strong>统计错误</strong>：它把错误全部显示出来，然后只失败一次</li>
+<li>🚫 <strong>拒绝</strong>：示例值、<code>latest</code>、不存在的发布版本、两台虚拟机共用一个地址、两个站点共用一个名称或存储桶</li>
+<li>✅ <strong>记住</strong>：事实文件里的错误在这里就被拦住，到不了任何服务器</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-6-步--scriptsstaging-wait-imagessh作业-prepare">第 6 步 — <code>scripts/staging-wait-images.sh</code>：作业 <code>prepare</code></h2>
+<p><code>staging:bump</code> 只要有<strong>一个</strong>镜像推送完成，就会在这里提交。另一个镜像可能还在构建。这个脚本等待两个镜像都就绪。33 行。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>它做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>9–10</td>
+<td>用 <code>yaml_get</code> 读取 <code>staging.yml</code> 的两个标签</td>
+</tr>
+<tr>
+<td>11</td>
+<td>缺少其中一个时停止</td>
+</tr>
+<tr>
+<td>14</td>
+<td><code>registry_login</code>：作业现在可以向镜像仓库查询了</td>
+</tr>
+<tr>
+<td>16</td>
+<td>最长等待时间：600 秒，除非变量 <code>WAIT_MAX_SECONDS</code> 另有规定</td>
+</tr>
+<tr>
+<td>18–19</td>
+<td>为两个镜像分别拼出完整名称：镜像仓库、组、名称、标签</td>
+</tr>
+<tr>
+<td>20</td>
+<td><code>docker manifest inspect</code>：问镜像仓库“你有这个镜像吗？”，但不下载它</td>
+</tr>
+<tr>
+<td>21–24</td>
+<td>等得太久：说明缺的是哪个镜像，然后失败</td>
+</tr>
+<tr>
+<td>25–27</td>
+<td>否则说明自己正在等待，休眠 15 秒，再问一次</td>
+</tr>
+<tr>
+<td>32</td>
+<td>把 <code>FRONT_TAG</code>、<code>BACK_TAG</code> 和 <code>STAGING_HOST</code> 写入 <code>tags.env</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><code>tags.env</code> 就是 <code>.gitlab-ci.yml</code> 里的 <strong>dotenv 报告</strong>：<code>deploy:staging</code>、<code>e2e:staging</code> 和 <code>release:record</code> 以变量的形式收到这三个名称。这一对版本只在这里读取<strong>一次</strong>，流水线后面的每个作业都使用同一对版本。</p>
+<blockquote>
+<p><strong>速查 — 第 6 步</strong></p>
+<ul>
+<li>⏳ <strong>等待</strong> <code>staging.yml</code> 的两个镜像，最多 10 分钟</li>
+<li>📨 <strong>交出</strong> <code>FRONT_TAG</code>、<code>BACK_TAG</code>、<code>STAGING_HOST</code>，通过 <code>tags.env</code></li>
+<li>🔴 <strong>变红并显示 <code>still missing</code></strong>：back 或 front 的某个 <code>image:build</code> 作业还没变绿；等它变绿后重试 <code>prepare</code></li>
+<li>✅ <strong>记住</strong>：一条流水线，一对版本，只读取一次</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-7-步--从模板得到一台虚拟机terraform">第 7 步 — 从模板得到一台虚拟机：<code>terraform/</code></h2>
+<p><strong>Terraform</strong> 是这样一个工具：它读取一份“应该存在什么”的描述，与实际存在的东西比较，然后补上差异。这份描述在 <code>terraform/</code> 里；在这里它只描述虚拟机，别的什么都不描述。</p>
+<h3 id="terraformmodulesinstancemaintf一台虚拟机的配方"><code>terraform/modules/instance/main.tf</code>：一台虚拟机的配方</h3>
+<p><strong>模块</strong>是一份可以多次使用的配方。这一份创建<strong>一台</strong>虚拟机。153 行，分成三个部分。</p>
+<p><strong>第 1 部分，第 8–68 行：虚拟机第一次启动时读取的文本。</strong> 模板是 Ubuntu 的<strong>云镜像</strong>。它里面有一个程序 <strong>cloud-init</strong>，只在第一次启动时运行一次，按一段文本说的去做。这段文本由 Terraform 来写。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>这段文本说什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10–25</td>
+<td>网络：不用 DHCP，使用这个固定地址、这个网关、这个 DNS 服务器，用在名称以 <code>en</code> 开头的网卡上</td>
+</tr>
+<tr>
+<td>30</td>
+<td>虚拟机的主机名</td>
+</tr>
+<tr>
+<td>33–40</td>
+<td>一个用户 <code>deploy</code>：属于 <code>sudo</code> 组并且提权时不用输入密码，自己没有密码（<code>lock_passwd</code>），只允许一个 SSH 密钥</td>
+</tr>
+<tr>
+<td>41–42</td>
+<td>不能用密码登录，不能以 <code>root</code> 身份登录</td>
+</tr>
+<tr>
+<td>44–61</td>
+<td>要写入的三个文件：SSH 加固、“不要再动网络”，以及第 10–25 行的网络设置</td>
+</tr>
+<tr>
+<td>62–65</td>
+<td>两条命令：删除默认的网络文件，应用我们自己的</td>
+</tr>
+</tbody>
+</table></div>
+<p>这段文本里只有密钥的<strong>公开</strong>那一半。<code>yamlencode</code>（第 10 行和第 29 行）把 Terraform 的值转成 YAML，所以不会有引号放错位置。</p>
+<p><strong>第 2 部分，第 71–98 行：六次查找。</strong> 每个 <code>data</code> 块按名称向 vSphere 查询一样东西：数据中心、集群、资源池、数据存储、网络、模板。<code>site.env</code> 里写错的名称会在这里失败，消息里带着这个名称。</p>
+<p><strong>第 3 部分，第 101–153 行：虚拟机。</strong></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>它做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>102–110</td>
+<td>它的名称、一条写着“由 Terraform 创建”的备注、它放在哪里、它的 CPU 和内存，以及从模板复制过来的三项设置</td>
+</tr>
+<tr>
+<td>115</td>
+<td>不花很长时间等待虚拟机的地址：下一个作业自己会等待 SSH</td>
+</tr>
+<tr>
+<td>117–120</td>
+<td>一块网卡，接在私有端口组上</td>
+</tr>
+<tr>
+<td>124–126</td>
+<td>保留虚拟光驱：第 1 部分的文本就是通过它到达虚拟机的</td>
+</tr>
+<tr>
+<td>128–132</td>
+<td>磁盘：按要求的大小，绝不小于模板的磁盘，并且是精简置备（只占用它实际用到的空间）</td>
+</tr>
+<tr>
+<td>134–137</td>
+<td><code>clone</code>：复制模板</td>
+</tr>
+<tr>
+<td>140–146</td>
+<td><code>vapp properties</code>：把虚拟机的名称和那段文本交给它，文本用 base64 编码</td>
+</tr>
+<tr>
+<td>148–152</td>
+<td><code>ignore_changes</code>：虚拟机一旦存在，文本或模板的改动就不起任何作用。cloud-init 只运行过一次；要重新配置，用 Ansible</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>variables.tf</code> 列出这份配方需要什么；<code>versions.tf</code> 指明与 vSphere 通信的插件（<code>vmware/vsphere</code>）。</p>
+<h3 id="terraformvm这份配方用于预发布环境和每个实验室"><code>terraform/vm/</code>：这份配方，用于预发布环境和每个实验室</h3>
+<p><code>main.tf</code> 有 43 行。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>它做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>6–18</td>
+<td>Terraform 自身的设置。<code>backend &quot;http&quot; {}</code> 的意思是：把<strong>状态</strong>保存在一台 Web 服务器上，这台服务器就是 GitLab</td>
+</tr>
+<tr>
+<td>21–26</td>
+<td>到 vCenter 的连接：它的地址、一个用户和一个密码</td>
+</tr>
+<tr>
+<td>28–35</td>
+<td>调用模块一次</td>
+</tr>
+<tr>
+<td>37–43</td>
+<td>返回虚拟机的名称和地址</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>状态</strong>是 Terraform 对自己创建过什么的记忆。没有它，第二次运行会试图再创建一次虚拟机。同一个文件夹既用于预发布环境，也用于每个实验室：各自在 GitLab 里有<strong>自己的状态</strong>（<code>staging</code>、<code>demo</code>），所以它们绝不会混在一起。</p>
+<h3 id="vm_terraform在-scriptslibsh-里一个函数运行全部"><code>vm_terraform</code>，在 <code>scripts/lib.sh</code> 里：一个函数运行全部</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>它做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>95–96</td>
+<td>vSphere 用户、它的密码或部署密钥缺失时停止</td>
+</tr>
+<tr>
+<td>98–101</td>
+<td>告诉 Terraform 它的状态在哪里：在这个 GitLab 项目里，用交给它的那个名称，有作业使用时会被锁住</td>
+</tr>
+<tr>
+<td>103–107</td>
+<td><code>TF_VAR_…</code>：向 Terraform 传值的方式。虚拟机的地址和规格，以及七个 vSphere 名称，作为两小段 JSON 文本传递</td>
+</tr>
+<tr>
+<td>110–112</td>
+<td><code>ssh-keygen -y</code>：从私钥算出公钥。私钥绝不离开作业</td>
+</tr>
+<tr>
+<td>116</td>
+<td><code>terraform init</code>：下载 vSphere 插件，并连接到状态</td>
+</tr>
+<tr>
+<td>117</td>
+<td><code>terraform plan</code>：计算会有什么变化，并保存到文件 <code>tfplan</code>。此时还没有改动任何东西</td>
+</tr>
+<tr>
+<td>118–121</td>
+<td>把计划转成 JSON，用 <code>jq</code> 数出变更数和销毁数；用一句简单的话说出来</td>
+</tr>
+<tr>
+<td>124</td>
+<td>模式 <code>plan</code>：停在这里，绿色</td>
+</tr>
+<tr>
+<td>125</td>
+<td>没有变化：没有什么可应用的</td>
+</tr>
+<tr>
+<td>126–129</td>
+<td>计划要销毁或替换虚拟机：作业<strong>拒绝</strong>，除非启动时带了 <code>PROD_REPLACE_VM=1</code>。数据库就在这台虚拟机上</td>
+</tr>
+<tr>
+<td>130</td>
+<td>否则运行 <code>terraform apply tfplan</code>：完全按计划所说的去做</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p><strong>速查 — 第 7 步</strong></p>
+<ul>
+<li>🧬 <strong>模块 <code>instance</code></strong>：克隆模板，交给它一段文本；其余的由 cloud-init 在第一次启动时完成</li>
+<li>👤 <strong>一台新虚拟机有</strong>：一个用户 <code>deploy</code>、一个密钥、一个固定地址，不能用密码登录</li>
+<li>🧠 <strong>状态</strong>：保存在 GitLab 里（📍 <strong>deploy › Operate › Terraform states</strong>），每个环境一份</li>
+<li>🧯 <strong>会销毁虚拟机的计划</strong>会被拒绝：作业停止并告诉你</li>
+<li>✅ <strong>记住</strong>：<code>plan</code> 展示，<code>apply</code> 执行；作业总是先展示</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-8-步--一台为站点准备好的虚拟机staging-infrash-和-ansiblesocleyml">第 8 步 — 一台为站点准备好的虚拟机：<code>staging-infra.sh</code> 和 <code>ansible/socle.yml</code></h2>
+<h3 id="scriptsstaging-infrash作业-infrastaging"><code>scripts/staging-infra.sh</code>：作业 <code>infra:staging</code></h3>
+<p>37 行，三个部分。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>它做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>12–13</td>
+<td>某个密码或预发布环境的 S3 秘密密钥缺失时停止</td>
+</tr>
+<tr>
+<td>16</td>
+<td><strong>1. 虚拟机</strong>：<code>vm_terraform app-staging staging …</code>，使用 <code>site.env</code> 里的地址和规格，模式是 <code>appliquer</code></td>
+</tr>
+<tr>
+<td>19–20</td>
+<td><strong>2. Ansible</strong>：为 <code>app-staging</code> 准备 SSH 和清单（inventory）</td>
+</tr>
+<tr>
+<td>22</td>
+<td>导出两个数据库密码：Ansible 从环境里读取它们</td>
+</tr>
+<tr>
+<td>23</td>
+<td>运行 playbook <code>ansible/socle.yml</code>，带上数据库的名称和 <code>applab</code> 的地址</td>
+</tr>
+<tr>
+<td>28–31</td>
+<td><strong>3. 隔离</strong>：预发布环境的 S3 密钥能列出预发布环境的存储桶（状态码 200）</td>
+</tr>
+<tr>
+<td>32–37</td>
+<td>对每个实验室：同一个密钥访问实验室的存储桶得到 403。否则作业失败</td>
+</tr>
+</tbody>
+</table></div>
+<p>第 28–37 行检验一个承诺。策略说“这个密钥只能打开这个存储桶”；作业在每条流水线上用密钥本身去试。数据库不需要这样的检验：每个数据库都是它自己那台虚拟机上的一个容器，没有向其他虚拟机开放任何端口。</p>
+<h3 id="ansiblesocleyml每台虚拟机都需要的东西"><code>ansible/socle.yml</code>：每台虚拟机都需要的东西</h3>
+<p><strong>Ansible</strong> 通过 SSH 连接到一台机器，按顺序运行一串<strong>任务</strong>。一个写着任务的文件就是一个 <strong>playbook</strong>。每个任务说明什么必须为真；已经为真的任务什么都不改，所以 playbook 可以在每条流水线上再运行一次。“Socle”是法语，意思是“底座”。93 行；<code>become: true</code>（第 7 行）的意思是“以 root 身份运行，使用 <code>sudo</code>”。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>任务</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>12–14</td>
+<td>最多等待 5 分钟，直到虚拟机接受 SSH：Terraform 刚刚创建了它</td>
+</tr>
+<tr>
+<td>16–19</td>
+<td>等到 cloud-init 完成它的第一次启动</td>
+</tr>
+<tr>
+<td>21–23</td>
+<td>读取关于虚拟机的几项信息（它的 Ubuntu 版本）</td>
+</tr>
+<tr>
+<td>27–37</td>
+<td>让软件包源使用 HTTPS，有改动时刷新软件包列表</td>
+</tr>
+<tr>
+<td>39–46</td>
+<td>软件包服务器 30 秒没有应答时，放弃等待它</td>
+</tr>
+<tr>
+<td>48–57</td>
+<td>安装 <code>docker.io</code>、<code>docker-compose-v2</code>、<code>curl</code> 和 <code>ca-certificates</code></td>
+</tr>
+<tr>
+<td>60–64</td>
+<td>把 <code>deploy</code> 加入组 <code>docker</code>：<code>deploy:staging</code> 以这个用户的身份发送它的 Docker 命令</td>
+</tr>
+<tr>
+<td>66–72</td>
+<td>创建 <code>/opt/app</code>，所有者是 <code>deploy</code></td>
+</tr>
+<tr>
+<td>74–78</td>
+<td>写入一条登录消息，说明这台服务器是什么</td>
+</tr>
+<tr>
+<td>80–83</td>
+<td>运行 <code>docker compose version</code>：证明 Docker 已经就绪</td>
+</tr>
+<tr>
+<td>85–86</td>
+<td>包含 <code>tasks/localdb.yml</code>：数据库（第 9 步）</td>
+</tr>
+<tr>
+<td>88–89</td>
+<td>包含 <code>tasks/agent.yml</code>：监控代理（第 14 步）</td>
+</tr>
+<tr>
+<td>91–93</td>
+<td>一句话：虚拟机准备好了</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>ansible/ansible.cfg</code>（9 行）定下四个习惯：遇到新的主机密钥不提问，安静地选择 Python，输出易读，以及 <code>pipelining</code>，它让每个任务更快。</p>
+<p><img src="../../diagrams/dcloud-06-vm-birth.zh.svg" alt="infra:staging：从模板到一台准备就绪的虚拟机" loading="lazy" /></p>
+<blockquote>
+<p><strong>速查 — 第 8 步</strong></p>
+<ul>
+<li>🪜 <strong><code>infra:staging</code></strong>：Terraform（虚拟机）→ Ansible（底座）→ S3 隔离的证明</li>
+<li>🧱 <strong><code>socle.yml</code></strong>：等待虚拟机，然后是 Docker、<code>/opt/app</code>、数据库、代理</li>
+<li>🔁 <strong>每条流水线</strong>都再运行它一次：一台已经就绪的虚拟机大约花一分钟</li>
+<li>✅ <strong>记住</strong>：没有人登录上去准备服务器</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-9-步--虚拟机自己的数据库composemysql-和-db-backupsh">第 9 步 — 虚拟机自己的数据库：<code>compose/mysql</code> 和 <code>db-backup.sh</code></h2>
+<h3 id="composemysqlcomposeyml"><code>compose/mysql/compose.yml</code></h3>
+<p><strong>Compose</strong> 根据一个文件启动容器。这个文件只启动一个容器。33 行。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>它做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5</td>
+<td><code>name: app-mysql</code>：一个独立的项目，与站点的项目分开。重新部署站点绝不会重启数据库</td>
+</tr>
+<tr>
+<td>9–10</td>
+<td>MySQL 镜像，版本固定；崩溃或重启之后，Docker 会重新启动它</td>
+</tr>
+<tr>
+<td>12</td>
+<td>MySQL 管理员 <code>root</code> 的密码</td>
+</tr>
+<tr>
+<td>15–17</td>
+<td>在<strong>最初那一次</strong>启动时，MySQL 创建这个数据库和这个用户；这个用户在这个数据库上什么都能做，在别处什么都不能做</td>
+</tr>
+<tr>
+<td>18</td>
+<td>MySQL 为它的数据保留多少内存：256 MB，除非另有指定</td>
+</tr>
+<tr>
+<td>20</td>
+<td>数据放在<strong>虚拟机的</strong>文件夹 <code>/srv/app-mysql/data</code> 里：容器没了，数据还在</td>
+</tr>
+<tr>
+<td>22–24</td>
+<td>不发布任何端口。只有网络 <code>app-db</code> 里的容器能连到它，用的名称是 <code>mysql</code></td>
+</tr>
+<tr>
+<td>25–29</td>
+<td>健康检查：每 10 秒问一次“你有应答吗？”</td>
+</tr>
+<tr>
+<td>31–33</td>
+<td>网络有一个固定的名称 <code>app-db</code>，这样站点的 Compose 文件就能加入它</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="ansibletaskslocaldbyml安装它"><code>ansible/tasks/localdb.yml</code>：安装它</h3>
+<p>85 行，七个任务。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>任务</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3–16</td>
+<td>创建五个文件夹。<code>/srv/app-mysql/data</code> 属于用户 999，也就是镜像里的 <code>mysql</code></td>
+</tr>
+<tr>
+<td>18–24</td>
+<td>把 Compose 文件复制到 <code>/opt/app-mysql</code></td>
+</tr>
+<tr>
+<td>26–33</td>
+<td>根据 <code>templates/mysql.env.j2</code> 写入 <code>/opt/app-mysql/.env</code>：两个密码，从作业的环境里读取；<code>no_log</code> 让它们不出现在日志里</td>
+</tr>
+<tr>
+<td>35–40</td>
+<td><code>docker compose up -d --wait</code>：启动数据库，并等到它健康</td>
+</tr>
+<tr>
+<td>42–48</td>
+<td>把 <code>scripts/db-backup.sh</code> 复制到 <code>/usr/local/lib/app-lab/</code></td>
+</tr>
+<tr>
+<td>50–78</td>
+<td>向 <strong>systemd</strong> 描述两样东西（systemd 是在 Linux 机器上启动一切的程序）：一个服务（“运行备份脚本”）和一个定时器（“每晚 02:30”）</td>
+</tr>
+<tr>
+<td>80–85</td>
+<td>打开定时器</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="scriptsdb-backupsh备份"><code>scripts/db-backup.sh</code>：备份</h3>
+<p>这个脚本不在作业里运行：Ansible 把它安装<strong>在虚拟机上</strong>，由定时器在那里启动它。57 行。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>它做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>12–13</td>
+<td><code>set -eu</code>，以及 <code>umask 077</code>：它创建的文件只有 root 可读</td>
+</tr>
+<tr>
+<td>15–16</td>
+<td>备份的种类：<code>daily</code> 或 <code>pre-migrate</code>；其他的一律拒绝</td>
+</tr>
+<tr>
+<td>18–24</td>
+<td>从 <code>/opt/app-mysql/.env</code> 读取数据库的名称和要保留的备份数。这个文件只被读取，绝不被执行</td>
+</tr>
+<tr>
+<td>26–27</td>
+<td>文件放在哪里：<code>/srv/app-mysql/backups/&lt;kind&gt;/&lt;database&gt;-&lt;date&gt;-&lt;time&gt;.sql.gz</code></td>
+</tr>
+<tr>
+<td>32–37</td>
+<td><code>metric</code>：为监控写下两个数字：“上一次运行是什么时候结束的”和“它成功了吗”</td>
+</tr>
+<tr>
+<td>38</td>
+<td><code>fail</code>：一条错误消息，删除没写完的文件，写下“它失败了”这个数字</td>
+</tr>
+<tr>
+<td>40</td>
+<td>数据库的容器不存在时停止</td>
+</tr>
+<tr>
+<td>44–46</td>
+<td><code>mysqldump</code> 在容器<strong>内部</strong>运行，使用容器已经持有的密码。<code>--single-transaction</code> 复制时不阻塞站点。结果被压缩到一个名为 <code>.tmp</code> 的文件里</td>
+</tr>
+<tr>
+<td>47–48</td>
+<td>两项检查：文件是一个有效的压缩文件，并且它的最后一行写着 <code>Dump completed</code></td>
+</tr>
+<tr>
+<td>49</td>
+<td>这之后文件才得到最终的名称：带有最终名称的文件一定是一份完整的备份</td>
+</tr>
+<tr>
+<td>52–54</td>
+<td>轮换：每日备份超过 7 份（<code>pre-migrate</code> 这一种超过 5 份）时，删除最旧的</td>
+</tr>
+<tr>
+<td>56–57</td>
+<td>写下“它成功了”，并说明文件在哪里</td>
+</tr>
+</tbody>
+</table></div>
+<p>备份和数据库在同一台虚拟机上。它们能防住一次坏的迁移或一行被删掉的数据；防不住整台虚拟机的丢失。</p>
+<blockquote>
+<p><strong>速查 — 第 9 步</strong></p>
+<ul>
+<li>🗄️ <strong>每台虚拟机一个 MySQL</strong>：项目 <code>app-mysql</code>，数据在 <code>/srv/app-mysql/data</code>，在网络 <code>app-db</code> 上以 <code>mysql</code> 这个名称访问</li>
+<li>🌙 <strong>每晚 02:30</strong>：<code>/srv/app-mysql/backups/daily/</code>，保留最近 7 份</li>
+<li>🧷 <strong>每次迁移之前</strong>：<code>/srv/app-mysql/backups/pre-migrate/</code>，保留最近 5 份</li>
+<li>📈 <strong>两个数字</strong>在每次运行后送到监控</li>
+<li>✅ <strong>记住</strong>：放在同一台虚拟机上的备份只算半个备份：把它复制到别处</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-10-步--部署预发布环境composestaging-和-staging-deploysh">第 10 步 — 部署预发布环境：<code>compose/staging</code> 和 <code>staging-deploy.sh</code></h2>
+<h3 id="composestagingcomposeyml两个容器"><code>compose/staging/compose.yml</code>：两个容器</h3>
+<p>46 行，两个服务。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>它做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>6</td>
+<td><code>name: app-staging</code>：这个组的名称。容器是 <code>app-staging-back-1</code> 和 <code>app-staging-front-1</code></td>
+</tr>
+<tr>
+<td>10</td>
+<td>back 的镜像：镜像仓库、<code>app-lab/back</code> 和标签。标签缺失时，<code>${BACK_TAG:?BACK_TAG required}</code> 让 Compose 停止</td>
+</tr>
+<tr>
+<td>11</td>
+<td><code>init: true</code>：一个很小的首进程，负责转发停止信号，让容器立刻停止</td>
+</tr>
+<tr>
+<td>12</td>
+<td><code>restart: unless-stopped</code>：崩溃或虚拟机重启之后，Docker 会重新启动它</td>
+</tr>
+<tr>
+<td>14–15</td>
+<td><code>APP_ENV</code>、<code>BRAND_NAME</code>：站点怎样称呼自己</td>
+</tr>
+<tr>
+<td>17</td>
+<td><code>DATABASE_URL</code>：一行，包含用户、密码、主机 <code>mysql</code>、端口和数据库</td>
+</tr>
+<tr>
+<td>19–23</td>
+<td>五个 <code>S3_…</code> 设置：地址、区域、存储桶和密钥的两半</td>
+</tr>
+<tr>
+<td>24</td>
+<td>back 加入两个网络 <code>internal</code> 和 <code>db</code>，并且<strong>不</strong>发布任何端口：虚拟机外面的任何东西都连不到它</td>
+</tr>
+<tr>
+<td>30</td>
+<td>front 的镜像</td>
+</tr>
+<tr>
+<td>33</td>
+<td><code>API_BASE: http://back/api/v1/</code>：front 用服务名调用 back；Docker 把 <code>back</code> 变成一个地址</td>
+</tr>
+<tr>
+<td>36</td>
+<td><code>depends_on: [back]</code>：先启动 back</td>
+</tr>
+<tr>
+<td>37–38</td>
+<td><code>ports: &quot;3000:3000&quot;</code>：虚拟机唯一的门。网关把预发布环境的访客送到这里</td>
+</tr>
+<tr>
+<td>39</td>
+<td>front 只加入 <code>internal</code>：它连不到数据库</td>
+</tr>
+<tr>
+<td>41–46</td>
+<td>两个网络。<code>db</code> 是 <code>external</code> 的：它已经存在，由数据库的项目创建（第 9 步）</td>
+</tr>
+</tbody>
+</table></div>
+<p>每个 <code>${NAME}</code> 都由下面的脚本填入，值来自第 2 步那张图里的三个来源。</p>
+<h3 id="scriptsstaging-deploysh作业-deploystaging"><code>scripts/staging-deploy.sh</code>：作业 <code>deploy:staging</code></h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>它做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10–11</td>
+<td>缺少某个标签或数据库密码时停止</td>
+</tr>
+<tr>
+<td>12</td>
+<td><code>export</code>：让 Compose 能看到标签和镜像仓库</td>
+</tr>
+<tr>
+<td>14</td>
+<td>数据库设置：名称是 <code>app_staging</code>，密码来自 CI/CD 变量</td>
+</tr>
+<tr>
+<td>16–17</td>
+<td>存储设置，来自 <code>site.env</code> 和 CI/CD 变量</td>
+</tr>
+<tr>
+<td>18</td>
+<td>一个简写：<code>$COMPOSE</code> 就是 <code>docker compose -p app-staging -f compose/staging/compose.yml</code></td>
+</tr>
+<tr>
+<td>21</td>
+<td><code>deploy_ssh_setup</code>：作业现在能以 <code>deploy</code> 身份连接了</td>
+</tr>
+<tr>
+<td>22</td>
+<td><strong><code>DOCKER_HOST=&quot;ssh://deploy@$STAGING_VM_IP&quot;</code></strong>：从这一行起，每条 <code>docker</code> 命令都通过 SSH 传送，由 staging 虚拟机的 Docker 执行</td>
+</tr>
+<tr>
+<td>23–24</td>
+<td><code>docker version</code>：第一次调用，用来在 SSH 或 Docker 没有应答时，用一句清楚的话失败</td>
+</tr>
+<tr>
+<td>26–28</td>
+<td><strong>1/4 拉取</strong>：登录镜像仓库，在 staging 虚拟机上下载两个镜像</td>
+</tr>
+<tr>
+<td>32–34</td>
+<td><strong>2/4 迁移</strong>：启动<strong>新</strong> back 的一个一次性容器，在里面运行 <code>php bin/migrate.php</code></td>
+</tr>
+<tr>
+<td>37–39</td>
+<td><strong>3/4 启动</strong>：<code>up -d</code> 只重建镜像或设置有变化的容器；<code>ps</code> 列出它们</td>
+</tr>
+<tr>
+<td>42–55</td>
+<td><strong>4/4 检查</strong>：请求 <code>https://&lt;STAGING_HOST&gt;/versions</code>，最多 30 次，每次间隔 2 秒，直到两个标签都是新的</td>
+</tr>
+<tr>
+<td>48–52</td>
+<td>60 秒后仍不成功：打印最后一次应答、一条关于网关的提示、最后 30 行日志，然后失败</td>
+</tr>
+<tr>
+<td>59–60</td>
+<td>在 back 的容器内部请求 <code>/api/v1/health?db=1&amp;storage=1</code>：只有它能连到自己的数据库和存储桶时才是 200</td>
+</tr>
+<tr>
+<td>62</td>
+<td>绿色作业的最后一行：预发布环境提供的是什么版本，在哪里</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>为什么是这个顺序。</strong> 在第 1/4 步和第 2/4 步期间，旧容器仍在为站点提供服务。下载失败，或者迁移失败，都会在任何东西重启之前停止作业：预发布环境保持原来的版本。只有第 3/4 步才改变访客看到的内容。</p>
+<p><strong>为什么检查要经过网关。</strong> <code>site_get</code> 通过 HTTPS 请求公网名称。所以一个绿色的作业证明了整条路径：DNS 记录、pfSense、它的证书、它的路由、虚拟机的 3000 端口、front、back。</p>
+<p><img src="../../diagrams/dcloud-04-staging-deploy.zh.svg" alt="deploy:staging 的四个步骤：旧版本一直服务到第 3 步" loading="lazy" /></p>
+<blockquote>
+<p><strong>速查 — 第 10 步</strong></p>
+<ul>
+<li>🚪 <strong>一个端口</strong>：front 的 3000；back 只能从 front 访问，数据库只能从 back 访问</li>
+<li>🛰️ <strong><code>DOCKER_HOST=ssh://deploy@…</code></strong>：作业在 <code>applab</code> 上，容器在 <code>staging</code> 上启动</li>
+<li>🔢 <strong>四个步骤</strong>：拉取 → 迁移 → 启动 → 检查</li>
+<li>🧷 <strong>安全的顺序</strong>：迁移通过之前，什么都不会重启</li>
+<li>✅ <strong>记住</strong>：检查请求的是公网名称：它连网关也一起测试了</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-11-步--scriptsstaging-e2esh以访客身份做-21-项检查">第 11 步 — <code>scripts/staging-e2e.sh</code>：以访客身份做 21 项检查</h2>
+<p>“e2e”的意思是端到端（end to end）：脚本像真人一样使用站点，经过网关。<code>e2e:staging</code> 变红<strong>不会</strong>撤销部署；它告诉你预发布环境坏了。150 行。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>它做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>8</td>
+<td>只有 <code>set -u</code>，没有 <code>-e</code>：一项检查失败不能让脚本停止，后面的检查照样运行</td>
+</tr>
+<tr>
+<td>13–18</td>
+<td>站点的名称、一个结果文件夹、三个计数器</td>
+</tr>
+<tr>
+<td>20–31</td>
+<td><code>run NAME COMMAND</code>：运行一项检查，打印 <code>ok</code> 或 <code>FAIL</code>，并在报告里加一行</td>
+</tr>
+<tr>
+<td>35–51</td>
+<td><code>replaced_by_newer_pair</code>：读取 <code>main</code> 上<strong>此刻</strong>的 <code>staging.yml</code>，说明它要求的是不是另一对版本</td>
+</tr>
+<tr>
+<td>56–63</td>
+<td>测试网关本身的两个函数</td>
+</tr>
+<tr>
+<td>66–75</td>
+<td>运行这两项检查，然后是首页的六项检查</td>
+</tr>
+<tr>
+<td>78–80</td>
+<td>数据库的一项检查：两次浏览之间，访问计数器正好加一</td>
+</tr>
+<tr>
+<td>83–120</td>
+<td>文档检查用到的工具：一个临时文件夹、三个小文件，以及每项检查一个小函数</td>
+</tr>
+<tr>
+<td>123–134</td>
+<td>文档的十二项检查</td>
+</tr>
+<tr>
+<td>139–145</td>
+<td>有失败，但这一对版本已被替换：写一份说明“已跳过”的报告，并以退出码 3 结束</td>
+</tr>
+<tr>
+<td>147–150</td>
+<td>写入 JUnit 报告，只有在没有任何检查失败时才以绿色结束</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>21 项检查</strong>：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>检查数</th>
+<th>它们证明什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>66–67</td>
+<td>2</td>
+<td>普通 HTTP 被重定向到 HTTPS；网关不认识的名称得不到任何站点</td>
+</tr>
+<tr>
+<td>69–75</td>
+<td>6</td>
+<td>首页有应答，证书受信任，显示 <code>staging</code>，显示两个标签，能连到 back 和数据库</td>
+</tr>
+<tr>
+<td>80</td>
+<td>1</td>
+<td>一次访问被写入数据库，并被读回来</td>
+</tr>
+<tr>
+<td>123–128</td>
+<td>6</td>
+<td>文档页面能打开；一个文件被上传、被列出、出现在预发布环境的存储桶里、下载回来完全相同，并且以下载的方式提供</td>
+</tr>
+<tr>
+<td>129–130</td>
+<td>2</td>
+<td>标题可以修改；新文件替换存储桶里的旧文件</td>
+</tr>
+<tr>
+<td>131–132</td>
+<td>2</td>
+<td><code>.php</code> 文件被拒绝；空标题被拒绝</td>
+</tr>
+<tr>
+<td>133–134</td>
+<td>2</td>
+<td>文档可以删除；它的文件从存储桶里消失</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>退出码 3。</strong> 两次相隔很近的推送会产生两条流水线。第二条可能在第一条的部署和它的检查之间完成部署。这样第一条流水线测试的就是一个已经不再运行它那一对版本的站点，并且毫无理由地失败。第 139–145 行发现这种情况，不做任何判断，以 3 结束。<code>.gitlab-ci.yml</code> 把这个退出码显示为警告。要看的是较新那条流水线的检查。</p>
+<p><strong>在哪里看结果。</strong> 📍 <strong>deploy › Build › Pipelines › the pipeline › Tests</strong>：每项检查一行，来自文件 <code>e2e-results/junit.xml</code>。</p>
+<blockquote>
+<p><strong>速查 — 第 11 步</strong></p>
+<ul>
+<li>🧍 <strong>以访客身份</strong>：每个请求都经过网关，走 HTTPS</li>
+<li>🧾 <strong>21 项检查</strong>：网关 2 · 首页 6 · 数据库 1 · 文档 12</li>
+<li>🟠 <strong>橙色（退出码 3）</strong>：一条更新的流水线替换了这一对版本；去看那一条</li>
+<li>🔴 <strong>红色</strong>：预发布环境已部署，但坏了；报告会说明是哪项检查</li>
+<li>✅ <strong>记住</strong>：e2e 只报告，不回滚</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-12-步--scriptsrelease-recordsh一对测试过的版本得到名称">第 12 步 — <code>scripts/release-record.sh</code>：一对测试过的版本得到名称</h2>
+<p>发布版本文件里放的，必须是<strong>一起</strong>测试过的一对版本。最可靠的办法，是让测试过它的那条流水线来写这个文件。这个手动作业做的就是这件事，它排在 <code>e2e:staging</code> 之后。49 行。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>它做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>11</td>
+<td>标签缺失时停止：它们来自 <code>prepare</code>，就是这条流水线部署并测试过的那一对版本</td>
+</tr>
+<tr>
+<td>12–16</td>
+<td>启动时没有变量 <code>RELEASE</code>：说明该怎么做，并以退出码 3 结束。误点一下什么都不会改变</td>
+</tr>
+<tr>
+<td>17</td>
+<td><code>RELEASE</code> 必须是 <code>1.2.0</code> 这样的形式</td>
+</tr>
+<tr>
+<td>18</td>
+<td>拒绝文件已经存在的版本：发布版本永不改变</td>
+</tr>
+<tr>
+<td>19</td>
+<td>需要流水线机器人的令牌 <code>DEPLOY_REPO_TOKEN</code></td>
+</tr>
+<tr>
+<td>26–29</td>
+<td><code>api</code>：向 GitLab 发送一个请求，并返回状态码</td>
+</tr>
+<tr>
+<td>31–33</td>
+<td>写出这个两行的文件，带一条指明本流水线的注释，并在日志里显示它</td>
+</tr>
+<tr>
+<td>36–41</td>
+<td>请 GitLab 做<strong>新分支上的一次提交</strong>：分支是 <code>release-1.2.0</code>，从 <code>main</code> 切出，这次提交加入这个文件</td>
+</tr>
+<tr>
+<td>43–47</td>
+<td>开一个从这个分支到 <code>main</code> 的<strong>合并请求</strong></td>
+</tr>
+<tr>
+<td>48–49</td>
+<td>打印链接</td>
+</tr>
+</tbody>
+</table></div>
+<p>这个作业自己不往 <code>main</code> 上写。<code>validate</code> 在合并请求上运行，再由一个人点击 <strong>Merge</strong>：和任何修改走的是同一条路。</p>
+<blockquote>
+<p><strong>速查 — 第 12 步</strong></p>
+<ul>
+<li>▶️ <strong><code>release:record</code></strong> 带上 <code>RELEASE=1.2.0</code>（📍 <strong>Run job with variables</strong>）</li>
+<li>📄 <strong>结果</strong>：一个加入 <code>releases/1.2.0.yml</code> 的合并请求</li>
+<li>🟠 <strong>橙色</strong>：点击时没有 <code>RELEASE</code>：什么都没有做</li>
+<li>✅ <strong>记住</strong>：文件里的这一对版本，正是这条流水线测试过的那一对</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-13-步--实验室的按钮cilaboymlprod-chaineshdeployeryml">第 13 步 — 实验室的按钮：<code>ci/labo.yml</code>、<code>prod-chaine.sh</code>、<code>deployer.yml</code></h2>
+<p>预发布环境自动跟随 <code>main</code>。实验室只有在有人点击时才会变化。</p>
+<h3 id="cilaboyml一个模板生成四个作业"><code>ci/labo.yml</code>：一个模板生成四个作业</h3>
+<p>这个文件为每个实验室包含一次。凡是写着 <code>$[[ inputs.lab ]]</code> 的地方，GitLab 都写入实验室的名称：使用 <code>lab: demo</code> 时，作业就是 <code>demo:lancer</code>、<code>demo:infra</code>、<code>demo:socle</code> 和 <code>demo:deployer</code>。70 行。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>它做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>7–11</td>
+<td><code>spec: inputs</code>：这个文件接受一个值 <code>lab</code>，由小写字母、数字和短横线组成</td>
+</tr>
+<tr>
+<td>13–26</td>
+<td><code>.labo-demo</code>：四个作业共有的部分。Terraform 镜像、标签 <code>deploy-runner</code>，以及在每个脚本之前加上的 Ansible、SSH 和 <code>jq</code></td>
+</tr>
+<tr>
+<td>19</td>
+<td><code>resource_group: prod-demo</code>：一个实验室绝不会同时运行两次；两个实验室可以并排运行</td>
+</tr>
+<tr>
+<td>28–43</td>
+<td><strong><code>demo:lancer</code></strong>：<code>when: manual</code>（第 33 行）让它成为一个按钮</td>
+</tr>
+<tr>
+<td>36–39</td>
+<td>在碰任何东西之前，按钮再运行一次 <code>validate.sh</code>、<code>terraform fmt -check</code> 和 Ansible 的语法检查</td>
+</tr>
+<tr>
+<td>40</td>
+<td>然后是 <code>lancer-mode.sh</code>，它写入文件 <code>lancer.env</code></td>
+</tr>
+<tr>
+<td>41–43</td>
+<td>把 <code>lancer.env</code> 保留为<strong>产物（artifact）</strong>：后面的三个作业会收到它</td>
+</tr>
+<tr>
+<td>51–55</td>
+<td><strong><code>demo:infra</code></strong>：等待按钮（<code>needs</code>），然后运行 <code>prod-chaine.sh demo infra</code></td>
+</tr>
+<tr>
+<td>57–61</td>
+<td><strong><code>demo:socle</code></strong>：等待 <code>infra</code>，然后运行 <code>prod-chaine.sh demo socle</code></td>
+</tr>
+<tr>
+<td>63–70</td>
+<td><strong><code>demo:deployer</code></strong>：等待 <code>socle</code>，然后运行 <code>prod-chaine.sh demo deployer</code>；<code>action: start</code> 在环境 <code>prod-demo</code> 里记录一次部署</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="scriptslancer-modesh这次启动的模式"><code>scripts/lancer-mode.sh</code>：这次启动的模式</h3>
+<p>19 行。它把你在按钮上输入的内容变成一个文件。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>它做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>9</td>
+<td>模式是 <code>appliquer</code>（法语，意思是“应用”），除非你另有指定</td>
+</tr>
+<tr>
+<td>10</td>
+<td>带上变量 <code>PLAN_SEULEMENT=1</code> 时，模式是 <code>plan</code>：只展示，什么都不应用</td>
+</tr>
+<tr>
+<td>12–16</td>
+<td>写入 <code>APP_LAB</code>、<code>APP_MODE</code>，以及在你设置了 <code>PROD_REPLACE_VM=1</code> 时写入 <code>APP_REMPLACER_VM=1</code></td>
+</tr>
+<tr>
+<td>18–19</td>
+<td>在日志里打印这个文件</td>
+</tr>
+</tbody>
+</table></div>
+<p>用的是<strong>文件</strong>，不是变量：在作业之间传递的变量，会输给同名的项目变量。文件不会被意外覆盖。</p>
+<h3 id="scriptsprod-chainesh一个脚本三个步骤"><code>scripts/prod-chaine.sh</code>：一个脚本，三个步骤</h3>
+<p><code>prod-chaine.sh &lt;lab&gt; infra|socle|deployer</code>。83 行。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>它做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10–13</td>
+<td>读取实验室和步骤；实验室没有 <code>instance.yml</code> 时停止</td>
+</tr>
+<tr>
+<td>16–22</td>
+<td><strong>模式</strong>。没有 <code>lancer.env</code>，文件是为另一个实验室写的，或者模式既不是 <code>plan</code> 也不是 <code>appliquer</code>：脚本停止，什么都不应用</td>
+</tr>
+<tr>
+<td>25–34</td>
+<td>读取实验室的文件和它的发布版本：两个标签、虚拟机的名称（<code>app-demo</code>）和地址、公网名称、存储桶、副本数</td>
+</tr>
+<tr>
+<td>37</td>
+<td><code>demo</code> 变成 <code>DEMO</code>：实验室各个变量的名称由它拼成</td>
+</tr>
+<tr>
+<td>38–40</td>
+<td>实验室的 S3 密钥：名称来自 <code>site.env</code>（<code>PROD_DEMO_S3_ACCESS_KEY</code>），秘密部分来自 CI/CD 变量 <code>PROD_DEMO_S3_SECRET</code></td>
+</tr>
+<tr>
+<td>42–43</td>
+<td>实验室的数据库是 <code>app_demo</code>；它的密码是 CI/CD 变量 <code>PROD_DEMO_DB_PASSWORD</code></td>
+</tr>
+<tr>
+<td>44</td>
+<td>日志里的一行，说明一切：实验室、模式、虚拟机、发布版本、标签、副本数</td>
+</tr>
+<tr>
+<td>47–51</td>
+<td><strong><code>infra</code></strong>：<code>vm_terraform</code>（第 7 步），使用实验室自己的状态、它的模式，以及接受替换的那个标志</td>
+</tr>
+<tr>
+<td>53–62</td>
+<td><strong><code>socle</code></strong>：在模式 <code>plan</code> 下什么都不做；否则运行和预发布环境相同的 playbook（第 8 步），使用这个实验室的数据库</td>
+</tr>
+<tr>
+<td>64–78</td>
+<td><strong><code>deployer</code></strong>：检查机密，导出必须隐藏的两个，然后带着 13 个值（<code>-e name=value</code>）运行 <code>ansible/deployer.yml</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>第 70 行导出 <code>DB_PASSWORD</code> 和 <code>S3_SECRET_KEY</code>。它们<strong>不</strong>在 <code>-e</code> 值的列表里：命令行上的值会显示在日志里。Ansible 从环境里读取这两个值。</p>
+<h3 id="ansibledeployeryml部署一个发布版本"><code>ansible/deployer.yml</code>：部署一个发布版本</h3>
+<p>119 行，十三个任务。在第 82 行的任务之前，上一个版本一直在为站点提供服务。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>任务</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>13–15</td>
+<td>两个名称：文件夹 <code>/opt/app</code>，以及组 <code>app-prod-demo</code></td>
+</tr>
+<tr>
+<td>18–24</td>
+<td>把 <code>compose/prod/compose.yml</code> 复制到虚拟机</td>
+</tr>
+<tr>
+<td>26–33</td>
+<td>根据 <code>templates/env.j2</code> 写入 <code>/opt/app/.env</code>；<code>no_log: true</code> 让其中的机密不出现在日志里</td>
+</tr>
+<tr>
+<td>35–40</td>
+<td>让 Docker 登录镜像仓库；令牌通过标准输入传入，不出现在命令行上</td>
+</tr>
+<tr>
+<td>42–46</td>
+<td><code>docker compose pull</code>：下载这个发布版本的镜像</td>
+</tr>
+<tr>
+<td>49–56</td>
+<td>在一个一次性容器里问<strong>新</strong>的 back：有多少迁移待执行</td>
+</tr>
+<tr>
+<td>58–61</td>
+<td>记下这个数字</td>
+</tr>
+<tr>
+<td>66–69</td>
+<td><strong>只在有迁移待执行时</strong>：运行虚拟机上的备份脚本，种类是 <code>pre-migrate</code>（第 9 步）</td>
+</tr>
+<tr>
+<td>71–76</td>
+<td>应用迁移，条件相同</td>
+</tr>
+<tr>
+<td>78–80</td>
+<td>打印备份的那一行和迁移了什么，或者说明没有迁移</td>
+</tr>
+<tr>
+<td>82–87</td>
+<td><code>docker compose up -d</code>：启动或更新容器。访客就是在这里得到新版本的</td>
+</tr>
+<tr>
+<td>90–102</td>
+<td>从作业这边（<code>delegate_to: localhost</code>）请求 <code>https://&lt;host&gt;/versions</code>，最多 30 次，直到两个标签都是这个发布版本的</td>
+</tr>
+<tr>
+<td>106–112</td>
+<td>在 back 的容器里问它：能不能连到自己的数据库和存储桶</td>
+</tr>
+<tr>
+<td>114–119</td>
+<td>一句话：哪个实验室在哪里提供哪个发布版本</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>ansible/templates/env.j2</code> 是一个<strong>模板</strong>：Ansible 把每个 <code>{{ name }}</code> 替换成一个值，并把结果写成 <code>/opt/app/.env</code>。它有 15 行：一行注释和 14 项设置。第 13 行和第 15 行用 <code>lookup('env', …)</code> 从环境里读取两个机密。</p>
+<p><code>compose/prod/compose.yml</code> 就是预发布环境的那个文件，有三处不同：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>不同之处</th>
+<th>为什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>14–15, 32–33</td>
+<td><code>deploy: replicas: ${BACK_REPLICAS:-1}</code></td>
+<td>back 和 front 各有多个副本并排运行</td>
+</tr>
+<tr>
+<td>17, 36</td>
+<td><code>APP_ENV: production</code></td>
+<td>站点知道自己在哪里</td>
+</tr>
+<tr>
+<td>42–43</td>
+<td><code>ports: &quot;3000-3003:3000&quot;</code></td>
+<td>front 的每个副本占用 3000 到 3003 之间的一个空闲端口</td>
+</tr>
+</tbody>
+</table></div>
+<p>容器内部不保存任何东西，所以任何一个副本都能应答任何一位访客。网关监视这四个端口，把访客送到有应答的那些端口。</p>
+<p><img src="../../diagrams/dcloud-05-lab-chain.zh.svg" alt="实验室的作业链：点一下，然后三个作业依次等待" loading="lazy" /></p>
+<blockquote>
+<p><strong>速查 — 第 13 步</strong></p>
+<ul>
+<li>▶️ <strong><code>demo:lancer</code></strong>：作业链里唯一的手动作业；它把一切重新检查一遍，然后写入 <code>lancer.env</code></li>
+<li>👀 <strong><code>PLAN_SEULEMENT=1</code></strong>：查看 Terraform 的计划，什么都不应用</li>
+<li>🧨 <strong><code>PROD_REPLACE_VM=1</code></strong>：接受一个会销毁或替换虚拟机的计划，连同它上面的数据库</li>
+<li>🧵 <strong><code>prod-chaine.sh</code></strong>：<code>infra</code>（虚拟机）→ <code>socle</code>（Docker、MySQL、代理）→ <code>deployer</code>（发布版本）</li>
+<li>✅ <strong>记住</strong>：在 <code>docker compose up -d</code> 之前，上一个版本一直在为站点提供服务</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-14-步--监控composeagentcomposeopsansibleopsyml">第 14 步 — 监控：<code>compose/agent</code>、<code>compose/ops</code>、<code>ansible/ops.yml</code></h2>
+<p>它分成两半：每台虚拟机上有一个<strong>代理</strong>，负责发送；虚拟机 <code>applab</code> 上有一套<strong>监控栈</strong>，负责接收、保存和展示。</p>
+<h3 id="composeagent代理"><code>compose/agent/</code>：代理</h3>
+<p><code>compose.yml</code>（27 行）启动一个容器：Grafana Alloy。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>它做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>12–14</td>
+<td>三项设置：虚拟机的名称，以及它推送到的 <code>applab</code> 上的两个地址</td>
+</tr>
+<tr>
+<td>16–17</td>
+<td><code>network_mode: host</code>、<code>pid: host</code>：代理看到的是虚拟机自己的网络和程序，所以这些数字就是虚拟机的数字</td>
+</tr>
+<tr>
+<td>19–24</td>
+<td>它可以读取的东西，全部只读：它的配置、虚拟机的文件、Docker 套接字，以及 <code>/var/lib/app-metrics</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><code>config.alloy</code>（60 行）说明要做什么，分成四块工作。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>块</th>
+<th>它做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5–14</td>
+<td><code>prometheus.exporter.unix</code></td>
+<td>测量虚拟机：CPU、内存、磁盘、网络。还读取 <code>/var/lib/app-metrics</code> 里的小文件：备份的那两个数字</td>
+</tr>
+<tr>
+<td>16–21</td>
+<td><code>prometheus.scrape</code></td>
+<td>每 30 秒取一次这些数字，并把它们传下去</td>
+</tr>
+<tr>
+<td>24–37</td>
+<td><code>discovery.docker</code>、<code>discovery.relabel</code></td>
+<td>找出虚拟机上的容器，并把各自的名称作为标签（label）贴给它</td>
+</tr>
+<tr>
+<td>40–45</td>
+<td><code>loki.source.docker</code></td>
+<td>读取这些容器的日志</td>
+</tr>
+<tr>
+<td>48–60</td>
+<td><code>prometheus.remote_write</code>、<code>loki.write</code></td>
+<td>把所有东西发送到 <code>applab</code>，带上标签（label）<code>host</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>代理是<strong>推送</strong>的。<code>applab</code> 从来不需要伸手进入某台虚拟机，所以虚拟机上不用为它开放任何端口。<code>ansible/tasks/agent.yml</code>（42 行，四个任务）安装它：两个文件夹、那两个文件、一个三行的 <code>.env</code>、<code>docker compose up -d</code>。</p>
+<h3 id="composeops监控栈"><code>compose/ops/</code>：监控栈</h3>
+<p><code>compose.yml</code>（103 行）启动五个容器。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>容器</th>
+<th>它的工作</th>
+<th>从哪里访问</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>19–36</td>
+<td><code>prometheus</code></td>
+<td>把数字保存 30 天（或 5 GB）；<code>--web.enable-remote-write-receiver</code>（第 29 行）让代理可以推送</td>
+<td>端口 9090，从私有网络</td>
+</tr>
+<tr>
+<td>38–45</td>
+<td><code>blackbox</code></td>
+<td>在 Prometheus 要求时，问一个站点“你通过 HTTPS 有应答吗？”</td>
+<td>只在监控栈内部</td>
+</tr>
+<tr>
+<td>47–60</td>
+<td><code>alertmanager</code></td>
+<td>接收告警，并把它们分组</td>
+<td>只有 <code>127.0.0.1:9093</code></td>
+</tr>
+<tr>
+<td>62–72</td>
+<td><code>loki</code></td>
+<td>把日志保存 14 天</td>
+<td>端口 3100，从私有网络</td>
+</tr>
+<tr>
+<td>74–95</td>
+<td><code>grafana</code></td>
+<td>展示数字和日志；它的密码是 <code>GRAFANA_ADMIN_PASSWORD</code></td>
+<td>端口 3000，经过网关</td>
+</tr>
+</tbody>
+</table></div>
+<p>在它旁边，每个工具有一个小文件：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>文件</th>
+<th>它保存什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>prometheus/prometheus.yml</code></td>
+<td>每 60 秒，通过 <code>blackbox</code> 探测 <code>targets/sites.json</code> 里的每个站点</td>
+</tr>
+<tr>
+<td><code>prometheus/rules/sites.yml</code></td>
+<td>两条告警：一个站点宕机 2 分钟；一张证书剩下不到 14 天</td>
+</tr>
+<tr>
+<td><code>prometheus/rules/hosts.yml</code></td>
+<td>三条告警：一台虚拟机什么都不发送；磁盘占用超过 85 %；内存使用超过 90 %</td>
+</tr>
+<tr>
+<td><code>prometheus/rules/backups.yml</code></td>
+<td>两条告警：最近一次夜间备份失败；36 小时没有备份</td>
+</tr>
+<tr>
+<td><code>blackbox/blackbox.yml</code></td>
+<td>“有应答”是什么意思：HTTPS、有效的证书、2xx 状态码</td>
+</tr>
+<tr>
+<td><code>alertmanager/alertmanager.yml</code></td>
+<td>告警发往哪里：发给一个名为 <code>nobody</code> 的接收者，它目前什么都不发送</td>
+</tr>
+<tr>
+<td><code>loki/loki.yml</code></td>
+<td>日志保存在哪里，保存多久</td>
+</tr>
+<tr>
+<td><code>grafana/provisioning/</code>、<code>grafana/dashboards/app-lab.json</code></td>
+<td>三个数据源和一个仪表盘，在启动时创建</td>
+</tr>
+</tbody>
+</table></div>
+<p>一条告警规则，就是对这些数字反复提出的一个问题。<code>probe_success{job=&quot;sites&quot;} == 0</code> 加上 <code>for: 2m</code> 读作：“某个站点的探测已经失败了 2 分钟”。</p>
+<h3 id="scriptsops-applysh-和-ansibleopsyml作业-opsapply"><code>scripts/ops-apply.sh</code> 和 <code>ansible/ops.yml</code>：作业 <code>ops:apply</code></h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th><code>ops-apply.sh</code> 的行</th>
+<th>它做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10</td>
+<td>变量 <code>GRAFANA_ADMIN_PASSWORD</code> 缺失时停止</td>
+</tr>
+<tr>
+<td>14–20</td>
+<td>写入 <code>targets/sites.json</code>：先是预发布环境的地址，然后 <code>clients/</code> 里的每个实验室一个地址。没有人手工维护这份列表</td>
+</tr>
+<tr>
+<td>24–26</td>
+<td>导出密码，准备好到 <code>applab</code> 自身的 SSH，运行 playbook</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>ansible/ops.yml</code>（79 行）有九个任务：检查 Docker（13），创建 <code>/opt/ops</code>（18），复制整个文件夹 <code>compose/ops</code>（27），写入它的 <code>.env</code>（36），<code>docker compose up -d</code>（48），在某个文件有改动时让 Prometheus 重新读取它的文件（56），安装 <code>applab</code> 自己的代理（63），等到 Prometheus 和 Grafana 有应答（66），报告（77）。它既不安装 Docker 和 runner，也不重启它们：运行这个 playbook 的作业就是同一台虚拟机上的一个容器。</p>
+<p><img src="../../diagrams/dcloud-07-monitoring.zh.svg" alt="监控：每台虚拟机推送，applab 保存并展示" loading="lazy" /></p>
+<blockquote>
+<p><strong>速查 — 第 14 步</strong></p>
+<ul>
+<li>📡 <strong>代理（Alloy），在每台虚拟机上</strong>：把数字推送到 <code>applab</code> 的 9090 端口，把日志推送到 3100 端口</li>
+<li>🗃️ <strong>监控栈，在 <code>applab</code> 上</strong>：Prometheus、blackbox、Alertmanager、Loki、Grafana</li>
+<li>🚨 <strong>七条告警规则</strong>，在 <code>compose/ops/prometheus/rules/</code> 里</li>
+<li>🧾 <strong><code>targets/sites.json</code></strong>：由作业根据 <code>site.env</code> 和 <code>clients/</code> 写入</li>
+<li>✅ <strong>记住</strong>：告警显示在 Grafana 里；在你添加接收者之前，它们不发给任何人</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-15-步--所有内容汇总在一页上">第 15 步 — 所有内容汇总在一页上</h2>
+<blockquote>
+<p><strong>速查 — deploy-cloud 仓库</strong></p>
+<ul>
+<li>🧾 <strong>事实</strong>：<code>site.env</code>（在哪里）· <code>staging.yml</code>、<code>releases/</code>（哪些版本）· <code>clients/&lt;lab&gt;/instance.yml</code>（哪些实验室，在哪台虚拟机上）</li>
+<li>🎼 <strong>流水线</strong>：<code>validate</code> → <code>prepare</code> → <code>infra:staging</code> → <code>deploy:staging</code> → <code>e2e:staging</code> → ▸ <code>release:record</code>；▸ <code>&lt;lab&gt;:lancer</code> → <code>infra</code> → <code>socle</code> → <code>deployer</code>；▸ <code>ops:apply</code></li>
+<li>🧰 <strong>每个作业一个脚本</strong>：<code>validate.sh</code> · <code>staging-wait-images.sh</code> · <code>staging-infra.sh</code> · <code>staging-deploy.sh</code> · <code>staging-e2e.sh</code> · <code>release-record.sh</code> · <code>lancer-mode.sh</code> · <code>prod-chaine.sh</code> · <code>ops-apply.sh</code></li>
+<li>📎 <strong><code>lib.sh</code></strong>：<code>yaml_get</code>、<code>registry_login</code>、<code>deploy_ssh_setup</code>、<code>ansible_setup</code>、<code>site_get</code>、<code>s3_status</code>、<code>vm_terraform</code></li>
+<li>🧬 <strong>Terraform</strong>：每个环境一台虚拟机，从云镜像克隆；状态保存在 GitLab 里；会销毁东西的计划会被拒绝</li>
+<li>🤖 <strong>Ansible</strong>：<code>socle.yml</code> 准备一台虚拟机，<code>deployer.yml</code> 部署一个发布版本，<code>ops.yml</code> 安装监控</li>
+<li>🚢 <strong>Compose</strong>：<code>staging</code> 和 <code>prod</code>（一个站点）· <code>mysql</code>（它的数据库）· <code>agent</code>（它的监控代理）· <code>ops</code>（监控栈）</li>
+<li>💾 <strong>备份</strong>：<code>db-backup.sh</code>，在每台虚拟机上：每晚一次，以及每次迁移之前</li>
+<li>🔐 <strong>机密</strong>：绝不放进 git；它们是 CI/CD 变量，通过环境传递，绝不出现在命令行上</li>
+<li>✅ <strong>记住</strong>：部署就是修改一个事实文件，然后推送；要发布到一个实验室，就修改 <code>release:</code>，然后点击</li>
+</ul>
+</blockquote>
+<p><strong>“我想……”</strong></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>我想……</th>
+<th>文件</th>
+<th>行</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>让仓库指向我自己的安装</td>
+<td><code>site.env</code></td>
+<td>每一个值</td>
+</tr>
+<tr>
+<td>看预发布环境运行什么</td>
+<td><code>staging.yml</code></td>
+<td>4 和 5</td>
+</tr>
+<tr>
+<td>把一个发布版本发布到实验室 demo</td>
+<td><code>clients/demo/instance.yml</code></td>
+<td>4，然后点击 <code>demo:lancer</code></td>
+</tr>
+<tr>
+<td>给一个实验室的虚拟机更多内存</td>
+<td><code>clients/demo/instance.yml</code></td>
+<td>9，然后点击 <code>demo:lancer</code>（先带上 <code>PLAN_SEULEMENT=1</code> 看一下计划）</td>
+</tr>
+<tr>
+<td>让一个实验室运行更多副本</td>
+<td><code>clients/demo/instance.yml</code></td>
+<td>17 和 18</td>
+</tr>
+<tr>
+<td>等镜像等得更久一些</td>
+<td><code>scripts/staging-wait-images.sh</code></td>
+<td>16，或者变量 <code>WAIT_MAX_SECONDS</code></td>
+</tr>
+<tr>
+<td>在部署之后增加一项检查</td>
+<td><code>scripts/staging-e2e.sh</code></td>
+<td>一个函数，以及在 134 之后加一行 <code>run &quot;…&quot;</code></td>
+</tr>
+<tr>
+<td>在每台虚拟机上增加一个软件包</td>
+<td><code>ansible/socle.yml</code></td>
+<td>51–54</td>
+</tr>
+<tr>
+<td>保留更多份夜间备份</td>
+<td><code>ansible/templates/mysql.env.j2</code></td>
+<td><code>KEEP_DAILY</code>，第 6 行</td>
+</tr>
+<tr>
+<td>增加一条告警</td>
+<td><code>compose/ops/prometheus/rules/</code></td>
+<td>一条新规则，然后 ▸ <code>ops:apply</code></td>
+</tr>
+<tr>
+<td>收到告警的通知</td>
+<td><code>compose/ops/alertmanager/alertmanager.yml</code></td>
+<td>一个接收者，然后 ▸ <code>ops:apply</code></td>
+</tr>
+<tr>
+<td>给 back 增加一项设置</td>
+<td><code>compose/*/compose.yml</code>、<code>ansible/templates/env.j2</code></td>
+<td><code>environment:</code> 块；模板里的一行</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>本页用到的词</strong></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>词</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>事实文件</td>
+<td>说明什么必须为真的文件：一个版本、一个地址、一个实验室</td>
+</tr>
+<tr>
+<td>标签</td>
+<td>镜像的版本标记：<code>sha-</code> 加 8 个字符</td>
+</tr>
+<tr>
+<td>dotenv 报告</td>
+<td>一个由 <code>NAME=value</code> 行组成的文件，作业把它作为变量交给后续作业</td>
+</tr>
+<tr>
+<td>产物（artifact）</td>
+<td>作业保留下来的文件，给后续作业用，或者供你下载</td>
+</tr>
+<tr>
+<td>模块</td>
+<td>Terraform 的一份配方，用不同的值多次使用</td>
+</tr>
+<tr>
+<td>状态</td>
+<td>Terraform 对自己创建过什么的记忆</td>
+</tr>
+<tr>
+<td>计划、应用</td>
+<td>展示会有什么变化；执行这个变化</td>
+</tr>
+<tr>
+<td>模板、克隆</td>
+<td>一台留作样板的虚拟机；它的一份副本，会成为一台真正的虚拟机</td>
+</tr>
+<tr>
+<td>cloud-init</td>
+<td>云镜像里的程序，在虚拟机第一次启动时，按照交给它的一段文本把虚拟机设置好</td>
+</tr>
+<tr>
+<td>Playbook、任务</td>
+<td>Ansible 要在一台机器上变为真的一串事项；其中的一项</td>
+</tr>
+<tr>
+<td>清单（inventory）</td>
+<td>告诉 Ansible 机器在哪里的文件</td>
+</tr>
+<tr>
+<td>迁移</td>
+<td>新版本的 back 需要的、对数据库表的一次修改</td>
+</tr>
+<tr>
+<td>一次性容器</td>
+<td>为一条命令启动、命令结束后就删除的容器（<code>--rm</code>）</td>
+</tr>
+<tr>
+<td>systemd 定时器</td>
+<td>Linux 上在指定时刻运行一条命令的方式</td>
+</tr>
+<tr>
+<td>代理</td>
+<td>每台虚拟机上的一个程序，把这台虚拟机的数字和日志发送给监控</td>
+</tr>
+<tr>
+<td>探测</td>
+<td>监控向一个站点发送的一个请求，用来看它是否有应答</td>
+</tr>
+<tr>
+<td>告警规则</td>
+<td>对数字反复提出的一个问题；答案为“是”时，就发出一条告警</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>每个初学者都会犯的错误</strong></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>症状</th>
+<th>原因</th>
+<th>解决办法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>validate</code> 在 <code>site.env</code> 上变红</td>
+<td>还留着一个示例值</td>
+<td>填好 <code>site.env</code> 的每一行，以及实验室文件里的 <code>host:</code></td>
+</tr>
+<tr>
+<td>作业在第一行就失败，显示 <code>variable … missing</code></td>
+<td>这个项目里没有某个 CI/CD 变量</td>
+<td>📍 <strong>deploy › Settings › CI/CD › Variables</strong>；另一份指南的第 8 步会创建它们</td>
+</tr>
+<tr>
+<td><code>prepare</code> 变红，显示 <code>still missing</code></td>
+<td>back 或 front 的某个 <code>image:build</code> 还没完成，或者失败了</td>
+<td>等它变绿，然后在 <code>prepare</code> 上点 <strong>Retry</strong></td>
+</tr>
+<tr>
+<td><code>infra:staging</code> 在 Terraform 里失败，显示某个名称 <code>not found</code></td>
+<td><code>site.env</code> 的某一行 <code>VSPHERE_…</code> 与 vSphere 不一致</td>
+<td>另一份指南的第 6 步</td>
+</tr>
+<tr>
+<td>Ansible 等待 SSH 5 分钟，然后失败</td>
+<td>cloud-init 没有在新虚拟机上运行：模板曾经被启动过一次</td>
+<td>另一份指南的第 4 步：重新部署云镜像</td>
+</tr>
+<tr>
+<td>作业显示 <code>This plan destroys or replaces the VM</code></td>
+<td>改动了一个在运行中的虚拟机上不能改的值</td>
+<td>把它改回去；或者先保存数据库，再用 <code>PROD_REPLACE_VM=1</code></td>
+</tr>
+<tr>
+<td><code>deploy:staging</code> 等待 60 秒，然后以状态码 503 失败</td>
+<td>容器在运行，但网关的路由没有通到虚拟机的 3000 端口</td>
+<td>pfSense，📍 <strong>Services › HAProxy › Backend</strong></td>
+</tr>
+<tr>
+<td><code>release:record</code> 是橙色的</td>
+<td>点击它时没有变量 <code>RELEASE</code></td>
+<td><strong>Run job with variables</strong></td>
+</tr>
+<tr>
+<td><code>demo:infra</code> 显示 <code>MODE INCONNU</code></td>
+<td>它运行时没有一份新的 <code>lancer.env</code></td>
+<td>再点一次 <code>demo:lancer</code>；不要在旧流水线里单独重试 <code>infra</code></td>
+</tr>
+<tr>
+<td>你在虚拟机上编辑了 <code>/opt/app/.env</code>，改动却不见了</td>
+<td>Ansible 在每次部署时都会重写这个文件</td>
+<td>修改模板或事实文件，然后部署</td>
+</tr>
+<tr>
+<td>新实验室的站点不在 Grafana 里</td>
+<td>站点列表是由 <code>ops:apply</code> 写入的</td>
+<td>实验室部署之后，点击 ▸ <code>ops:apply</code></td>
+</tr>
+</tbody>
+</table></div>
+
+<footer>由 <code>docs/cloud/DEPLOY.zh.md</code> 生成。请修改 Markdown 文件，然后重新运行 <code>python docs/html/build_html.py</code>。</footer>
+</main>
+</div>
+</body>
+</html>

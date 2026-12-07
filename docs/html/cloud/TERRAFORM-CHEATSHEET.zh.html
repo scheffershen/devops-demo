@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terraform 速查表</title>
+<style>
+:root { --fg:#1f2328; --muted:#59636e; --line:#d1d9e0; --soft:#f6f8fa; --accent:#0969da; --quote:#eef6ff; }
+* { box-sizing: border-box; }
+html { scroll-padding-top: 16px; }
+body { margin: 0; color: var(--fg); background: #fff; line-height: 1.75; font-size: 16px;
+  font-family: -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC",
+  "Helvetica Neue", Arial, sans-serif; }
+.layout { display: flex; max-width: 1400px; margin: 0 auto; }
+nav.toc { position: sticky; top: 0; align-self: flex-start; width: 270px; flex: none; max-height: 100vh; overflow: auto;
+  padding: 24px 16px 24px 24px; font-size: 14px; border-right: 1px solid var(--line); }
+nav.toc .home { display: block; margin-bottom: 12px; font-weight: 600; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; }
+nav.toc li { margin: 4px 0; line-height: 1.45; }
+nav.toc a { color: var(--muted); text-decoration: none; }
+nav.toc a:hover { color: var(--accent); }
+main { flex: 1; min-width: 0; padding: 24px 48px 64px; max-width: 1100px; }
+h1, h2, h3, h4 { line-height: 1.35; margin: 1.6em 0 .6em; }
+h1 { font-size: 2em; margin-top: .4em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h2 { font-size: 1.5em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h3 { font-size: 1.25em; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+p, ul, ol, blockquote, pre, .table { margin: 0 0 1em; }
+code { font-family: Consolas, "SFMono-Regular", Menlo, "Microsoft YaHei", monospace; font-size: .88em;
+  background: rgba(175,184,193,.2); padding: .15em .35em; border-radius: 5px; }
+pre { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow: auto;
+  line-height: 1.5; }
+pre code { background: none; padding: 0; font-size: .86em; }
+blockquote { margin-left: 0; padding: 10px 16px; background: var(--quote); border-left: 4px solid var(--accent);
+  border-radius: 0 8px 8px 0; }
+blockquote > :last-child { margin-bottom: 0; }
+.table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .95em; }
+th, td { border: 1px solid var(--line); padding: 6px 12px; vertical-align: top; text-align: left; }
+th { background: var(--soft); font-weight: 600; }
+tr:nth-child(2n) td { background: #fbfcfd; }
+img { max-width: 100%; height: auto; }
+p > img:only-child { display: block; margin: 8px auto; border: 1px solid var(--line); border-radius: 10px; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
+@media (max-width: 900px) { nav.toc { display: none; } main { padding: 16px 20px 48px; } }
+@media print { nav.toc { display: none; } main { max-width: none; padding: 0; } a { color: inherit; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc"><a class="home" href="../index.html">← 全部指南</a>
+<ol>
+<li><a href="#1-命令第-5-步">1. 命令（第 5 步）</a></li>
+<li><a href="#2-状态命令第-7-步">2. 状态命令（第 7 步）</a></li>
+<li><a href="#3-一个块逐个部分第-4-步">3. 一个块，逐个部分（第 4 步）</a></li>
+<li><a href="#4-八种块第-9-步">4. 八种块（第 9 步）</a></li>
+<li><a href="#5-变量第-8-步">5. 变量（第 8 步）</a></li>
+<li><a href="#6-表达式和函数第-9-步">6. 表达式和函数（第 9 步）</a></li>
+<li><a href="#7-读懂-plan第-6-步">7. 读懂 plan（第 6 步）</a></li>
+<li><a href="#8-terraform-文件夹里的文件">8. Terraform 文件夹里的文件</a></li>
+<li><a href="#9-在实验环境里第-1012-步">9. 在实验环境里（第 10–12 步）</a></li>
+<li><a href="#10-出错时第-13-步">10. 出错时（第 13 步）</a></li>
+<li><a href="#11-五条规则">11. 五条规则</a></li>
+</ol>
+</nav>
+<main>
+<h1 id="terraform-速查表">Terraform 速查表</h1>
+<p><a href="../../cloud/TERRAFORM-CHEATSHEET.md">English</a> · <strong>中文</strong> · 教程：<a href="TERRAFORM.zh.html">Terraform 入门</a> · 返回<a href="CLOUD.zh.html">把实验环境的站点装到 vSphere</a></p>
+<p><a href="TERRAFORM.zh.html">教程</a>里的全部内容，放在一页可以打印的纸上。每一节都指向讲解它的那一步。</p>
+<p><img src="../../diagrams/tf-02-workflow.zh.svg" alt="Terraform 的工作流程：编写、init、plan、apply" loading="lazy" /></p>
+<h2 id="1-命令第-5-步">1. 命令（<a href="TERRAFORM.zh.html#%E7%AC%AC-5-%E6%AD%A5--%E5%B7%A5%E4%BD%9C%E6%B5%81%E7%A8%8Binitplanapplydestroy">第 5 步</a>）</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>命令</th>
+<th>做什么</th>
+<th>会改变现实世界吗？</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>terraform version</code></td>
+<td>打印版本</td>
+<td>否</td>
+</tr>
+<tr>
+<td><code>terraform init</code></td>
+<td>下载 provider 和模块，连接 backend，写入 <code>.terraform.lock.hcl</code></td>
+<td>否</td>
+</tr>
+<tr>
+<td><code>terraform init -upgrade</code></td>
+<td>同上，并取约束允许的最新版本</td>
+<td>否</td>
+</tr>
+<tr>
+<td><code>terraform fmt</code> · <code>fmt -recursive</code> · <code>fmt -check</code></td>
+<td>重写格式 · 包括所有子文件夹 · 只报告</td>
+<td>否</td>
+</tr>
+<tr>
+<td><code>terraform validate</code></td>
+<td>检查语法、名称和类型</td>
+<td>否</td>
+</tr>
+<tr>
+<td><code>terraform plan</code></td>
+<td>显示会改变什么</td>
+<td>否（只读取）</td>
+</tr>
+<tr>
+<td><code>terraform plan -out=tfplan</code></td>
+<td>把 plan 保存到文件</td>
+<td>否</td>
+</tr>
+<tr>
+<td><code>terraform show tfplan</code> · <code>show -json tfplan</code></td>
+<td>打印保存的 plan · 以 JSON 形式</td>
+<td>否</td>
+</tr>
+<tr>
+<td><code>terraform apply</code></td>
+<td>重新 plan，询问 <code>yes</code>，然后执行</td>
+<td><strong>是</strong></td>
+</tr>
+<tr>
+<td><code>terraform apply tfplan</code></td>
+<td>原样执行保存的 plan，不询问</td>
+<td><strong>是</strong></td>
+</tr>
+<tr>
+<td><code>terraform apply -auto-approve</code></td>
+<td>不询问就执行：只用在先读过 plan 的脚本里</td>
+<td><strong>是</strong></td>
+</tr>
+<tr>
+<td><code>terraform destroy</code></td>
+<td>输入 <code>yes</code> 后，删除这个文件夹创建的一切</td>
+<td><strong>是</strong></td>
+</tr>
+<tr>
+<td><code>terraform plan -destroy</code></td>
+<td>显示 <code>destroy</code> 会删除什么</td>
+<td>否</td>
+</tr>
+<tr>
+<td><code>terraform output</code> · <code>output -raw ip</code></td>
+<td>打印输出 · 只打印一个，不带引号</td>
+<td>否</td>
+</tr>
+<tr>
+<td><code>terraform console</code></td>
+<td>试验表达式和函数；用 <code>exit</code> 退出</td>
+<td>否</td>
+</tr>
+<tr>
+<td><code>terraform providers</code></td>
+<td>列出这个文件夹需要的 provider</td>
+<td>否</td>
+</tr>
+<tr>
+<td><code>terraform -chdir=&lt;文件夹&gt; …</code></td>
+<td>在另一个文件夹里运行</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>脚本和流水线用的选项：</strong> <code>-input=false</code>（绝不询问）、<code>-no-color</code>（纯文本日志）、<code>-var=&quot;k=v&quot;</code>、<code>-var-file=x.tfvars</code>、
+<code>-target=&lt;地址&gt;</code>（只处理一样东西：紧急情况才用）、<code>-replace=&lt;地址&gt;</code>（强制替换一样东西），以及环境变量 <code>TF_IN_AUTOMATION=1</code>。</p>
+<h2 id="2-状态命令第-7-步">2. 状态命令（<a href="TERRAFORM.zh.html#%E7%AC%AC-7-%E6%AD%A5--%E7%8A%B6%E6%80%81terraform-%E7%9A%84%E8%AE%B0%E5%BF%86">第 7 步</a>）</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>命令</th>
+<th>做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>terraform state list</code></td>
+<td>状态里的每个地址</td>
+</tr>
+<tr>
+<td><code>terraform state show &lt;地址&gt;</code></td>
+<td>一样东西的全部属性</td>
+</tr>
+<tr>
+<td><code>terraform state mv &lt;旧&gt; &lt;新&gt;</code></td>
+<td>在状态里给一个地址改名（在给块改名之后），不碰真实的东西</td>
+</tr>
+<tr>
+<td><code>terraform state rm &lt;地址&gt;</code></td>
+<td>忘掉一样东西：它仍留在现实世界里，只是 Terraform 不再管理它</td>
+</tr>
+<tr>
+<td><code>terraform import &lt;地址&gt; &lt;id&gt;</code></td>
+<td>接管一样已经存在的东西</td>
+</tr>
+<tr>
+<td><code>terraform force-unlock &lt;锁 id&gt;</code></td>
+<td>删除一把卡住的锁；只在没有作业运行时</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>绝不</strong>编辑、删除、提交状态，也不要在环境之间共用。它以明文保存机密。</p>
+<h2 id="3-一个块逐个部分第-4-步">3. 一个块，逐个部分（<a href="TERRAFORM.zh.html#%E7%AC%AC-4-%E6%AD%A5--%E4%BD%A0%E7%9A%84%E7%AC%AC%E4%B8%80%E4%B8%AA-terraform-%E6%96%87%E4%BB%B6%E9%80%90%E8%A1%8C%E8%AE%B2%E8%A7%A3">第 4 步</a>）</h2>
+<pre><code class="language-hcl"># 一条注释                     // 也是注释             /* 多行注释 */
+resource &quot;vsphere_virtual_machine&quot; &quot;vm&quot; {   # 块类型 · 资源类型 · 本地名称
+  name     = var.name                       # 参数：名称 = 表达式
+  num_cpus = var.vm.cpu
+  disk {                                    # 嵌套块：没有 &quot;=&quot;
+    size = max(var.vm.disk_gb, 10)
+  }
+}
+</code></pre>
+<p><img src="../../diagrams/tf-03-anatomy.zh.svg" alt="逐个部分读懂一个 Terraform 块" loading="lazy" /></p>
+<h2 id="4-八种块第-9-步">4. 八种块（<a href="TERRAFORM.zh.html#%E7%AC%AC-9-%E6%AD%A5--%E5%85%AB%E7%A7%8D%E5%9D%97%E4%BB%A5%E5%8F%8A%E8%A1%A8%E8%BE%BE%E5%BC%8F">第 9 步</a>）</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>块</th>
+<th>读取方式</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>terraform { }</code></td>
+<td>—</td>
+<td><code>required_version</code>、<code>required_providers</code>、<code>backend</code></td>
+</tr>
+<tr>
+<td><code>provider &quot;x&quot; { }</code></td>
+<td>—</td>
+<td>怎样连上一个 API，用哪个账号</td>
+</tr>
+<tr>
+<td><code>variable &quot;x&quot; { }</code></td>
+<td><code>var.x</code></td>
+<td>一个输入</td>
+</tr>
+<tr>
+<td><code>locals { x = … }</code></td>
+<td><code>local.x</code></td>
+<td>只计算一次的值</td>
+</tr>
+<tr>
+<td><code>data &quot;T&quot; &quot;N&quot; { }</code></td>
+<td><code>data.T.N.attr</code></td>
+<td>查询已经存在的东西；从不修改</td>
+</tr>
+<tr>
+<td><code>resource &quot;T&quot; &quot;N&quot; { }</code></td>
+<td><code>T.N.attr</code></td>
+<td>创建并管理的东西</td>
+</tr>
+<tr>
+<td><code>module &quot;M&quot; { source = &quot;…&quot; }</code></td>
+<td><code>module.M.output</code></td>
+<td>复用一个 <code>.tf</code> 文件夹</td>
+</tr>
+<tr>
+<td><code>output &quot;x&quot; { value = … }</code></td>
+<td>（由调用者）<code>module.&lt;m&gt;.x</code></td>
+<td>一个结果</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>任何资源都可以用的元参数：</strong> <code>count = 2</code>（多个副本，<code>count.index</code>）、<code>for_each = {…}</code>（每个键一个，<code>each.key</code>、<code>each.value</code>）、
+<code>depends_on = [...]</code>（引用看不出来的先后顺序）、<code>provider = vsphere.other</code>，以及
+<code>lifecycle { ignore_changes = [...], prevent_destroy = true, create_before_destroy = true }</code>。</p>
+<h2 id="5-变量第-8-步">5. 变量（<a href="TERRAFORM.zh.html#%E7%AC%AC-8-%E6%AD%A5--%E5%8F%98%E9%87%8F%E8%BE%93%E5%85%A5%E7%B1%BB%E5%9E%8B%E6%A3%80%E6%9F%A5">第 8 步</a>）</h2>
+<pre><code class="language-hcl">variable &quot;vm&quot; {
+  description = &quot;Address and size of the VM&quot;
+  type = object({
+    ip     = string
+    cpu    = number
+    dns    = list(string)
+    folder = optional(string, &quot;&quot;)   # 可以不写
+  })
+  sensitive = false                 # true = 屏幕上隐藏（状态里仍然有！）
+  validation {
+    condition     = var.vm.cpu &gt;= 1
+    error_message = &quot;vm.cpu: at least 1.&quot;
+  }
+}
+</code></pre>
+<p><strong>类型：</strong> <code>string</code> · <code>number</code> · <code>bool</code> · <code>list(T)</code> · <code>set(T)</code> · <code>map(T)</code> · <code>object({ k = T })</code> · <code>tuple([T, T])</code> · <code>any</code>。
+<strong>没有 <code>default</code> = 必填。</strong></p>
+<p><strong>谁说了算，从强到弱：</strong></p>
+<ol>
+<li>命令行上的 <code>-var</code> 和 <code>-var-file</code>（最后给出的那个生效）</li>
+<li><code>*.auto.tfvars</code>（按字母顺序）</li>
+<li><code>terraform.tfvars.json</code>，然后是 <code>terraform.tfvars</code></li>
+<li>环境变量 <code>TF_VAR_&lt;名称&gt;</code>（object 用 JSON：<code>TF_VAR_vm='{&quot;ip&quot;:&quot;10.10.0.20&quot;,&quot;cpu&quot;:2}'</code>）</li>
+<li><code>default</code></li>
+</ol>
+<h2 id="6-表达式和函数第-9-步">6. 表达式和函数（<a href="TERRAFORM.zh.html#%E7%AC%AC-9-%E6%AD%A5--%E5%85%AB%E7%A7%8D%E5%9D%97%E4%BB%A5%E5%8F%8A%E8%A1%A8%E8%BE%BE%E5%BC%8F">第 9 步</a>）</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>写法</th>
+<th>得到</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&quot;${var.ip}/${var.prefix}&quot;</code></td>
+<td>一个模板：<code>&quot;10.10.0.20/24&quot;</code></td>
+</tr>
+<tr>
+<td><code>cond ? a : b</code></td>
+<td><code>cond</code> 为真时是 <code>a</code>，否则是 <code>b</code></td>
+</tr>
+<tr>
+<td><code>null</code></td>
+<td>“就当没写”</td>
+</tr>
+<tr>
+<td><code>list[0]</code> · <code>map[&quot;key&quot;]</code> · <code>obj.field</code></td>
+<td>一个元素 · 一个值 · 一个字段</td>
+</tr>
+<tr>
+<td><code>[for s in var.list : upper(s)]</code></td>
+<td>一个新列表</td>
+</tr>
+<tr>
+<td><code>{ for k, v in var.map : k =&gt; v }</code></td>
+<td>一个新 map</td>
+</tr>
+<tr>
+<td><code>&lt;&lt;-EOT … EOT</code></td>
+<td>多行文本</td>
+</tr>
+</tbody>
+</table></div>
+<div class="table"><table>
+<thead>
+<tr>
+<th>函数</th>
+<th>例子 → 结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>max</code> · <code>min</code></td>
+<td><code>max(40, 10)</code> → <code>40</code></td>
+</tr>
+<tr>
+<td><code>join</code> · <code>split</code></td>
+<td><code>join(&quot;,&quot;, [&quot;a&quot;,&quot;b&quot;])</code> → <code>&quot;a,b&quot;</code></td>
+</tr>
+<tr>
+<td><code>trimspace</code> · <code>lower</code> · <code>upper</code> · <code>replace</code></td>
+<td><code>trimspace(&quot; k \n&quot;)</code> → <code>&quot;k&quot;</code></td>
+</tr>
+<tr>
+<td><code>substr</code> · <code>length</code></td>
+<td><code>substr(&quot;abcdef&quot;, 0, 3)</code> → <code>&quot;abc&quot;</code></td>
+</tr>
+<tr>
+<td><code>format</code></td>
+<td><code>format(&quot;app-%s&quot;, &quot;demo&quot;)</code> → <code>&quot;app-demo&quot;</code></td>
+</tr>
+<tr>
+<td><code>yamlencode</code> · <code>jsonencode</code> · <code>yamldecode</code> · <code>jsondecode</code></td>
+<td>值 ↔ YAML / JSON 文本</td>
+</tr>
+<tr>
+<td><code>base64encode</code> · <code>base64decode</code></td>
+<td>文本 ↔ base64</td>
+</tr>
+<tr>
+<td><code>sha256</code> · <code>md5</code></td>
+<td>一段文本的指纹</td>
+</tr>
+<tr>
+<td><code>file(&quot;x&quot;)</code> · <code>templatefile(&quot;x.tftpl&quot;, {…})</code></td>
+<td>文件内容 · 填好 <code>${}</code> 的文件</td>
+</tr>
+<tr>
+<td><code>regex</code> · <code>can</code> · <code>try</code></td>
+<td>匹配 · “行得通吗？” · 第一个行得通的值</td>
+</tr>
+<tr>
+<td><code>lookup(map, key, default)</code> · <code>merge(m1, m2)</code> · <code>concat(l1, l2)</code></td>
+<td>map 和列表</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="7-读懂-plan第-6-步">7. 读懂 plan（<a href="TERRAFORM.zh.html#%E7%AC%AC-6-%E6%AD%A5--%E8%AF%BB%E6%87%82-plan">第 6 步</a>）</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>符号</th>
+<th>意思</th>
+<th>危险程度</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>+</code></td>
+<td>创建</td>
+<td>无</td>
+</tr>
+<tr>
+<td><code>~</code></td>
+<td>原地修改</td>
+<td>低：同一个东西，新设置</td>
+</tr>
+<tr>
+<td><code>-/+</code></td>
+<td>替换：先销毁，再创建（<code># forces replacement</code> 说明原因）</td>
+<td><strong>高：虚拟机会得到一块空磁盘</strong></td>
+</tr>
+<tr>
+<td><code>+/-</code></td>
+<td>替换，先创建新的（<code>create_before_destroy</code>）</td>
+<td>中</td>
+</tr>
+<tr>
+<td><code>-</code></td>
+<td>销毁</td>
+<td><strong>高</strong></td>
+</tr>
+<tr>
+<td><code>&lt;=</code></td>
+<td>在 apply 期间读取数据源</td>
+<td>无</td>
+</tr>
+<tr>
+<td><code>(known after apply)</code></td>
+<td>只有 apply 才知道的值</td>
+<td>无：不是错误</td>
+</tr>
+<tr>
+<td><code>No changes.</code></td>
+<td>代码 = 状态 = 现实</td>
+<td>无</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>先读最后一行：</strong> <code>Plan: A to add, C to change, D to destroy.</code> 如果 D 不是 0，逐条读每个 <code>-</code> 和 <code>-/+</code>。</p>
+<p><img src="../../diagrams/tf-06-plan.zh.svg" alt="读懂 plan：每样东西前面的符号" loading="lazy" /></p>
+<h2 id="8-terraform-文件夹里的文件">8. Terraform 文件夹里的文件</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>文件</th>
+<th>要提交吗？</th>
+<th>它是什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>*.tf</code></td>
+<td><strong>要</strong></td>
+<td>配置</td>
+</tr>
+<tr>
+<td><code>*.tfvars</code></td>
+<td>不含机密就可以</td>
+<td>变量的值</td>
+</tr>
+<tr>
+<td><code>.terraform.lock.hcl</code></td>
+<td>HashiCorp 建议提交（实验环境忽略它：每个作业取允许范围内最新的 2.x）</td>
+<td>provider 的确切版本和校验值</td>
+</tr>
+<tr>
+<td><code>.terraform/</code></td>
+<td><strong>不要</strong></td>
+<td>下载的 provider 和模块</td>
+</tr>
+<tr>
+<td><code>terraform.tfstate</code>、<code>*.tfstate.backup</code></td>
+<td><strong>绝不</strong></td>
+<td>状态：明文保存机密</td>
+</tr>
+<tr>
+<td><code>tfplan</code>、<code>plan.json</code></td>
+<td><strong>绝不</strong></td>
+<td>保存的 plan：明文保存机密</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="9-在实验环境里第-1012-步">9. 在实验环境里（<a href="TERRAFORM.zh.html#%E7%AC%AC-10-%E6%AD%A5--%E5%AE%9E%E9%AA%8C%E7%8E%AF%E5%A2%83%E7%9A%84%E6%A0%B9%E7%9B%AE%E5%BD%95terraformvm%E9%80%90%E8%A1%8C%E8%AE%B2%E8%A7%A3">第 10–12 步</a>）</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>什么</th>
+<th>在哪里</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>根目录</td>
+<td><code>repos/deploy-cloud/terraform/vm</code>（<code>main.tf</code>、<code>variables.tf</code>）</td>
+</tr>
+<tr>
+<td>模块</td>
+<td><code>repos/deploy-cloud/terraform/modules/instance</code>（一台虚拟机：<code>locals</code>、6 个 <code>data</code>、1 个 <code>resource</code>）</td>
+</tr>
+<tr>
+<td>provider</td>
+<td><code>vmware/vsphere ~&gt; 2.10</code>，Terraform <code>&gt;= 1.9</code>，镜像 <code>hashicorp/terraform:1.9</code></td>
+</tr>
+<tr>
+<td>输入</td>
+<td><code>site.env</code>、<code>clients/&lt;lab&gt;/instance.yml</code>、CI/CD 变量 → <code>scripts/lib.sh</code>（<code>vm_terraform</code>）里的 <code>TF_VAR_…</code></td>
+</tr>
+<tr>
+<td>状态</td>
+<td>GitLab，📍 <strong>deploy › Operate › Terraform states</strong>，每个环境一份（<code>staging</code>、<code>demo</code>），作业期间加锁</td>
+</tr>
+<tr>
+<td>作业</td>
+<td><code>infra:staging</code>（推送到 <code>main</code>）· <code>&lt;lab&gt;:infra</code>（点击 ▶ <code>&lt;lab&gt;:lancer</code> 之后）</td>
+</tr>
+<tr>
+<td>只看</td>
+<td>▶ <code>&lt;lab&gt;:lancer</code>，带 <code>PLAN_SEULEMENT=1</code></td>
+</tr>
+<tr>
+<td>接受销毁</td>
+<td>▶ <code>&lt;lab&gt;:lancer</code>，带 <code>PROD_REPLACE_VM=1</code>：虚拟机的磁盘和数据库会丢失</td>
+</tr>
+<tr>
+<td>格式检查</td>
+<td><code>terraform -chdir=terraform fmt -check -recursive</code>（在 <code>&lt;lab&gt;:lancer</code> 里）</td>
+</tr>
+</tbody>
+</table></div>
+<p><img src="../../diagrams/tf-07-pipeline.zh.svg" alt="vm_terraform 在一个作业里做的八个步骤" loading="lazy" /></p>
+<h2 id="10-出错时第-13-步">10. 出错时（<a href="TERRAFORM.zh.html#%E7%AC%AC-13-%E6%AD%A5--%E6%AF%8F%E4%B8%AA%E5%88%9D%E5%AD%A6%E8%80%85%E9%83%BD%E4%BC%9A%E7%8A%AF%E7%9A%84%E9%94%99%E8%AF%AF">第 13 步</a>）</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>信息</th>
+<th>先做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Inconsistent dependency lock file</code> · <code>not installed</code></td>
+<td><code>terraform init</code></td>
+</tr>
+<tr>
+<td><code>No value for required variable</code></td>
+<td>给它值：<code>TF_VAR_…</code>、<code>-var</code>、<code>.tfvars</code></td>
+</tr>
+<tr>
+<td><code>Invalid value for variable</code></td>
+<td>读你自己写的 <code>error_message</code></td>
+</tr>
+<tr>
+<td><code>Error acquiring the state lock</code></td>
+<td>等一等；如果没有作业在运行：Operate › Terraform states › Unlock</td>
+</tr>
+<tr>
+<td><code>… not found</code>（数据中心、网络、模板）</td>
+<td>从 vSphere 里重新复制名称</td>
+</tr>
+<tr>
+<td><code>x509: certificate signed by unknown authority</code></td>
+<td>可信的证书，或 <code>VSPHERE_ALLOW_UNVERIFIED_SSL=true</code></td>
+</tr>
+<tr>
+<td><code>already exists</code></td>
+<td>状态丢了或用错了：<code>terraform import</code>，绝不再建第二台虚拟机</td>
+</tr>
+<tr>
+<td><code>-/+ … must be replaced</code></td>
+<td>读 <code># forces replacement</code>；撤销修改，或用 <code>PROD_REPLACE_VM=1</code> 接受</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="11-五条规则">11. 五条规则</h2>
+<ol>
+<li>👀 <strong>先 plan 再 apply</strong>，先看销毁的数量。</li>
+<li>🧠 <strong>状态神圣不可侵犯</strong>：远程保存、加锁、每个环境一份、绝不进 git。</li>
+<li>🔐 <strong><code>.tf</code> 文件里不放机密</strong>：<code>TF_VAR_…</code> 来自 CI/CD 变量，加 <code>sensitive = true</code>。</li>
+<li>✋ <strong>不在 vSphere 里手动修改</strong> Terraform 管理的虚拟机：把修改写进 git。</li>
+<li>📦 <strong>固定版本</strong>：<code>required_version</code>、<code>version = &quot;~&gt; x.y&quot;</code>。</li>
+</ol>
+
+<footer>由 <code>docs/cloud/TERRAFORM-CHEATSHEET.zh.md</code> 生成。请修改 Markdown 文件，然后重新运行 <code>python docs/html/build_html.py</code>。</footer>
+</main>
+</div>
+</body>
+</html>

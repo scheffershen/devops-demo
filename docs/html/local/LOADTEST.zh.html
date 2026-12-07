@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>负载测试：一步一步看 loadtest.py</title>
+<style>
+:root { --fg:#1f2328; --muted:#59636e; --line:#d1d9e0; --soft:#f6f8fa; --accent:#0969da; --quote:#eef6ff; }
+* { box-sizing: border-box; }
+html { scroll-padding-top: 16px; }
+body { margin: 0; color: var(--fg); background: #fff; line-height: 1.75; font-size: 16px;
+  font-family: -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC",
+  "Helvetica Neue", Arial, sans-serif; }
+.layout { display: flex; max-width: 1400px; margin: 0 auto; }
+nav.toc { position: sticky; top: 0; align-self: flex-start; width: 270px; flex: none; max-height: 100vh; overflow: auto;
+  padding: 24px 16px 24px 24px; font-size: 14px; border-right: 1px solid var(--line); }
+nav.toc .home { display: block; margin-bottom: 12px; font-weight: 600; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; }
+nav.toc li { margin: 4px 0; line-height: 1.45; }
+nav.toc a { color: var(--muted); text-decoration: none; }
+nav.toc a:hover { color: var(--accent); }
+main { flex: 1; min-width: 0; padding: 24px 48px 64px; max-width: 1100px; }
+h1, h2, h3, h4 { line-height: 1.35; margin: 1.6em 0 .6em; }
+h1 { font-size: 2em; margin-top: .4em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h2 { font-size: 1.5em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h3 { font-size: 1.25em; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+p, ul, ol, blockquote, pre, .table { margin: 0 0 1em; }
+code { font-family: Consolas, "SFMono-Regular", Menlo, "Microsoft YaHei", monospace; font-size: .88em;
+  background: rgba(175,184,193,.2); padding: .15em .35em; border-radius: 5px; }
+pre { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow: auto;
+  line-height: 1.5; }
+pre code { background: none; padding: 0; font-size: .86em; }
+blockquote { margin-left: 0; padding: 10px 16px; background: var(--quote); border-left: 4px solid var(--accent);
+  border-radius: 0 8px 8px 0; }
+blockquote > :last-child { margin-bottom: 0; }
+.table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .95em; }
+th, td { border: 1px solid var(--line); padding: 6px 12px; vertical-align: top; text-align: left; }
+th { background: var(--soft); font-weight: 600; }
+tr:nth-child(2n) td { background: #fbfcfd; }
+img { max-width: 100%; height: auto; }
+p > img:only-child { display: block; margin: 8px auto; border: 1px solid var(--line); border-radius: 10px; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
+@media (max-width: 900px) { nav.toc { display: none; } main { padding: 16px 20px 48px; } }
+@media print { nav.toc { display: none; } main { max-width: none; padding: 0; } a { color: inherit; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc"><a class="home" href="../index.html">← 全部指南</a>
+<ol>
+<li><a href="#第-1-步--两个数字吞吐量和响应时间">第 1 步 — 两个数字：吞吐量和响应时间</a></li>
+<li><a href="#第-2-步--选项">第 2 步 — 选项</a></li>
+<li><a href="#第-3-步--它如何到达网站">第 3 步 — 它如何到达网站</a></li>
+<li><a href="#第-4-步--第一次运行以及如何读懂它">第 4 步 — 第一次运行，以及如何读懂它</a></li>
+<li><a href="#第-5-步--给哪个页面加负载">第 5 步 — 给哪个页面加负载</a></li>
+<li><a href="#第-6-步--时间花在哪里">第 6 步 — 时间花在哪里</a></li>
+<li><a href="#第-7-步--更多-worker速率不变等待更长">第 7 步 — 更多 worker：速率不变，等待更长</a></li>
+<li><a href="#第-8-步--计数表中的错误">第 8 步 — 计数表中的错误</a></li>
+<li><a href="#第-9-步--负载测试和自动扩缩容程序一起用">第 9 步 — 负载测试和自动扩缩容程序一起用</a></li>
+<li><a href="#第-10-步--阅读代码">第 10 步 — 阅读代码</a></li>
+<li><a href="#第-11-步--动手试试">第 11 步 — 动手试试</a></li>
+<li><a href="#第-12-步--命令速查表">第 12 步 — 命令速查表</a></li>
+<li><a href="#第-13-步--术语">第 13 步 — 术语</a></li>
+<li><a href="#第-14-步--每个初学者都会犯的错误">第 14 步 — 每个初学者都会犯的错误</a></li>
+<li><a href="#在真实项目中">在真实项目中</a></li>
+</ol>
+</nav>
+<main>
+<h1 id="负载测试一步一步看-loadtestpy">负载测试：一步一步看 <code>loadtest.py</code></h1>
+<p><a href="../../local/LOADTEST.md">English</a> · <strong>中文</strong> · 返回<a href="TUTORIAL.zh.html">教程</a></p>
+<p><strong>负载测试</strong>（load test）是故意向一个网站发送大量请求，看它忙起来时表现如何：每秒能回答多少个请求，每个请求要多久，以及什么最先出问题。实验环境里有一个小小的负载测试程序 <code>devops-lab/loadtest.py</code>，不到 90 行 Python。本指南展示如何运行它、如何读懂它的输出，以及它的数字让我们了解到实验环境的哪些事，每次运行都附有真实输出。你不需要任何 Python 基础。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>命令</th>
+<th>它做什么</th>
+<th>会改变什么吗？</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>python loadtest.py</code></td>
+<td>20 个 worker 访问 https://demo.localhost/documents ，持续 90 秒</td>
+<td>不会：<code>/documents</code> 只读取</td>
+</tr>
+<tr>
+<td><code>python loadtest.py --workers 1 --seconds 30</code></td>
+<td>一个 worker，持续 30 秒：最温和的测试</td>
+<td>不会</td>
+</tr>
+<tr>
+<td><code>python loadtest.py --path /health</code></td>
+<td>只给 front 加负载，不经过 back 和数据库</td>
+<td>不会</td>
+</tr>
+<tr>
+<td><code>python loadtest.py --path /</code></td>
+<td>给首页加负载</td>
+<td><strong>会</strong>：每个请求都会在实验室的数据库中记录一次访问</td>
+</tr>
+</tbody>
+</table></div>
+<p><img src="../../diagrams/loadtest-01-how.zh.svg" alt="loadtest.py：多个 worker，每个一条连接，再加一张计数表" loading="lazy" /></p>
+<p><strong>怎么读这份指南。</strong> 流程图使用教程的配色（黄色：worker，灰色：网关，蓝色：front 和 back 的副本，绿色：数据和好的结果，红色：限制）。每一步都以一个<strong>速查</strong>框结束；第 12 步汇总所有命令。所有命令都在 <code>devops-lab</code> 中的 PowerShell 里运行，并且实验环境要处于启动状态。只对<strong>你自己的</strong>实验环境做负载测试：把它发给别人的网站就是攻击。</p>
+<hr />
+<h2 id="第-1-步--两个数字吞吐量和响应时间">第 1 步 — 两个数字：吞吐量和响应时间</h2>
+<p>想象一下超市的收银台。有两个不同的问题：</p>
+<ul>
+<li><strong>每分钟有多少顾客</strong>通过？这是<strong>吞吐量</strong>（throughput）。对网站来说：每秒请求数。</li>
+<li><strong>一位顾客要等多久？</strong> 这是<strong>响应时间</strong>（response time，也叫延迟 latency）。对网站来说：每个请求多少毫秒。</li>
+</ul>
+<p>当来的顾客多于收银台能处理的数量时，吞吐量就不再增长，而<strong>队伍</strong>变长：每位顾客等得更久。负载测试找出这一点发生在哪里，让你在真实访客发现之前就知道极限。</p>
+<p><code>loadtest.py</code> 直接打印吞吐量。响应时间可以从中推算出来（第 7 步）。</p>
+<blockquote>
+<p><strong>速查 — 第 1 步</strong></p>
+<ul>
+<li>🛒 <strong>吞吐量：</strong> 每秒请求数</li>
+<li>⏱️ <strong>响应时间：</strong> 每个请求多少毫秒</li>
+<li>🚦 <strong>到达极限时：</strong> 吞吐量不再增长，等待变长</li>
+<li>✅ <strong>记住：</strong> 只对你自己的实验环境加负载</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-2-步--选项">第 2 步 — 选项</h2>
+<pre><code class="language-powershell">python loadtest.py --help
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>默认值</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--lab</code></td>
+<td><code>demo</code></td>
+<td>哪个实验室。脚本从 <code>repos/deploy/clients/demo/instance.yml</code> 读取它的站点名（<code>host: demo.localhost</code>）</td>
+</tr>
+<tr>
+<td><code>--path</code></td>
+<td><code>/documents</code></td>
+<td>请求哪个页面</td>
+</tr>
+<tr>
+<td><code>--workers</code></td>
+<td><code>20</code></td>
+<td>同时有多少个假装的访客在发请求</td>
+</tr>
+<tr>
+<td><code>--seconds</code></td>
+<td><code>90</code></td>
+<td>测试持续多久</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>worker</strong> 是一个从不停止点击的访客：它发出一个请求，等待回答，然后立即发出下一个，没有任何停顿。真实的访客在两次点击之间会阅读一会儿页面，所以 1 个 worker 带来的负载比 1 个真实访客大得多。</p>
+<blockquote>
+<p><strong>速查 — 第 2 步</strong></p>
+<ul>
+<li>🎛️ <strong>选项：</strong> <code>--lab</code>、<code>--path</code>、<code>--workers</code>、<code>--seconds</code></li>
+<li>🧍 <strong>一个 worker：</strong> 一个请求接一个请求，没有停顿</li>
+<li>✅ <strong>记住：</strong> 从小开始：<code>--workers 1 --seconds 30</code></li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-3-步--它如何到达网站">第 3 步 — 它如何到达网站</h2>
+<p>浏览器打开 https://demo.localhost 就能得到实验室的页面。Python 却不能简单地照做：</p>
+<pre><code class="language-powershell">python -c &quot;import socket; socket.getaddrinfo('demo.localhost', 443)&quot;
+</code></pre>
+<pre><code>socket.gaierror: [Errno 11001] getaddrinfo failed
+</code></pre>
+<p>浏览器知道每个以 <code>.localhost</code> 结尾的名字都表示“这台电脑”；Windows 本身却不知道。所以 <code>loadtest.py</code> 手动完成浏览器做的事：</p>
+<ol>
+<li>它打开一条到 <strong><code>127.0.0.1:443</code></strong> 的连接，也就是你电脑上网关的 HTTPS 端口。</li>
+<li>它把站点的名字 <code>demo.localhost</code> 说两次：一次在加密握手中（叫作 <strong>SNI</strong>），让网关选对证书；一次在 <code>Host</code> 请求头中，让网关选对实验室。</li>
+<li>它用实验室自己的证书颁发机构 <code>secrets/gateway_ca.crt</code> 检查证书，就像一个信任它的浏览器。错误的证书永远不会被忽略：那样的话每个请求都会被记为错误（第 8 步）。</li>
+</ol>
+<p>每个 worker 都保持自己的连接打开，在上面一个接一个地发请求，就像浏览器那样。出错之后，它会打开一条新连接。</p>
+<blockquote>
+<p><strong>速查 — 第 3 步</strong></p>
+<ul>
+<li>🔌 <strong>连接到：</strong> <code>127.0.0.1:443</code>，也就是网关</li>
+<li>🏷️ <strong>说出名字：</strong> SNI 和 <code>Host: demo.localhost</code></li>
+<li>🔐 <strong>检查：</strong> 证书，用 <code>secrets/gateway_ca.crt</code></li>
+<li>✅ <strong>记住：</strong> <code>.localhost</code> 名字在浏览器中有效，在 Python 中无效</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-4-步--第一次运行以及如何读懂它">第 4 步 — 第一次运行，以及如何读懂它</h2>
+<pre><code class="language-powershell">python loadtest.py --workers 1 --seconds 30
+</code></pre>
+<p>真实输出：</p>
+<pre><code>1 workers on https://demo.localhost/documents for 30s
+14:36:00    47.1 requests/s   (so far 200: 471)
+14:36:10    44.0 requests/s   (so far 200: 911)
+14:36:20    47.6 requests/s   (so far 200: 1387)
+14:36:30     0.1 requests/s   (so far 200: 1388)
+done: 1388 requests in 40s
+</code></pre>
+<ul>
+<li><strong>第一行</strong>复述它要做的事。</li>
+<li><strong>每 10 秒</strong>一行：时间、最近 10 秒的每秒请求数，以及到目前为止的<strong>计数表</strong>（so far），按回答分组。<code>200: 1387</code> 表示有 1387 个请求得到了 <code>200 OK</code> 的回答。</li>
+<li><strong><code>done</code> 之前的最后一行</strong>几乎是 0：测试已经结束了，而脚本只每 10 秒打印一次。同样的原因，<code>done … in 40s</code> 包含了最后那段等待。要计算平均值，请除以 <code>--seconds</code>：1388 ÷ 30 ≈ <strong>每秒 46 个请求</strong>。</li>
+</ul>
+<p>单单一个 worker 就已经每秒发送大约 47 个请求：每个请求从发出到收到回答大约需要 21 毫秒（1 ÷ 47 秒）。</p>
+<blockquote>
+<p><strong>速查 — 第 4 步</strong></p>
+<ul>
+<li>📈 <strong>每一行：</strong> 时间 · 最近 10 秒的每秒请求数 · 到目前为止的计数表</li>
+<li>✅ <strong>200：</strong> 好的回答的数量</li>
+<li>➗ <strong>平均值：</strong> 总数 ÷ <code>--seconds</code>，而不是 ÷ <code>done</code> 里的时间</li>
+<li>✅ <strong>记住：</strong> <code>done</code> 之前的最后一行总是接近 0</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-5-步--给哪个页面加负载">第 5 步 — 给哪个页面加负载</h2>
+<p>页面决定了你在测试什么：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th><code>--path</code></th>
+<th>谁来回答</th>
+<th>会写入吗？</th>
+<th>真实结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/documents</code>（默认）</td>
+<td>网关 → front → back → MySQL</td>
+<td>不会</td>
+<td>每秒约 47 个请求，全部是 <code>200</code></td>
+</tr>
+<tr>
+<td><code>/health</code></td>
+<td>网关 → front，由 front 自己回答</td>
+<td>不会</td>
+<td>每秒 300（1 个 worker）到 520（10 个 worker）个请求，全部是 <code>200</code></td>
+</tr>
+<tr>
+<td><code>/</code></td>
+<td>网关 → front → back → MySQL</td>
+<td><strong>会</strong>：每个请求记录一次访问</td>
+<td>没有使用：它会把实验室的访问计数撑大</td>
+</tr>
+<tr>
+<td><code>/nope</code></td>
+<td>网关 → front，由 front 回答 <code>404 Not Found</code></td>
+<td>不会</td>
+<td>每秒 1908 个请求，<strong>全部是 <code>404</code></strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>最后一行是一个值得亲眼看一次的陷阱：</p>
+<pre><code class="language-powershell">python loadtest.py --workers 2 --seconds 10 --path /nope
+</code></pre>
+<pre><code>2 workers on https://demo.localhost/nope for 10s
+14:36:53  1908.5 requests/s   (so far 404: 19085)
+done: 19085 requests in 10s
+</code></pre>
+<p>每秒 1908 个请求看起来很厉害，但每一个回答都是错误。错误很便宜：front 不问任何人就回答“找不到”。<strong>一定要看计数表</strong>：一个充满 <code>404</code>、<code>503</code> 或 Python 错误的快速测试，测不出任何有用的东西。</p>
+<blockquote>
+<p><strong>速查 — 第 5 步</strong></p>
+<ul>
+<li>📄 <strong><code>/documents</code>：</strong> 整条链，只读（默认）</li>
+<li>💓 <strong><code>/health</code>：</strong> 只有 front</li>
+<li>⚠️ <strong><code>/</code>：</strong> 每个请求写入一次访问：避免使用</li>
+<li>✅ <strong>记住：</strong> 充满错误的快速测试毫无意义</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-6-步--时间花在哪里">第 6 步 — 时间花在哪里</h2>
+<p><img src="../../diagrams/loadtest-02-where-time-goes.zh.svg" alt="时间花在哪里：同样的网关和 front，两个页面" loading="lazy" /></p>
+<p>比较第 5 步中的两个只读页面。它们经过同一个网关和同样的 front：</p>
+<ul>
+<li><code>/health</code> 能达到每秒 <strong>300 到 520</strong> 个请求，网关测得每个回答 <strong>2 到 5 毫秒</strong>。</li>
+<li><code>/documents</code> 无论你怎么做，都停在大约 <strong>47</strong>。</li>
+</ul>
+<p>所以网关和 front 能处理十倍的量：限制在 front <strong>后面</strong>，也就是 <code>/documents</code> 去询问 back、back 再询问 MySQL 的地方。</p>
+<p>第二条线索来自 <code>/documents</code> 负载期间的 <code>docker stats</code>：</p>
+<pre><code class="language-powershell">docker stats --no-stream app-prod-demo-front-1 app-prod-demo-back-1 applab-mysql
+</code></pre>
+<p>每个副本只用了一个 CPU 的 <strong>3% 到 13%</strong>，MySQL 用了 <strong>4% 到 8%</strong>。没有谁在忙着计算：这条链把时间花在<strong>等待</strong>上（等待连接，等待容器之间的回答）。这就是为什么在<a href="AUTOSCALE.zh.html#%E7%AC%AC-9-%E6%AD%A5--%E6%95%B0%E5%AD%97%E5%91%8A%E8%AF%89%E6%88%91%E4%BB%AC%E7%9A%84%E4%BA%8B%E6%9B%B4%E5%A4%9A%E5%89%AF%E6%9C%AC%E5%B9%B6%E4%B8%8D%E6%80%BB%E6%98%AF%E6%9B%B4%E5%BF%AB">自动扩缩容程序指南</a>中，更多的 front 和 back 副本没有帮助。</p>
+<p>负载测试告诉你<strong>该往哪里看</strong>；找出确切原因需要别的工具，比如在 back 内部给每一步计时。这是正常的工作顺序：先测量，再深挖。</p>
+<blockquote>
+<p><strong>速查 — 第 6 步</strong></p>
+<ul>
+<li>🔀 <strong>比较页面：</strong> 快的那个告诉你什么不是限制</li>
+<li>📊 <strong><code>docker stats</code>：</strong> 到处 CPU 都很低 = 在等待，不是在计算</li>
+<li>✅ <strong>记住：</strong> 负载测试指出该看哪里，但不解释原因</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-7-步--更多-worker速率不变等待更长">第 7 步 — 更多 worker：速率不变，等待更长</h2>
+<p><img src="../../diagrams/loadtest-03-queue.zh.svg" alt="给 /documents 更多 worker：速率不变，等待更长" loading="lazy" /></p>
+<p>同一个页面 <code>/documents</code>，worker 越来越多（真实运行）：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>worker 数</th>
+<th>每秒请求数</th>
+<th>每个请求的时间</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>47</td>
+<td>≈ 21 毫秒</td>
+</tr>
+<tr>
+<td>4</td>
+<td>48</td>
+<td>≈ 83 毫秒</td>
+</tr>
+<tr>
+<td>10</td>
+<td>47</td>
+<td>≈ 210 毫秒</td>
+</tr>
+</tbody>
+</table></div>
+<p>吞吐量不动；<strong>队伍</strong>变长了。每个 worker 总是恰好有一个请求在路上，所以 10 个 worker 就有 10 个请求同时在等，每个请求大约多等十倍的时间。第三列背后的规则适用于任何队伍（它叫作<strong>利特尔法则</strong>，Little's law）：</p>
+<pre><code>同时在等的请求数 = 每秒请求数 × 每个请求的时间
+       10       =     47     ×    0.21 秒
+</code></pre>
+<p>所以每个请求的时间 = <code>worker 数 ÷ 每秒请求数</code>。网关证实了这一点：在 10 个 worker 的运行期间，它的状态页面显示该实验室的平均回答时间为 <strong>192 毫秒</strong>。</p>
+<p>这就是网站过载时访客的感受：页面不会失败，而是变慢。这也是为什么自动扩缩容程序要在队伍变长<strong>之前</strong>加上副本。</p>
+<blockquote>
+<p><strong>速查 — 第 7 步</strong></p>
+<ul>
+<li>🚶 <strong>超过极限后再加 worker：</strong> 吞吐量不变，等待更长</li>
+<li>🧮 <strong>利特尔法则：</strong> 在等的数量 = 速率 × 时间 · 每个请求的时间 = worker 数 ÷ 速率</li>
+<li>✅ <strong>记住：</strong> 过载先表现为变慢，然后才是错误</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-8-步--计数表中的错误">第 8 步 — 计数表中的错误</h2>
+<p>每个回答都按它的<strong>状态码</strong>记进计数表：<code>200</code>（OK）、<code>404</code>（找不到）、<code>503</code>（没有 front 副本回应）等等。如果根本没有回答，worker 就记下 <strong>Python 错误的名字</strong>，例如 <code>ConnectionRefusedError</code>（443 端口上没有任何程序在监听：网关启动了吗？）或 <code>RemoteDisconnected</code>（对方没有回答就关闭了连接），然后打开一条新连接继续。</p>
+<p>脚本永远不会因为错误而停止：它只是计数。这正是它适合用来观察故障的原因。在<a href="GATEWAY.zh.html">网关指南</a>中，负载测试期间停掉一个 front，在网关学会重试之前丢失了 <strong>966 个中的 6 个</strong>请求，之后是 <strong>1427 个中的 0 个</strong>。</p>
+<p>这也意味着你命令中的一个错误可能会非常快地记下数百万个错误。如果速率看起来很离谱，请读计数表。</p>
+<blockquote>
+<p><strong>速查 — 第 8 步</strong></p>
+<ul>
+<li>🧾 <strong>计数表的键：</strong> 一个状态码，或者一个 Python 错误的名字</li>
+<li>🔁 <strong>出错之后：</strong> 一条新连接，测试继续</li>
+<li>✅ <strong>记住：</strong> 速率离谱 → 读计数表</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-9-步--负载测试和自动扩缩容程序一起用">第 9 步 — 负载测试和自动扩缩容程序一起用</h2>
+<p><code>loadtest.py</code> 是自动扩缩容演示的另一半：它产生 <a href="AUTOSCALE.zh.html"><code>autoscale.py</code></a> 要响应的负载。两个窗口：</p>
+<pre><code class="language-powershell">python autoscale.py --target 10 --interval 10 --cooldown 30
+</code></pre>
+<pre><code class="language-powershell">python loadtest.py --workers 4 --seconds 50
+</code></pre>
+<p>自动扩缩容程序读取网关的请求计数器，而这个计数器统计<strong>每一个</strong>请求，包括错误。对 <code>/nope</code> 加负载会让它为一堆 <code>404</code> 回答增加副本。请对真实页面加负载。</p>
+<blockquote>
+<p><strong>速查 — 第 9 步</strong></p>
+<ul>
+<li>🪟 <strong>窗口 1：</strong> 自动扩缩容程序 · <strong>窗口 2：</strong> 负载测试</li>
+<li>⚠️ <strong>自动扩缩容程序也统计错误：</strong> 请对真实页面加负载</li>
+<li>✅ <strong>记住：</strong> 完整的演示在<a href="AUTOSCALE.zh.html">自动扩缩容程序指南</a>第 8 步</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-10-步--阅读代码">第 10 步 — 阅读代码</h2>
+<p>整个脚本在 <code>devops-lab/loadtest.py</code> 中。它有四个部分：</p>
+<p><strong><code>instance_host(lab)</code></strong> 在实验室的文件中找到站点的名字：</p>
+<pre><code class="language-python">for line in path.read_text(encoding=&quot;utf-8&quot;).splitlines():
+    if line.startswith(&quot;host:&quot;):
+        return line.split(&quot;:&quot;, 1)[1].split(&quot;#&quot;, 1)[0].strip()
+</code></pre>
+<p><strong><code>GatewayConnection</code></strong> 是一个普通的 HTTPS 连接，只改了一处：它总是连接到网关，并为加密给出站点的名字（第 3 步）：</p>
+<pre><code class="language-python">def connect(self):
+    sock = socket.create_connection((&quot;127.0.0.1&quot;, 443), timeout=self.timeout)
+    self.sock = self._context.wrap_socket(sock, server_hostname=self.host)
+</code></pre>
+<p><strong><code>worker(…)</code></strong> 是一个假装的访客：</p>
+<pre><code class="language-python">while time.time() &lt; deadline:
+    try:
+        if conn is None:
+            conn = GatewayConnection(host, context=context, timeout=10)
+        conn.request(&quot;GET&quot;, path, headers={&quot;Host&quot;: host})
+        response = conn.getresponse()
+        response.read()
+        key = response.status
+    except Exception as error:  # a refused or cut connection counts as an error, then a new connection is made
+        key = type(error).__name__
+        conn = None
+    with lock:
+        counts[key] = counts.get(key, 0) + 1
+</code></pre>
+<p><code>counts</code> 就是计数表，由所有 worker 共享。<code>lock</code>（锁）确保两个 worker 永远不会在同一时刻更新它。</p>
+<p><strong><code>main()</code></strong> 把 worker 作为<strong>线程</strong>（同一个程序中并排运行的几个部分）启动，然后每 10 秒打印一行，直到它们都结束：</p>
+<pre><code class="language-python">while any(thread.is_alive() for thread in threads):
+    time.sleep(10)
+</code></pre>
+<p>这个循环就是最后一行出现在测试结束之后的原因（第 4 步）。</p>
+<blockquote>
+<p><strong>速查 — 第 10 步</strong></p>
+<ul>
+<li>🏷️ <strong>instance_host()：</strong> 站点的名字 · 🔌 <strong>GatewayConnection：</strong> 127.0.0.1:443 + 名字</li>
+<li>🧍 <strong>worker()：</strong> 请求、回答、计数，再来 · 🖨️ <strong>main()：</strong> 线程 + 每 10 秒一行</li>
+<li>✅ <strong>记住：</strong> 一把锁保护共享的计数表</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-11-步--动手试试">第 11 步 — 动手试试</h2>
+<ol>
+<li><strong>最温和的测试。</strong> <code>python loadtest.py --workers 1 --seconds 30</code>。计算每个请求的时间：1 ÷ 你的速率。</li>
+<li><strong>只有 front。</strong> <code>python loadtest.py --workers 1 --seconds 30 --path /health</code>。它比 <code>/documents</code> 快多少倍？</li>
+<li><strong>队伍。</strong> <code>python loadtest.py --workers 10 --seconds 30</code>。速率变了吗？算一下 10 ÷ 速率：这就是每个请求等待的时间。</li>
+<li><strong>实时观察。</strong> 运行期间打开 http://localhost:8404 ，找到 <code>lab-demo</code> 这一行：<code>front1</code> 和 <code>front2</code> 的计数器以同样的速度增长（网关轮流给每个副本一个请求）。</li>
+<li><strong>观察容器。</strong> 运行期间在第二个窗口中执行：<code>docker stats app-prod-demo-front-1 app-prod-demo-back-1 applab-mysql</code>（按 Ctrl+C 停止）。哪一个在忙？</li>
+</ol>
+<hr />
+<h2 id="第-12-步--命令速查表">第 12 步 — 命令速查表</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>我想要……</th>
+<th>命令</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>对整条链做一次温和的测试</td>
+<td><code>python loadtest.py --workers 1 --seconds 30</code></td>
+</tr>
+<tr>
+<td>默认的测试（20 个 worker，90 秒）</td>
+<td><code>python loadtest.py</code></td>
+</tr>
+<tr>
+<td>只测试 front</td>
+<td><code>python loadtest.py --path /health</code></td>
+</tr>
+<tr>
+<td>测试另一个实验室</td>
+<td><code>python loadtest.py --lab &lt;lab&gt;</code>（<code>repos/deploy/clients/</code> 下的一个文件夹）</td>
+</tr>
+<tr>
+<td>查看所有选项</td>
+<td><code>python loadtest.py --help</code></td>
+</tr>
+<tr>
+<td>测试期间观察网关</td>
+<td>http://localhost:8404</td>
+</tr>
+<tr>
+<td>测试期间观察 CPU 使用</td>
+<td><code>docker stats</code></td>
+</tr>
+<tr>
+<td>提前停止测试</td>
+<td>Ctrl+C</td>
+</tr>
+<tr>
+<td>让自动扩缩容程序响应</td>
+<td>在 <code>python autoscale.py --target 10</code> 旁边运行 <code>python loadtest.py --workers 4 --seconds 50</code></td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="第-13-步--术语">第 13 步 — 术语</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>术语</th>
+<th>含义</th>
+<th>在实验环境中</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>负载测试（load test）</td>
+<td>故意发送大量请求，看系统如何表现</td>
+<td><code>loadtest.py</code></td>
+</tr>
+<tr>
+<td>worker</td>
+<td>一个不停顿地发请求的假装访客</td>
+<td><code>--workers</code></td>
+</tr>
+<tr>
+<td>吞吐量（throughput）</td>
+<td>每秒回答的请求数</td>
+<td>每一行中的速率</td>
+</tr>
+<tr>
+<td>响应时间（延迟）</td>
+<td>一个请求花多长时间</td>
+<td>1 ÷ 速率 × worker 数</td>
+</tr>
+<tr>
+<td>队伍（queue）</td>
+<td>排队等候的请求</td>
+<td>worker 越多越长</td>
+</tr>
+<tr>
+<td>利特尔法则（Little's law）</td>
+<td>在等的数量 = 速率 × 每个请求的时间</td>
+<td>第 7 步</td>
+</tr>
+<tr>
+<td>瓶颈（bottleneck）</td>
+<td>限制整条链的那一部分</td>
+<td>在 front 后面</td>
+</tr>
+<tr>
+<td>SNI</td>
+<td>在 HTTPS 握手中给出的站点名字</td>
+<td><code>server_hostname=</code></td>
+</tr>
+<tr>
+<td>状态码（status code）</td>
+<td>说明请求结果的数字</td>
+<td><code>200</code>、<code>404</code>、<code>503</code></td>
+</tr>
+<tr>
+<td>线程（thread）</td>
+<td>程序中同时运行的几个部分之一</td>
+<td>每个 worker 一个</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="第-14-步--每个初学者都会犯的错误">第 14 步 — 每个初学者都会犯的错误</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>症状</th>
+<th>原因</th>
+<th>解决办法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>每秒几千个请求，全部是 <code>404</code></td>
+<td>页面不存在</td>
+<td>检查 <code>--path</code>；读计数表</td>
+</tr>
+<tr>
+<td>大量 <code>InvalidURL</code> 之类的错误</td>
+<td>路径在到达 Python 之前就被改坏了（比如 Git Bash 会把 <code>/health</code> 变成一个 Windows 路径）</td>
+<td>在 PowerShell 中运行</td>
+</tr>
+<tr>
+<td>计数表中有 <code>ConnectionRefusedError</code></td>
+<td>网关没有运行</td>
+<td><code>docker ps</code> 必须显示 <code>app-gateway</code></td>
+</tr>
+<tr>
+<td><code>SSLCertVerificationError</code> / <code>CERTIFICATE_VERIFY_FAILED</code></td>
+<td><code>secrets/gateway_ca.crt</code> 缺失，或者属于另一个实验环境</td>
+<td>使用这个实验环境自己的 <code>secrets/gateway_ca.crt</code></td>
+</tr>
+<tr>
+<td>计数表中有 <code>503</code></td>
+<td>没有 front 副本回应</td>
+<td>状态页面 http://localhost:8404 ；一次部署会重启副本</td>
+</tr>
+<tr>
+<td>实验室的访问计数突然增加</td>
+<td>测试加载的是 <code>/</code></td>
+<td>使用默认的 <code>--path /documents</code></td>
+</tr>
+<tr>
+<td><code>FileNotFoundError: … clients\nope\instance.yml</code></td>
+<td><code>--lab</code> 指定了一个不存在的实验室</td>
+<td>使用 <code>repos/deploy/clients/</code> 下的文件夹名</td>
+</tr>
+<tr>
+<td>worker 更多了，速率却一样</td>
+<td>这条链已到极限：变长的是队伍</td>
+<td>正常（第 7 步）</td>
+</tr>
+<tr>
+<td>平均值看起来太低</td>
+<td>除以的是 <code>done</code> 里的时间</td>
+<td>除以 <code>--seconds</code></td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="在真实项目中">在真实项目中</h2>
+<p>团队使用专门的负载测试工具，比如 <strong>k6</strong>、<strong>Locust</strong>、<strong>JMeter</strong> 或 <strong>Gatling</strong>。它们的工作方式和 <code>loadtest.py</code> 一样（worker、计数表、速率），并补上了这个脚本没有的东西：一步一步提高负载的<strong>逐步加压</strong>（ramp-up），让 worker 像人一样在点击之间停顿的<strong>思考时间</strong>（think time），登录和填写表单的场景，以及用<strong>百分位数</strong>表示的响应时间：“95% 的请求在 300 毫秒内得到回答”比平均值更能说明问题，因为平均值会掩盖慢的请求。负载从单独的机器发出，这样测试程序本身永远不会成为限制；而且是对<strong>预发布</strong>副本（比如 <code>staging.example.com</code>）发出，未经所有人同意绝不对生产环境发出。本指南的经验在任何地方都成立：先读计数表再看速率，比较页面来找到极限，并且记住：超过极限之后，更多的负载意味着更长的等待，而不是更多的回答。</p>
+
+<footer>由 <code>docs/local/LOADTEST.zh.md</code> 生成。请修改 Markdown 文件，然后重新运行 <code>python docs/html/build_html.py</code>。</footer>
+</main>
+</div>
+</body>
+</html>

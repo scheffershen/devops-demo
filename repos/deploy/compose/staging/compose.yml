@@ -1,0 +1,52 @@
+# Staging stack. The images are pinned by tag: BACK_TAG / FRONT_TAG come from staging.yml (job `prepare`).
+# Staging's data lives outside this stack, like at a cloud provider: its database app_staging on the shared MySQL
+# (devops-lab/compose.yml) and its bucket in MinIO, both created by the job storage:staging. The password comes from the
+# CI/CD variable STAGING_DB_PASSWORD (scripts/staging-deploy.sh).
+name: app-staging
+
+services:
+  back:
+    image: localhost:5050/app-lab/back:${BACK_TAG:?BACK_TAG required}
+    init: true
+    restart: unless-stopped
+    environment:
+      APP_ENV: staging
+      BRAND_NAME: ${BRAND_NAME:-App Lab (staging)}
+      # Staging's own database and user on the shared MySQL, reached as "mysql" on the network app-db.
+      DATABASE_URL: mysql://${DB_NAME:?DB_NAME required}:${DB_PASSWORD:?DB_PASSWORD required}@mysql:3306/${DB_NAME}
+      # Staging's own bucket and key (created by the job storage:staging); the storage is reached by its address.
+      S3_ENDPOINT: ${S3_ENDPOINT:?S3_ENDPOINT required}
+      S3_BUCKET: ${S3_BUCKET:?S3_BUCKET required}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?S3_ACCESS_KEY required}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?S3_SECRET_KEY required}
+    networks: [internal, s3, db]
+
+  # Nothing of this stack is published on the host. The front is the only service on the gateway's network
+  # (app-edge), under the name the gateway looks for: app-staging-front. It reaches the back at http://back/api/v1/.
+  front:
+    image: localhost:5050/app-lab/front:${FRONT_TAG:?FRONT_TAG required}
+    restart: unless-stopped
+    environment:
+      API_BASE: http://back/api/v1/
+      APP_ENV: staging
+      BRAND_NAME: ${BRAND_NAME:-App Lab (staging)}
+    depends_on: [back]
+    networks:
+      internal:
+      edge:
+        aliases: [app-staging-front]
+
+networks:
+  internal:
+  # Created by the job gateway:apply, shared with the gateway and the other sites.
+  edge:
+    name: app-edge
+    external: true
+  # The private network of the S3 storage, created with the storage itself (devops-lab/compose.yml).
+  s3:
+    name: app-s3
+    external: true
+  # The private network of the shared MySQL, created with the database itself (devops-lab/compose.yml).
+  db:
+    name: app-db
+    external: true

@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>开发环境：导览</title>
+<style>
+:root { --fg:#1f2328; --muted:#59636e; --line:#d1d9e0; --soft:#f6f8fa; --accent:#0969da; --quote:#eef6ff; }
+* { box-sizing: border-box; }
+html { scroll-padding-top: 16px; }
+body { margin: 0; color: var(--fg); background: #fff; line-height: 1.75; font-size: 16px;
+  font-family: -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC",
+  "Helvetica Neue", Arial, sans-serif; }
+.layout { display: flex; max-width: 1400px; margin: 0 auto; }
+nav.toc { position: sticky; top: 0; align-self: flex-start; width: 270px; flex: none; max-height: 100vh; overflow: auto;
+  padding: 24px 16px 24px 24px; font-size: 14px; border-right: 1px solid var(--line); }
+nav.toc .home { display: block; margin-bottom: 12px; font-weight: 600; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; }
+nav.toc li { margin: 4px 0; line-height: 1.45; }
+nav.toc a { color: var(--muted); text-decoration: none; }
+nav.toc a:hover { color: var(--accent); }
+main { flex: 1; min-width: 0; padding: 24px 48px 64px; max-width: 1100px; }
+h1, h2, h3, h4 { line-height: 1.35; margin: 1.6em 0 .6em; }
+h1 { font-size: 2em; margin-top: .4em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h2 { font-size: 1.5em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h3 { font-size: 1.25em; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+p, ul, ol, blockquote, pre, .table { margin: 0 0 1em; }
+code { font-family: Consolas, "SFMono-Regular", Menlo, "Microsoft YaHei", monospace; font-size: .88em;
+  background: rgba(175,184,193,.2); padding: .15em .35em; border-radius: 5px; }
+pre { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow: auto;
+  line-height: 1.5; }
+pre code { background: none; padding: 0; font-size: .86em; }
+blockquote { margin-left: 0; padding: 10px 16px; background: var(--quote); border-left: 4px solid var(--accent);
+  border-radius: 0 8px 8px 0; }
+blockquote > :last-child { margin-bottom: 0; }
+.table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .95em; }
+th, td { border: 1px solid var(--line); padding: 6px 12px; vertical-align: top; text-align: left; }
+th { background: var(--soft); font-weight: 600; }
+tr:nth-child(2n) td { background: #fbfcfd; }
+img { max-width: 100%; height: auto; }
+p > img:only-child { display: block; margin: 8px auto; border: 1px solid var(--line); border-radius: 10px; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
+@media (max-width: 900px) { nav.toc { display: none; } main { padding: 16px 20px 48px; } }
+@media print { nav.toc { display: none; } main { max-width: none; padding: 0; } a { color: inherit; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc"><a class="home" href="../index.html">← 全部指南</a>
+<ol>
+<li><a href="#第-1-步--开发环境是什么">第 1 步 — 开发环境是什么</a></li>
+<li><a href="#第-2-步--启动它">第 2 步 — 启动它</a></li>
+<li><a href="#第-3-步--文件的地图">第 3 步 — 文件的地图</a></li>
+<li><a href="#第-4-步--数据库和存储由-bootstrappy-创建">第 4 步 — 数据库和存储：由 bootstrap.py 创建</a></li>
+<li><a href="#第-5-步--迁移运行一次">第 5 步 — 迁移，运行一次</a></li>
+<li><a href="#第-6-步--back你的文件夹盖在镜像之上">第 6 步 — back：你的文件夹盖在镜像之上</a></li>
+<li><a href="#第-7-步--front一个让它重启的循环">第 7 步 — front：一个让它重启的循环</a></li>
+<li><a href="#第-8-步--日常工作">第 8 步 — 日常工作</a></li>
+<li><a href="#第-9-步--停止重置重新构建">第 9 步 — 停止、重置、重新构建</a></li>
+<li><a href="#第-10-步--自己动手试试">第 10 步 — 自己动手试试</a></li>
+<li><a href="#第-11-步--术语">第 11 步 — 术语</a></li>
+<li><a href="#第-12-步--每个初学者都会犯的错误">第 12 步 — 每个初学者都会犯的错误</a></li>
+<li><a href="#第-13-步--完整的文件">第 13 步 — 完整的文件</a></li>
+<li><a href="#第-14-步--一页看懂开发环境">第 14 步 — 一页看懂开发环境</a></li>
+<li><a href="#在真实项目中">在真实项目中</a></li>
+</ol>
+</nav>
+<main>
+<h1 id="开发环境导览">开发环境：导览</h1>
+<p><a href="../../local/DEV.md">English</a> · <strong>中文</strong> · 返回<a href="TUTORIAL.zh.html">教程</a></p>
+<p><code>repos/docker-compose.yml</code> 在<strong>你的电脑上、直接从源码文件夹</strong>启动演示应用：你修改 <code>repos/back</code> 或 <code>repos/front</code> 里的一个文件，刷新页面，就能看到变化。不用提交，不用流水线，也不用构建镜像。它的数据放在实验环境共用的服务上，和预发布环境一样：数据库 <code>app_dev</code> 在共用的 MySQL 上，存储桶 <code>app-dev-media</code> 在共用的 MinIO 中，各自有一个只能打开它们、打不开别的东西的用户。它不改变 GitLab、预发布环境和 demo 实验室的任何东西。本指南逐块阅读这个文件，然后展示日常工作：运行测试、添加迁移、查看数据、停止和重置。除了<a href="COMPOSE.zh.html">实验环境的引擎</a>第 1 步之外，你不需要任何 Docker 基础。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>文件或文件夹</th>
+<th>存放什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>repos/docker-compose.yml</code></td>
+<td>开发环境：三个服务，其中一个是一次性的（<code>migrate</code>），没有卷。开头几行列出了常用命令</td>
+</tr>
+<tr>
+<td><code>devops-lab/bootstrap.py</code></td>
+<td>在共用服务上一次性创建开发环境的数据库和存储桶：<code>python bootstrap.py dev</code></td>
+</tr>
+<tr>
+<td><code>repos/back/</code></td>
+<td>API 的代码，挂载进容器 <code>back</code> 和 <code>migrate</code>（<a href="BACK.zh.html">back 仓库指南</a>）</td>
+</tr>
+<tr>
+<td><code>repos/front/</code></td>
+<td>网站的代码，挂载进容器 <code>front</code>（<a href="FRONT.zh.html">front 仓库指南</a>）</td>
+</tr>
+<tr>
+<td><code>repos/back/Dockerfile</code></td>
+<td><code>back</code> 和 <code>migrate</code> 的镜像，开发环境只构建一次</td>
+</tr>
+</tbody>
+</table></div>
+<p>这个文件放在 <code>repos/</code> 里，挨着三个仓库，但不属于其中任何一个；而 <code>repos/</code> 也不受实验环境仓库的版本管理（<code>.gitignore</code>）。它只存在于你的电脑上。第 13 步完整列出了它，方便你在另一台电脑上重新写出来。</p>
+<p><img src="../../diagrams/dev-01-what-runs.zh.svg" alt="开发环境：你的文件夹，在容器里运行" loading="lazy" /></p>
+<p><strong>怎么读这份指南。</strong> 流程图使用教程的配色（黄色：你，蓝色：front 和 back，绿色：数据和运行中的站点，灰色：工具，红色：失败）。截图展示开发环境的网站：上方有一行 <strong>📍 地址</strong>，图片的深色横条里画着同样的地址，带编号的红框标出要点击的地方。每一步都以一个<strong>速查</strong>框结束，第 14 步把它们汇总在一页上。除非步骤里另有说明，所有命令都在 <code>repos/</code> 中的 PowerShell 里运行。</p>
+<hr />
+<h2 id="第-1-步--开发环境是什么">第 1 步 — 开发环境是什么</h2>
+<p>预发布环境和实验室运行的是<strong>镜像</strong>：代码由流水线复制进镜像，修改代码意味着一次提交、一次推送和几分钟的等待。开发环境运行的是<strong>同样的代码，直接来自你的文件夹</strong>。容器看到的就是你磁盘上此刻的文件。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th></th>
+<th>开发环境</th>
+<th>预发布环境</th>
+<th>demo 实验室</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>由谁启动</td>
+<td>你：在 <code>repos/</code> 中运行 <code>docker compose up -d</code></td>
+<td><code>deploy:staging</code>，每次推送到 <code>dev</code> 之后</td>
+<td><code>demo:lancer</code>，手动</td>
+</tr>
+<tr>
+<td>代码</td>
+<td>你的文件夹 <code>repos/back</code>、<code>repos/front</code></td>
+<td>镜像 <code>sha-&lt;commit&gt;</code></td>
+<td>某个发布文件里的镜像</td>
+</tr>
+<tr>
+<td>修改何时可见</td>
+<td>下一次刷新（front：大约 1 秒后）</td>
+<td>流水线之后，2 到 3 分钟</td>
+<td>新的发布之后</td>
+</tr>
+<tr>
+<td>地址</td>
+<td>http://localhost:3000</td>
+<td>https://staging.localhost</td>
+<td>https://demo.localhost</td>
+</tr>
+<tr>
+<td>数据库、存储</td>
+<td><code>app_dev</code> 和 <code>app-dev-media</code>，在共用的 MySQL 和 MinIO 上</td>
+<td><code>app_staging</code> 和 <code>app-staging-media</code>，在同样的服务上</td>
+<td><code>app_demo</code> 和 <code>app-demo-media</code>，在同样的服务上</td>
+</tr>
+<tr>
+<td>设置</td>
+<td>假的值，写在文件里；没有 root 密码</td>
+<td><code>.env</code> 和 CI/CD 变量</td>
+<td>Ansible，来自 CI/CD 变量</td>
+</tr>
+</tbody>
+</table></div>
+<p>它是在提交之前<strong>试一试</strong>修改的地方。预发布环境仍然是<strong>证明</strong>修改的地方：你推送之后，流水线照样运行测试并构建真正的镜像。</p>
+<blockquote>
+<p><strong>速查 — 第 1 步</strong></p>
+<ul>
+<li>💻 <strong>开发环境</strong>：你的文件夹，在容器里运行，只监听 <code>127.0.0.1</code></li>
+<li>🚀 <strong>预发布环境</strong>：流水线构建的镜像；每次推送之后仍然是证明</li>
+<li>✅ <strong>记住</strong>：开发环境用来试，预发布环境用来证明；开发环境不改变实验环境的任何东西</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-2-步--启动它">第 2 步 — 启动它</h2>
+<p>开发环境把数据放在实验环境共用的 MySQL 和 MinIO 上，所以它们必须先运行，并且在它们上面建好开发环境的数据库和存储桶。在 <code>devops-lab/</code>（实验环境自己的 <code>compose.yml</code> 所在的文件夹，<a href="COMPOSE.zh.html">实验环境的引擎</a>）中：</p>
+<pre><code class="language-powershell">docker compose up -d mysql minio
+python bootstrap.py dev
+</code></pre>
+<p>第一行在共用服务停止时启动它们（通常它们已经在运行）。第二行创建数据库 <code>app_dev</code>、存储桶 <code>app-dev-media</code> 和它们的用户（不存在时才创建），并打印两次 <code>ready</code>（第 4 步）。两行都可以放心地再次运行：在新电脑上、重置开发数据之后，或者拿不准的时候，都需要它们。</p>
+<p>然后在 <code>repos/</code> 中：</p>
+<pre><code class="language-powershell">docker compose up -d
+</code></pre>
+<p>第一次运行时，Docker 会下载 <code>node</code> 并构建 back 的镜像：大约一分钟。然后各个服务<strong>按顺序</strong>启动，每一个都等前一个（有删节）：</p>
+<pre><code> Container app-dev-migrate-1 Started
+ Container app-dev-migrate-1 Exited
+ Container app-dev-back-1 Started
+ Container app-dev-back-1 Healthy
+ Container app-dev-front-1 Started
+</code></pre>
+<p><img src="../../diagrams/dev-02-start-order.zh.svg" alt="docker compose up：每个服务都等前一个" loading="lazy" /></p>
+<p><code>migrate</code> 显示 <code>Exited</code>：这正是它的工作。它把数据库还没有的迁移应用上去，然后停止（第 5 步）。用 <code>docker compose ps -a</code> 检查这组容器（<code>-a</code> 也会列出已经停止的服务）：</p>
+<pre><code>SERVICE   STATE     STATUS
+back      running   Up About a minute (healthy)
+front     running   Up About a minute
+migrate   exited    Exited (0) About a minute ago
+</code></pre>
+<p><code>Exited (0)</code> 表示成功：0 是一个程序顺利结束时的退出码。然后打开网站。版本号显示 <code>dev</code>：没有任何地方设置 <code>APP_VERSION</code>，所以使用代码自己的默认值。</p>
+<p>📍 <strong>http://localhost:3000</strong></p>
+<p><img src="../../img/28-dev-home.png" alt="开发环境的首页" loading="lazy" /></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>地址</th>
+<th>谁在回答</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>http://localhost:3000</td>
+<td>front：网站</td>
+</tr>
+<tr>
+<td>http://localhost:8000/api/v1/health?db=1&amp;storage=1</td>
+<td>直接访问 back：<code>{&quot;status&quot;:&quot;ok&quot;,…,&quot;database&quot;:{&quot;status&quot;:&quot;ok&quot;,…},&quot;storage&quot;:{&quot;status&quot;:&quot;ok&quot;}}</code></td>
+</tr>
+<tr>
+<td><code>127.0.0.1:3307</code></td>
+<td>实验环境共用的 MySQL，不属于开发环境：给 SQL 客户端用，用户 <code>app_dev</code>，密码 <code>dev-password</code>，数据库 <code>app_dev</code></td>
+</tr>
+<tr>
+<td><code>127.0.0.1:9000</code></td>
+<td>实验环境共用的 MinIO 的 S3 API：给 S3 工具用，key <code>app-dev</code>，secret <code>dev-secret-key</code>，存储桶 <code>app-dev-media</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>开发环境自己只发布 3000 和 8000 两个端口。</p>
+<p>在浏览器里打开 back 的健康检查回答，是证明整条链路都正常的最快办法：</p>
+<p>📍 <strong>http://localhost:8000/api/v1/health?db=1&amp;storage=1</strong></p>
+<p><img src="../../img/42-dev-health.png" alt="back 的健康检查回答：数据库和存储都正常" loading="lazy" /></p>
+<ol>
+<li><strong>database</strong>：<code>ok</code>，已应用 2 个迁移：<code>bootstrap.py dev</code> 创建了 <code>app_dev</code>，<code>migrate</code> 填好了它，back 能打开它。</li>
+<li><strong>storage</strong>：<code>ok</code>：<code>bootstrap.py dev</code> 创建了 <code>app-dev-media</code>，back 能用自己的 key 打开它。</li>
+</ol>
+<p><code>?db=1&amp;storage=1</code> 让 back 检查这两项；不带它们时，back 只说明自己在响应。如果这里出现 <code>&quot;status&quot;:&quot;error&quot;</code>，它会指出哪一项失败了：在 <code>devops-lab/</code> 中再运行一次 <code>python bootstrap.py dev</code>，并去看 <code>docker compose logs migrate</code>。</p>
+<blockquote>
+<p><strong>速查 — 第 2 步</strong></p>
+<ul>
+<li>🧰 <strong>之前</strong>：在 <code>devops-lab/</code> 中运行 <code>docker compose up -d mysql minio</code>，然后 <code>python bootstrap.py dev</code></li>
+<li>▶️ <strong>启动</strong>：在 <code>repos/</code> 中运行 <code>docker compose up -d</code>；第一次大约一分钟</li>
+<li>🔎 <strong>检查</strong>：<code>docker compose ps -a</code>：<code>back</code> 和 <code>front</code> 为 <code>running</code>；<code>migrate</code> 为 <code>Exited (0)</code></li>
+<li>🌐 <strong>打开</strong>：http://localhost:3000 · back 在 http://localhost:8000/api/v1/health</li>
+<li>✅ <strong>记住</strong>：<code>migrate</code> 停止是正常的；非零的退出码则不正常（第 5 步）</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-3-步--文件的地图">第 3 步 — 文件的地图</h2>
+<pre><code class="language-yaml">name: app-dev                       # 项目：容器 app-dev-*，网络 app-dev_default
+
+x-db-url: &amp;db-url mysql://app_dev:dev-password@mysql:3306/app_dev
+
+services:
+  migrate:   …                      # 迁移，运行一次
+  back:      …                      # API
+  front:     …                      # 网站
+
+networks:
+  default:                          # 这组容器自己的网络
+  db:  …                            # app-db，共用 MySQL 的网络（external）
+  s3:  …                            # app-s3，共用 MinIO 的网络（external）
+</code></pre>
+<ul>
+<li><strong><code>name: app-dev</code></strong> 给每个容器加上前缀 <code>app-dev-</code>，并给这组容器一个自己的网络 <code>app-dev_default</code>。在这个网络上，front 在 <code>back</code> 找到 back，和预发布环境完全一样。</li>
+<li><strong><code>x-db-url: &amp;db-url …</code></strong> 是一个 YAML <strong>锚点</strong>：一个值只写一次，并起一个名字。下面的 <code>*db-url</code> 在 <code>migrate</code> 和 <code>back</code> 中重复使用它，所以两者对数据库地址的理解永远不会不一致。Compose 会忽略以 <code>x-</code> 开头的键：它们只是用来存放这样的值。</li>
+<li><strong><code>networks:</code></strong> 加上实验环境共用服务的两个网络 <code>app-db</code> 和 <code>app-s3</code>，并写明 <code>external: true</code>：开发环境使用它们，但从不创建或删除它们（<a href="COMPOSE.zh.html">实验环境的引擎</a>第 8 步）。在这两个网络上，back 在 <code>mysql</code> 找到 MySQL，在 <code>s3</code> 找到 MinIO，名字和预发布环境一样。</li>
+<li><strong>没有 <code>volumes:</code></strong>：这组容器自己不保存任何数据。数据库在共用 MySQL 的卷里，文件在共用 MinIO 的卷里，你的代码留在 <code>repos/</code> 中。</li>
+</ul>
+<p>这些设置和预发布环境使用的一样，名字也一样：back 用 <code>DATABASE_URL</code>、<code>S3_ENDPOINT</code>、<code>S3_BUCKET</code>、<code>S3_ACCESS_KEY</code>、<code>S3_SECRET_KEY</code>；front 用 <code>API_BASE</code>、<code>APP_ENV</code>、<code>BRAND_NAME</code>、<code>PORT</code>。只有它们的值不同。代码分辨不出自己运行在开发环境中，除了通过 <code>APP_ENV</code>，而它只是把它显示出来。</p>
+<blockquote>
+<p><strong>速查 — 第 3 步</strong></p>
+<ul>
+<li>🗺️ <strong>三个服务</strong>：<code>migrate</code>、<code>back</code>、<code>front</code>；没有卷；两个外部网络</li>
+<li>⚓ <strong><code>&amp;db-url</code> / <code>*db-url</code></strong>：一个值，写一次，用两次</li>
+<li>✅ <strong>记住</strong>：设置名和预发布环境相同；只有值不同</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-4-步--数据库和存储由-bootstrappy-创建">第 4 步 — 数据库和存储：由 <code>bootstrap.py</code> 创建</h2>
+<p>开发环境没有自己的 MySQL 和 MinIO：它和预发布环境、各个实验室一样，使用实验环境共用的那两个（<code>applab-mysql</code>、<code>applab-minio</code>，<a href="COMPOSE.zh.html">实验环境的引擎</a>第 6 步和第 7 步）。它在那里需要的东西，一个数据库和一个存储桶以及它们的用户，不是由开发环境创建的：由 <code>devops-lab/bootstrap.py</code> 创建，就像 Terraform 为预发布环境和各个实验室所做的那样。</p>
+<p><img src="../../diagrams/dev-06-own-door.zh.svg" alt="共用服务，各自的门：开发环境只能打开自己的数据" loading="lazy" /></p>
+<p>共用服务器并不意味着共用数据：每个环境都有自己的数据库和存储桶，以及自己的用户和 key，它们打不开别的任何东西。</p>
+<p><code>python bootstrap.py dev</code>（在 <code>devops-lab/</code> 中）用 <code>docker exec</code> 在共用容器<strong>里面</strong>运行两组命令（<a href="BOOTSTRAP.zh.html">搭建 GitLab</a>第 8 步）。在 MySQL 中，以 <code>root</code> 身份：</p>
+<pre><code class="language-sql">CREATE DATABASE IF NOT EXISTS app_dev CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+CREATE USER IF NOT EXISTS 'app_dev'@'%' IDENTIFIED BY 'dev-password';
+GRANT ALL ON app_dev.* TO 'app_dev'@'%';
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CREATE DATABASE IF NOT EXISTS app_dev</code></td>
+<td>数据库，只在它不存在时创建</td>
+</tr>
+<tr>
+<td><code>CREATE USER IF NOT EXISTS 'app_dev'@'%'</code></td>
+<td>用户 <code>app_dev</code>，密码 <code>dev-password</code>，允许从任何容器连接（<code>%</code>）</td>
+</tr>
+<tr>
+<td><code>GRANT ALL ON app_dev.*</code></td>
+<td>这个用户在 <code>app_dev</code> 中什么都能做，在其他数据库中什么都不能做</td>
+</tr>
+</tbody>
+</table></div>
+<p>在 MinIO 中，用它的命令行工具 <code>mc</code>，以别名 <code>local</code>（root 登录）：</p>
+<pre><code class="language-sh">mc mb --ignore-existing local/app-dev-media
+mc admin policy create local app-dev-media /tmp/app-dev-media.json
+mc admin user add local app-dev dev-secret-key
+mc admin policy attach local app-dev-media --user app-dev
+</code></pre>
+<ul>
+<li><code>mc mb --ignore-existing</code>：创建存储桶，已经存在时就不创建。</li>
+<li>策略 <code>app-dev-media</code>：列出存储桶 <code>app-dev-media</code>，读取、写入和删除其中的文件；别的什么都不行。</li>
+<li><code>mc admin user add</code>：用户 <code>app-dev</code>（它的 access key），secret 为 <code>dev-secret-key</code>。</li>
+<li><code>mc admin policy attach … --user app-dev</code>：把策略交给这个用户。</li>
+</ul>
+<p>它会打印：</p>
+<pre><code>Dev environment (database app_dev, bucket app-dev-media)
+  database app_dev and user app_dev: ready
+  bucket app-dev-media and user app-dev: ready
+</code></pre>
+<p><strong>再运行一次：什么都不会改变。</strong> 每一行要么写着“不存在时才做”（<code>IF NOT EXISTS</code>、<code>--ignore-existing</code>），要么把同样的值再设置一次。一条可以运行任意多次、结果都相同的命令，叫做<strong>幂等</strong>的。如果共用的 MySQL 停止了或还在启动，它会打印 <code>skipped</code>，并说明要启动什么。</p>
+<p><strong>为什么放在 <code>bootstrap.py</code> 里，而不是开发环境里？</strong> 创建数据库、存储桶或用户是管理员的工作：需要共用服务的 root 登录。<code>docker exec</code> 使用容器本来就持有的登录（<code>applab-mysql</code> 里面的 <code>MYSQL_ROOT_PASSWORD</code>，<code>applab-minio</code> 里面的别名 <code>local</code>），所以没有任何密码经过这个脚本，开发环境也从来看不到密码：back 和 front 只拿到开发环境的用户和 key。真实项目就是这样做的：由管理员，或者像预发布环境那样由 Terraform，一次性创建开发数据库，开发者只拿到它的用户。</p>
+<p><strong>为什么 <code>dev-password</code> 和 <code>dev-secret-key</code> 是明文？</strong> 它们是假的值，就像 back 流水线使用的那些（<code>back/docker/ci.env</code>）。这个用户只能打开 <code>app_dev</code>，这个 key 只能打开 <code>app-dev-media</code>，两者都不保存真实数据。永远不要把 <code>.env</code> 或 GitLab 里的值复制到开发环境的文件中。</p>
+<blockquote>
+<p><strong>速查 — 第 4 步</strong></p>
+<ul>
+<li>🐬 <strong>数据库</strong>：共用 MySQL 上的 <code>app_dev</code>，用户 <code>app_dev</code>（<code>dev-password</code>），由 <code>python bootstrap.py dev</code> 创建</li>
+<li>🪣 <strong>存储桶</strong>：<code>app-dev-media</code>，用户 <code>app-dev</code>（<code>dev-secret-key</code>），以及只开放这个存储桶的策略</li>
+<li>🔑 <strong>root 登录</strong>：只在共用容器里面使用；开发环境从来看不到它们</li>
+<li>✅ <strong>记住</strong>：<code>bootstrap.py dev</code> 是幂等的：想运行多少次都可以</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-5-步--迁移运行一次">第 5 步 — 迁移，运行一次</h2>
+<pre><code class="language-yaml">  migrate:
+    build: ./back
+    image: app-dev-back
+    command: [&quot;php&quot;, &quot;bin/migrate.php&quot;]
+    environment:
+      DATABASE_URL: *db-url
+    volumes:
+      - ./back:/app
+    networks: [db]
+    restart: &quot;no&quot;
+</code></pre>
+<ul>
+<li><strong><code>build: ./back</code> + <code>image: app-dev-back</code></strong>：构建 <code>back/Dockerfile</code>，把结果命名为 <code>app-dev-back</code>。服务 <code>back</code> 使用同一个名字但没有 <code>build:</code>，所以镜像只为两者构建<strong>一次</strong>。</li>
+<li><strong><code>command</code></strong> 用<a href="BACK.zh.html">back 仓库指南</a>第 5 步中的迁移脚本，替换镜像自己的命令（启动网页服务器）。它按文件名顺序应用 <code>back/migrations/</code> 中数据库还没见过的 SQL 文件，然后退出：一切顺利时退出码为 <code>0</code>，出错时为 <code>1</code> 或 <code>2</code>。</li>
+<li><strong>没有 <code>depends_on</code></strong>：数据库 <code>app_dev</code> 和它的用户已经存在（第 4 步）。如果它们不存在，脚本会等数据库大约 45 秒，然后以 <code>the database does not answer.</code> 和退出码 2 停止。</li>
+<li><strong><code>networks: [db]</code></strong>：只有数据库的网络，它在那里访问 <code>mysql:3306</code>。</li>
+<li><strong><code>restart: &quot;no&quot;</code></strong>：运行结束的脚本不会被重启。</li>
+</ul>
+<p>它在每次 <code>docker compose up -d</code> 时都会运行；没有新内容时，它会说 <code>Nothing to migrate: the database is up to date (2 applied).</code>。back 会等它：</p>
+<pre><code class="language-yaml">    depends_on:
+      migrate:
+        condition: service_completed_successfully
+</code></pre>
+<p><code>service_completed_successfully</code> 的意思是“已经以退出码 0 停止”。如果一个迁移失败，<code>docker compose up -d</code> 会停下并显示 <code>service &quot;migrate&quot; didn't complete successfully: exit 1</code>，<code>docker compose logs migrate</code> 会说明是哪个文件、为什么失败。全新启动时，back 和 front <strong>不会</strong>启动。如果它们已经在运行，它们会继续运行，用的是旧的表结构：先修好迁移再继续。这就是预发布环境和实验室的规则，规模小一些而已：新代码从不在旧的表结构上启动。</p>
+<blockquote>
+<p><strong>速查 — 第 5 步</strong></p>
+<ul>
+<li>🧱 <strong>migrate</strong>：<code>php bin/migrate.php</code>，然后退出；每次 <code>up -d</code> 都会运行</li>
+<li>🔗 <strong>back 会等</strong> <code>migrate</code>：<code>service_completed_successfully</code> = 退出码 0</li>
+<li>✅ <strong>记住</strong>：迁移失败会中止启动；去看 <code>docker compose logs migrate</code></li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-6-步--back你的文件夹盖在镜像之上">第 6 步 — back：你的文件夹盖在镜像之上</h2>
+<pre><code class="language-yaml">  back:
+    image: app-dev-back
+    environment:
+      APP_ENV: dev
+      BRAND_NAME: App Lab (dev)
+      DATABASE_URL: *db-url
+      S3_ENDPOINT: http://s3:9000
+      S3_BUCKET: app-dev-media
+      S3_ACCESS_KEY: app-dev
+      S3_SECRET_KEY: dev-secret-key
+    volumes:
+      - ./back:/app
+    ports:
+      - &quot;127.0.0.1:8000:80&quot;
+    depends_on: …                   # migrate (Step 5)
+    networks: [default, db, s3]
+</code></pre>
+<p><img src="../../diagrams/dev-03-back-mount.zh.svg" alt="back：你的文件夹，挂载在镜像之上" loading="lazy" /></p>
+<p>镜像在 <code>/app</code> 中已经有一份代码副本，是构建时做的。<strong><code>./back:/app</code></strong> 把你的文件夹 <code>repos/back</code> 挂载到同一个位置：容器现在看到的是你的文件，副本被遮在下面。这叫做<strong>绑定挂载</strong>（bind mount）：没有复制，同一批文件从两边看。</p>
+<p>镜像仍然提供其他一切：PHP 8.3、<code>pdo_mysql</code> 扩展、健康检查，以及在 80 端口启动 PHP 网页服务器的命令。这个服务器<strong>每个请求</strong>都会读取 PHP 文件，所以 <code>back/src</code> 中的修改在下一个请求就生效，不用重启。</p>
+<p><strong><code>networks: [default, db, s3]</code></strong>：back 是唯一同时在这三个网络上的服务。在 <code>default</code> 上 front 访问它；在 <code>app-db</code> 上它用 <code>mysql:3306</code>（写在 <code>DATABASE_URL</code> 中）访问共用的 MySQL；在 <code>app-s3</code> 上它用 <code>http://s3:9000</code> 访问共用的 MinIO。这些就是预发布环境的 back 使用的地址：在网络内部，服务用它自己的端口访问，不管它在你的电脑上发布成什么。<code>127.0.0.1:8000:80</code> 把 back 发布到你的电脑上，给 <code>curl</code> 和浏览器用；front 不需要它。</p>
+<p>什么时候需要重新构建镜像？只有 <code>back/Dockerfile</code> 改变时，比如新的 PHP 扩展：<code>docker compose up -d --build</code>。</p>
+<blockquote>
+<p><strong>速查 — 第 6 步</strong></p>
+<ul>
+<li>📂 <strong>./back:/app</strong>：你的文件夹盖在镜像的副本之上</li>
+<li>⚡ <strong>立即生效</strong>：PHP 每个请求都读取文件；不用重启</li>
+<li>🔁 <strong>重新构建</strong>：只在 <code>back/Dockerfile</code> 改动之后：<code>docker compose up -d --build</code></li>
+<li>✅ <strong>记住</strong>：在网络内部，服务之间用它们自己的端口通信（<code>mysql:3306</code>、<code>s3:9000</code>、<code>back:80</code>）</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-7-步--front一个让它重启的循环">第 7 步 — front：一个让它重启的循环</h2>
+<pre><code class="language-yaml">  front:
+    image: node:20-alpine
+    init: true
+    working_dir: /app
+    command:
+      - sh
+      - -c
+      - |
+        snap() { find . \( -name .git -o -name node_modules \) -prune -o -name '*.js' -type f -exec stat -c '%n %Y' {} + | md5sum; }
+        while :; do
+          node server.js &amp; pid=$$!
+          s=$$(snap)
+          while [ &quot;$$(snap)&quot; = &quot;$$s&quot; ]; do sleep 1; done
+          echo &quot;change seen, restarting the front&quot;
+          kill $$pid; wait $$pid
+        done
+    environment:
+      APP_ENV: dev
+      BRAND_NAME: App Lab (dev)
+      API_BASE: http://back/api/v1/
+      PORT: &quot;3000&quot;
+    volumes:
+      - ./front:/app
+</code></pre>
+<p>front 没有需要安装的依赖，所以它运行在普通的 <code>node:20-alpine</code> 镜像上，你的文件夹挂载在 <code>/app</code>。和 PHP 不同，Node 只在启动时读取 <code>server.js</code> 和 <code>lib/render.js</code> <strong>一次</strong>：要看到修改，front 必须重启。</p>
+<p>Node 有一个专门的参数 <code>node --watch</code>，每当有<strong>文件事件</strong>时就重启。它在这里不起作用：Docker Desktop 不会把 Windows 文件夹的文件事件传进 Linux 容器。文件在容器里确实变了，但没有人收到通知。所以命令是一个自己去查看的小 shell 循环：</p>
+<p><img src="../../diagrams/dev-04-front-watch.zh.svg" alt="front 自己重启：一个比较文件时间的循环" loading="lazy" /></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>snap() { … }</code></td>
+<td>一个函数：每个 <code>.js</code> 文件的名字和修改时间（跳过 <code>.git</code> 和 <code>node_modules</code>），由 <code>md5sum</code> 变成一个简短的指纹</td>
+</tr>
+<tr>
+<td><code>node server.js &amp; pid=$!</code></td>
+<td>在后台启动 front，记下它的进程号</td>
+</tr>
+<tr>
+<td><code>s=$(snap)</code></td>
+<td>启动时的指纹</td>
+</tr>
+<tr>
+<td><code>while [ &quot;$(snap)&quot; = &quot;$s&quot; ]; do sleep 1; done</code></td>
+<td>每秒重新计算一次指纹；不一样时就离开这个循环</td>
+</tr>
+<tr>
+<td><code>kill $pid; wait $pid</code></td>
+<td>停止 front，等它完全退出。外层的 <code>while :</code> 会再次启动它</td>
+</tr>
+<tr>
+<td><code>$$</code></td>
+<td>同样是留给容器里的 shell 的普通 <code>$</code>，不是给 Compose 的</td>
+</tr>
+<tr>
+<td><code>init: true</code></td>
+<td>在循环前面放一个很小的 init 进程。这样 <code>docker compose stop</code> 会立刻停止循环和 Node，而不是等 10 秒</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>docker compose logs front</code> 显示每一次重启：</p>
+<pre><code>front-1  | front dev listening on 3000, API_BASE=http://back/api/v1/
+front-1  | change seen, restarting the front
+front-1  | front dev listening on 3000, API_BASE=http://back/api/v1/
+</code></pre>
+<p><code>API_BASE: http://back/api/v1/</code> 是预发布环境使用的值：front 在这组容器的网络上用服务名询问 back。front 会等 back 健康之后才启动。</p>
+<blockquote>
+<p><strong>速查 — 第 7 步</strong></p>
+<ul>
+<li>🔄 <strong>循环</strong>：每秒计算一次 <code>.js</code> 文件的指纹 → 变了就重启 Node</li>
+<li>🚫 <strong>node --watch</strong>：Windows 文件夹的文件事件进不了容器</li>
+<li>🛑 <strong>init: true</strong>：快速、干净地停止</li>
+<li>✅ <strong>记住</strong>：保存后大约 1 秒修改生效；刷新页面</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-8-步--日常工作">第 8 步 — 日常工作</h2>
+<h3 id="修改代码看到效果">修改代码，看到效果</h3>
+<ol>
+<li>修改 <code>repos/front/lib/render.js</code>（一段文字）或 <code>repos/back/src/app.php</code>（一个回答），然后保存。</li>
+<li>刷新 http://localhost:3000 或 back 的地址。back 立即生效；front 大约一秒后生效。</li>
+<li>一切正常后：运行测试（见下文），在 <code>dev</code> 上提交，推送。流水线会在预发布环境上证明它。</li>
+</ol>
+<p>要做什么，取决于你改的是哪个文件：</p>
+<p><img src="../../diagrams/dev-07-after-a-change.zh.svg" alt="我改了一个文件：怎样才能看到效果？" loading="lazy" /></p>
+<p>文档页面端到端都能用：一次上传经过 front 到达 back，进入存储桶 <code>app-dev-media</code>，并写入数据库 <code>app_dev</code> 的 <code>documents</code> 表。</p>
+<p>📍 <strong>http://localhost:3000/documents</strong></p>
+<p><img src="../../img/29-dev-documents.png" alt="开发环境的文档页面" loading="lazy" /></p>
+<h3 id="试试表单back-的检查">试试表单：back 的检查</h3>
+<p>在文档页面的某一行上点击 <strong>Edit</strong>：</p>
+<p>📍 <strong>http://localhost:3000/documents/3/edit</strong></p>
+<p><img src="../../img/43-dev-edit.png" alt="一个文档的编辑页面" loading="lazy" /></p>
+<ol>
+<li><strong>Title</strong>：修改标题，最多 200 个字符。</li>
+<li><strong>New file (optional)</strong>：留空就保留原文件，选择一个文件就替换它。</li>
+<li><strong>Save</strong>：front 把表单交给 back，back 检查它并回答；页面带着一条消息回来。</li>
+</ol>
+<p>发送一个 back 会拒绝的东西，比如一个从 <code>.zip</code> 改名为 <code>.png</code> 的文件（<a href="FRONT.zh.html">front 仓库指南</a>第 12 步练习 5）。back 读取真实的类型，拒绝它，front 显示它的消息：</p>
+<p>📍 <strong>http://localhost:3000/documents?error=type_not_allowed</strong></p>
+<p><img src="../../img/44-dev-error.png" alt="back 拒绝了这个文件：文档页面上的消息" loading="lazy" /></p>
+<ol>
+<li><strong>消息</strong>：地址里只传一个代码（<code>?error=type_not_allowed</code>）；句子来自 <code>front/lib/render.js</code>。这和预发布环境运行的是同一个检查、同一份代码：开发环境拒绝的东西，预发布环境也会拒绝。</li>
+</ol>
+<h3 id="在运行中的容器里运行测试">在运行中的容器里运行测试</h3>
+<p><code>docker compose exec &lt;服务&gt; &lt;命令&gt;</code> 在一个运行中的容器里执行命令，使用它的文件和设置：</p>
+<pre><code class="language-powershell">docker compose exec back php tests/run.php
+</code></pre>
+<pre><code class="language-powershell">docker compose exec front node --test tests/
+</code></pre>
+<p>back 每项检查打印一行，每行以 <code>ok</code> 开头（共 55 行）；front 的结尾是 <code># pass 23</code> 和 <code># fail 0</code>。容器里运行的是 Node 20，所以即使你的电脑上是别的 Node 版本，甚至没有 Node，也能运行。</p>
+<p>back 的<strong>冒烟测试</strong>对开发数据库和存储桶走一遍完整的文档 API，结束后会自己清理：</p>
+<pre><code class="language-powershell">docker compose exec back php bin/smoke.php
+</code></pre>
+<p>它的结尾是 <code>Everything works.</code>。</p>
+<h3 id="添加一个迁移">添加一个迁移</h3>
+<ol>
+<li>添加 <code>repos/back/migrations/003_&lt;内容&gt;.sql</code>。</li>
+<li>运行 <code>docker compose up -d</code>：<code>migrate</code> 会再次运行并应用它。或者只运行迁移：<code>docker compose run --rm migrate</code>。</li>
+<li><code>docker compose logs migrate</code> 显示应用了什么。</li>
+</ol>
+<h3 id="查看数据">查看数据</h3>
+<p>数据在实验环境共用的服务上，所以要通过它们的容器 <code>applab-mysql</code> 和 <code>applab-minio</code>，以开发环境的用户身份查看。数据库 <code>app_dev</code> 中的行（密码 <code>dev-password</code>）：</p>
+<pre><code class="language-powershell">docker exec -it applab-mysql mysql -u app_dev -p app_dev
+</code></pre>
+<p>在 <code>mysql&gt;</code> 提示符下输入 <code>SELECT id, title, file_name FROM documents;</code>，然后输入 <code>exit</code>。用户 <code>app_dev</code> 只看得到自己的数据库：<code>USE app_staging;</code> 会回答 <code>Access denied</code>。</p>
+<p>存储桶 <code>app-dev-media</code> 中的文件，用 MinIO 的命令行工具 <code>mc</code>，它在实验环境的 MinIO 容器里以 <code>local</code> 这个名字认识这个 MinIO：</p>
+<pre><code class="language-powershell">docker exec applab-minio mc ls --recursive local/app-dev-media
+</code></pre>
+<pre><code>[2026-12-01 11:03:42 UTC]    82B STANDARD documents/2dc97db4f1efb6595d1145abb4d6e5ab
+[2026-12-01 11:03:42 UTC]  14KiB STANDARD documents/a679bf7c3c178286e149a2c98091dd99
+</code></pre>
+<p>如果 <code>mc</code> 回答说不认识 <code>local</code>，就用容器里已有的 root 登录信息设置一次：<code>docker exec applab-minio sh -c 'mc alias set local http://127.0.0.1:9000 &quot;$MINIO_ROOT_USER&quot; &quot;$MINIO_ROOT_PASSWORD&quot;'</code>。</p>
+<p>文件的名字是随机的：原始文件名存在表里，和<a href="BACK.zh.html">back 仓库指南</a>第 4 步一样。</p>
+<h3 id="查看日志">查看日志</h3>
+<pre><code class="language-powershell">docker compose logs -f front back
+</code></pre>
+<p><code>-f</code> 持续显示新的日志行；Ctrl+C 只是停止显示，不会停止这组容器。</p>
+<blockquote>
+<p><strong>速查 — 第 8 步</strong></p>
+<ul>
+<li>✏️ <strong>修改</strong>：保存 → 刷新；一切正常后在 <code>dev</code> 上提交</li>
+<li>🧪 <strong>测试</strong>：<code>docker compose exec back php tests/run.php</code> · <code>docker compose exec front node --test tests/</code></li>
+<li>🧱 <strong>迁移</strong>：在 <code>back/migrations/</code> 中新建文件 → <code>docker compose up -d</code></li>
+<li>🔎 <strong>数据</strong>：行用 <code>docker exec -it applab-mysql mysql -u app_dev -p app_dev</code> · 文件用 <code>docker exec applab-minio mc ls --recursive local/app-dev-media</code></li>
+<li>✅ <strong>记住</strong>：<code>exec</code> 在容器里运行：和这组容器相同的 Node、相同的 PHP、相同的设置</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-9-步--停止重置重新构建">第 9 步 — 停止、重置、重新构建</h2>
+<p><img src="../../diagrams/dev-05-lifecycle.zh.svg" alt="每个命令保留什么" loading="lazy" /></p>
+<pre><code class="language-powershell">docker compose stop
+</code></pre>
+<pre><code class="language-powershell">docker compose down
+</code></pre>
+<pre><code class="language-powershell">docker exec -it applab-mysql mysql -uroot -p -e &quot;DROP DATABASE app_dev&quot;
+docker exec applab-minio mc rm --recursive --force local/app-dev-media
+python ..\bootstrap.py dev
+docker compose up -d
+</code></pre>
+<ul>
+<li><code>stop</code> 停止容器；<code>docker compose up -d</code>（或 <code>start</code>）让它们原样重新启动。</li>
+<li><code>down</code> 删除容器和这组容器的网络 <code>app-dev_default</code>。数据留在原处，在共用的服务上：下一次 <code>up -d</code> 会看到同样的文档。</li>
+<li><strong>重置</strong>（第三块）：以 <code>root</code> 身份删除数据库 <code>app_dev</code>（它会要求输入 <code>devops-lab/.env</code> 中的密码 <code>MYSQL_ROOT_PASSWORD</code>），然后清空存储桶 <code>app-dev-media</code>（<code>mc rm --recursive --force</code> 删除其中的文件，保留存储桶本身）。<code>python ..\bootstrap.py dev</code> 重新创建数据库（脚本在上一级文件夹 <code>devops-lab/</code> 中），然后 <code>up -d</code> 填好表结构（<code>migrate</code>），并看到一个空存储桶。当开发数据处于你不想要的状态时使用它。</li>
+<li><code>down -v</code> 不会比 <code>down</code> 多删除任何东西：这组容器没有卷。</li>
+<li><code>up -d --build</code> 重新构建 back 的镜像，在 <code>back/Dockerfile</code> 改动之后使用。</li>
+</ul>
+<p>它们都不会碰你的代码、预发布环境或 demo 实验室：开发环境的容器以 <code>app-dev</code> 开头，它的数据库是 <code>app_dev</code>，存储桶是 <code>app-dev-media</code>。永远不要在 <code>devops-lab/</code> 中运行 <code>docker compose down -v</code>：在那里它会删除共用的卷，连同每个环境的数据。</p>
+<blockquote>
+<p><strong>速查 — 第 9 步</strong></p>
+<ul>
+<li>⏸️ <strong>stop</strong>：全部保留 · <strong>down</strong>：容器删除，数据保留（在共用的服务上）</li>
+<li>🧹 <strong>重置</strong>：以 root 身份 <code>DROP DATABASE app_dev</code>，<code>mc rm --recursive --force local/app-dev-media</code>，<code>bootstrap.py dev</code>，<code>up -d</code></li>
+<li>🔁 <strong>up -d --build</strong>：只在 <code>back/Dockerfile</code> 改动之后</li>
+<li>✅ <strong>记住</strong>：你的代码从不在卷里；这里的任何命令都不会让它丢失</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-10-步--自己动手试试">第 10 步 — 自己动手试试</h2>
+<p>在 <code>repos/</code> 中的 PowerShell 里运行，开发环境要先启动。</p>
+<ol>
+<li><strong>看 back 立即变化。</strong> 在 <code>repos/back/src/app.php</code> 中，找到简单健康检查回答（第一个）里的 <code>'status' =&gt; 'ok'</code>，改成 <code>'ok-live'</code>。打开 http://localhost:8000/api/v1/health ：它立刻显示 <code>&quot;status&quot;:&quot;ok-live&quot;</code>。再改回去。</li>
+<li><strong>看 front 重启。</strong> 在 <code>repos/front/lib/render.js</code> 中，把 <code>&lt;h1&gt;Documents&lt;/h1&gt;</code> 改成 <code>&lt;h1&gt;Documents (live)&lt;/h1&gt;</code>。运行 <code>docker compose logs front</code>：出现一行 <code>change seen</code>。刷新 http://localhost:3000/documents 。再改回去。</li>
+<li><strong>上传，然后找到文件两次。</strong> 在 http://localhost:3000/documents 上传一个小文本文件。用第 8 步的 <code>mysql</code> 命令找到它的行，用 <code>mc</code> 命令找到它的文件。</li>
+<li><strong>故意弄坏一个迁移。</strong> 添加 <code>repos/back/migrations/999_broken.sql</code>，内容为 <code>THIS IS NOT SQL;</code>，然后运行 <code>docker compose up -d</code>。它会停下并显示 <code>service &quot;migrate&quot; didn't complete successfully: exit 1</code>；<code>docker compose logs migrate</code> 的结尾是 <code>migration 999_broken failed: SQLSTATE[42000]: Syntax error…</code>，<code>docker compose ps -a</code> 显示 <code>migrate</code> 为 <code>Exited (1)</code>。删除这个文件，再运行一次 <code>docker compose up -d</code>：一切恢复正常。</li>
+<li><strong>重置。</strong> 执行第 9 步的重置。<code>bootstrap.py dev</code> 对重新创建的数据库显示 <code>ready</code>，文档页面是空的，<code>docker compose logs migrate</code> 显示两个迁移又被应用了一次。</li>
+<li><strong>敲敲邻居的门。</strong> 运行 <code>docker exec -it applab-mysql mysql -u app_dev -p app_staging</code>（密码 <code>dev-password</code>）。它回答 <code>ERROR 1044 (42000): Access denied for user 'app_dev'@'%' to database 'app_staging'</code>：开发环境的用户只能打开自己的数据库。</li>
+</ol>
+<hr />
+<h2 id="第-11-步--术语">第 11 步 — 术语</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>术语</th>
+<th>含义</th>
+<th>在这个文件中</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>绑定挂载（bind mount）</td>
+<td>在容器里看到你电脑上的一个文件夹，不做复制</td>
+<td><code>./back:/app</code>、<code>./front:/app</code></td>
+</tr>
+<tr>
+<td>卷（volume）</td>
+<td>由 Docker 管理、重启后仍然保留的存储位置</td>
+<td>这里没有：数据在共用的 <code>applab_mysql_data</code> 和 <code>applab_minio_data</code> 中</td>
+</tr>
+<tr>
+<td>健康检查</td>
+<td>Docker 运行的一条命令，用来知道一个服务是否就绪</td>
+<td>back 的 <code>/api/v1/health</code>，来自它的镜像</td>
+</tr>
+<tr>
+<td><code>depends_on</code> + <code>condition</code></td>
+<td>等另一个服务健康或顺利结束之后，才启动这个服务</td>
+<td><code>service_healthy</code>、<code>service_completed_successfully</code></td>
+</tr>
+<tr>
+<td>退出码</td>
+<td>程序停止时返回的数字；0 表示成功</td>
+<td><code>migrate</code>：<code>Exited (0)</code></td>
+</tr>
+<tr>
+<td>一次性服务</td>
+<td>完成工作后就停止的服务</td>
+<td><code>migrate</code></td>
+</tr>
+<tr>
+<td>幂等</td>
+<td>可以运行任意多次，结果都相同</td>
+<td><code>bootstrap.py dev</code>：<code>CREATE … IF NOT EXISTS</code>、<code>mc mb --ignore-existing</code></td>
+</tr>
+<tr>
+<td>外部网络</td>
+<td>由另一个 Compose 文件创建、用 <code>external: true</code> 加入的网络</td>
+<td><code>app-db</code>、<code>app-s3</code></td>
+</tr>
+<tr>
+<td>YAML 锚点</td>
+<td>一个值写一次（<code>&amp;name</code>），再重复使用（<code>*name</code>）</td>
+<td><code>&amp;db-url</code></td>
+</tr>
+<tr>
+<td><code>$$</code></td>
+<td>一个交给容器的普通 <code>$</code>，Compose 不读取它</td>
+<td><code>$$!</code>、<code>$$(snap)</code></td>
+</tr>
+<tr>
+<td>文件事件</td>
+<td>系统告诉程序“这个文件变了”</td>
+<td><code>node --watch</code> 等待的东西</td>
+</tr>
+<tr>
+<td><code>exec</code></td>
+<td>在运行中的容器里执行命令</td>
+<td><code>docker compose exec back php tests/run.php</code></td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="第-12-步--每个初学者都会犯的错误">第 12 步 — 每个初学者都会犯的错误</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>现象</th>
+<th>原因</th>
+<th>解决办法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>no configuration file provided: not found</code></td>
+<td>命令在一个没有 Compose 文件的文件夹里运行</td>
+<td><code>cd repos</code>，或者加上 <code>-f repos/docker-compose.yml</code></td>
+</tr>
+<tr>
+<td><code>docker compose ps</code> 列出了 <code>applab-gitlab</code>、runner、MinIO 和 MySQL</td>
+<td>命令在 <code>devops-lab/</code> 中运行：那是实验环境自己的 <code>compose.yml</code></td>
+<td>先 <code>cd repos</code>。永远不要在那里运行 <code>down -v</code>：它会删除 GitLab 的数据（<a href="COMPOSE.zh.html">实验环境的引擎</a>）</td>
+</tr>
+<tr>
+<td>3000 或 8000 端口报 <code>port is already allocated</code></td>
+<td>电脑上有别的程序占用了这个端口（front 指南里遗留的 <code>front-try</code>……）</td>
+<td>停掉它，或者修改文件里端口左边的数字</td>
+</tr>
+<tr>
+<td><code>network app-db declared as external, but could not be found</code></td>
+<td>实验环境的共用服务从未启动过，或者已被删除</td>
+<td>在 <code>devops-lab/</code> 中运行 <code>docker compose up -d mysql minio</code> 和 <code>python bootstrap.py dev</code>，然后在这里运行 <code>docker compose up -d</code></td>
+</tr>
+<tr>
+<td><code>service &quot;migrate&quot; didn't complete successfully: exit 2</code>，它的日志以 <code>the database does not answer.</code> 结束</td>
+<td>数据库 <code>app_dev</code> 或它的用户不存在（新电脑，或者重置之后没有运行 <code>bootstrap.py dev</code>），或者共用的 MySQL 停止了</td>
+<td>在 <code>devops-lab/</code> 中运行 <code>docker compose up -d mysql minio</code>、<code>python bootstrap.py dev</code>；然后在这里运行 <code>docker compose up -d</code></td>
+</tr>
+<tr>
+<td><code>service &quot;migrate&quot; didn't complete successfully: exit 1</code></td>
+<td>一个迁移失败了</td>
+<td><code>docker compose logs migrate</code>，修好 SQL 文件，<code>docker compose up -d</code></td>
+</tr>
+<tr>
+<td>back 的健康检查显示 <code>&quot;storage&quot;:{&quot;status&quot;:&quot;error&quot;}</code></td>
+<td>存储桶 <code>app-dev-media</code> 或用户 <code>app-dev</code> 不存在，或者 MinIO 停止了</td>
+<td>在 <code>devops-lab/</code> 中运行 <code>docker compose up -d minio</code>、<code>python bootstrap.py dev</code></td>
+</tr>
+<tr>
+<td>修改 <code>render.js</code> 后看不到变化</td>
+<td>front 在保存后大约 1 秒才重启，而浏览器在你刷新之前一直显示旧页面</td>
+<td>等一秒，刷新；<code>docker compose logs front</code> 会显示 <code>change seen</code></td>
+</tr>
+<tr>
+<td>修改 <code>back/Dockerfile</code> 后看不到变化</td>
+<td>镜像只构建一次</td>
+<td><code>docker compose up -d --build</code></td>
+</tr>
+<tr>
+<td>上传的文档不见了</td>
+<td>开发数据被重置了（第 9 步），或者有人在 <code>devops-lab/</code> 中运行了 <code>docker compose down -v</code>，它会删除共用的卷</td>
+<td>重置之后这是正常的；永远不要在 <code>devops-lab/</code> 中运行 <code>down -v</code></td>
+</tr>
+<tr>
+<td>http://localhost:9001 或 MinIO 控制台打不开</td>
+<td>这个 MinIO 版本没有网页控制台</td>
+<td><code>docker exec applab-minio mc ls --recursive local/app-dev-media</code></td>
+</tr>
+<tr>
+<td><code>npm test</code> 在你的电脑上失败，在容器里却通过</td>
+<td>你的电脑运行的是另一个 Node（24），它对 <code>node --test tests/</code> 的理解不同</td>
+<td>在容器里运行测试（第 8 步）</td>
+</tr>
+<tr>
+<td>开发网站显示了预发布环境的数据</td>
+<td>不可能：开发环境的用户只能打开 <code>app_dev</code>，开发环境的 key 只能打开 <code>app-dev-media</code></td>
+<td>检查地址：http://localhost:3000 ，而不是 https://staging.localhost</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="第-13-步--完整的文件">第 13 步 — 完整的文件</h2>
+<p><code>repos/docker-compose.yml</code>，即实验环境中的样子。它不在任何仓库里：从这里复制它，就能在另一台电脑上、挨着 <code>back</code> 和 <code>front</code> 的克隆启动一个开发环境，前提是那里也有一份实验环境：它需要实验环境共用的 MySQL 和 MinIO 正在运行，并且已经用 <code>python bootstrap.py dev</code> 创建了开发环境的数据库和存储桶。文件里的注释是英文的，和实验环境的其他文件一样。</p>
+<pre><code class="language-yaml"># Development environment of the demo app: the front and the back run from their source folders (edit a file, see
+# the change). Their data lives on the lab's shared services, like staging's and the lab demo's: the database app_dev
+# on the shared MySQL (applab-mysql) and the bucket app-dev-media in the shared MinIO (applab-minio), each with its own
+# user that can open nothing else. It changes nothing of GitLab, staging or the lab demo.
+#
+#   Before:  in devops-lab/, docker compose up -d mysql minio   (the shared services)
+#            then python bootstrap.py dev                     (creates app_dev and app-dev-media; safe to run again)
+#   Start:   docker compose up -d                 (in repos/)
+#   Open:    http://localhost:3000                the front
+#            http://localhost:8000/api/v1/health  the back, directly
+#   Files:   docker exec applab-minio mc ls --recursive local/app-dev-media   (the alias local is ready in that container)
+#   Logs:    docker compose logs -f front back
+#   Stop:    docker compose down                  (the data stays on the shared services)
+#   Reset:   drop the database app_dev, empty the bucket app-dev-media, run python bootstrap.py dev (see docs/local/DEV.md)
+#
+# Dummy values for the dev user and key (dev-password, dev-secret-key): this stack is local and holds no real data.
+# It never sees a root password: the database, the bucket and their users are made by devops-lab/bootstrap.py.
+name: app-dev
+
+x-db-url: &amp;db-url mysql://app_dev:dev-password@mysql:3306/app_dev
+
+services:
+  # Applies the pending migrations of back/migrations, then stops. Runs again at every `docker compose up`,
+  # and does nothing when the database is up to date.
+  migrate:
+    build: ./back
+    image: app-dev-back
+    command: [&quot;php&quot;, &quot;bin/migrate.php&quot;]
+    environment:
+      DATABASE_URL: *db-url
+    volumes:
+      - ./back:/app
+    networks: [db]
+    restart: &quot;no&quot;
+
+  # The back, from back/ (the image of back/Dockerfile, with the source folder mounted over it). PHP reads the files at
+  # every request: a change in back/src is live at once, no restart.
+  back:
+    image: app-dev-back
+    environment:
+      APP_ENV: dev
+      BRAND_NAME: App Lab (dev)
+      DATABASE_URL: *db-url
+      S3_ENDPOINT: http://s3:9000
+      S3_BUCKET: app-dev-media
+      S3_ACCESS_KEY: app-dev
+      S3_SECRET_KEY: dev-secret-key
+    volumes:
+      - ./back:/app
+    ports:
+      - &quot;127.0.0.1:8000:80&quot;
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks: [default, db, s3]
+
+  # The front, from front/ (no dependency to install). It asks the back on this stack's network, like on staging.
+  # It restarts by itself about a second after a .js file changes. `node --watch` would not see the change: Docker
+  # Desktop does not pass the file events of a Windows folder into the container, so this loop compares file times.
+  front:
+    image: node:20-alpine
+    init: true
+    working_dir: /app
+    command:
+      - sh
+      - -c
+      - |
+        snap() { find . \( -name .git -o -name node_modules \) -prune -o -name '*.js' -type f -exec stat -c '%n %Y' {} + | md5sum; }
+        while :; do
+          node server.js &amp; pid=$$!
+          s=$$(snap)
+          while [ &quot;$$(snap)&quot; = &quot;$$s&quot; ]; do sleep 1; done
+          echo &quot;change seen, restarting the front&quot;
+          kill $$pid; wait $$pid
+        done
+    environment:
+      APP_ENV: dev
+      BRAND_NAME: App Lab (dev)
+      API_BASE: http://back/api/v1/
+      PORT: &quot;3000&quot;
+    volumes:
+      - ./front:/app
+    ports:
+      - &quot;127.0.0.1:3000:3000&quot;
+    depends_on:
+      back:
+        condition: service_healthy
+
+networks:
+  default:
+  # The shared services' private networks, created by devops-lab/compose.yml.
+  db:
+    name: app-db
+    external: true
+  s3:
+    name: app-s3
+    external: true
+</code></pre>
+<hr />
+<h2 id="第-14-步--一页看懂开发环境">第 14 步 — 一页看懂开发环境</h2>
+<p><strong>地址</strong></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>是什么</th>
+<th>在哪里</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>网站</td>
+<td>http://localhost:3000</td>
+</tr>
+<tr>
+<td>back 及其健康检查</td>
+<td>http://localhost:8000/api/v1/health?db=1&amp;storage=1</td>
+</tr>
+<tr>
+<td>开发数据库</td>
+<td>共用 MySQL 上的 <code>app_dev</code>，<code>127.0.0.1:3307</code>，用户 <code>app_dev</code> / <code>dev-password</code></td>
+</tr>
+<tr>
+<td>开发存储桶</td>
+<td>共用 MinIO 中的 <code>app-dev-media</code>，<code>127.0.0.1:9000</code>，key <code>app-dev</code> / <code>dev-secret-key</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>命令</strong>（除非另有说明，都在 <code>repos/</code> 中运行）</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>我想……</th>
+<th>命令</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>启动共用服务并创建开发数据（一次，在 <code>devops-lab/</code> 中）</td>
+<td><code>docker compose up -d mysql minio</code> · <code>python bootstrap.py dev</code></td>
+</tr>
+<tr>
+<td>启动开发环境</td>
+<td><code>docker compose up -d</code></td>
+</tr>
+<tr>
+<td>看正在运行什么</td>
+<td><code>docker compose ps -a</code></td>
+</tr>
+<tr>
+<td>持续查看日志</td>
+<td><code>docker compose logs -f front back</code></td>
+</tr>
+<tr>
+<td>运行测试</td>
+<td><code>docker compose exec back php tests/run.php</code> · <code>docker compose exec front node --test tests/</code></td>
+</tr>
+<tr>
+<td>走一遍 API</td>
+<td><code>docker compose exec back php bin/smoke.php</code></td>
+</tr>
+<tr>
+<td>应用一个新迁移</td>
+<td><code>docker compose up -d</code>（或 <code>docker compose run --rm migrate</code>）</td>
+</tr>
+<tr>
+<td>改了 Dockerfile 之后重新构建</td>
+<td><code>docker compose up -d --build</code></td>
+</tr>
+<tr>
+<td>查看数据行</td>
+<td><code>docker exec -it applab-mysql mysql -u app_dev -p app_dev</code></td>
+</tr>
+<tr>
+<td>查看文件</td>
+<td><code>docker exec applab-minio mc ls --recursive local/app-dev-media</code></td>
+</tr>
+<tr>
+<td>停止，保留一切</td>
+<td><code>docker compose stop</code></td>
+</tr>
+<tr>
+<td>删除容器，保留数据</td>
+<td><code>docker compose down</code></td>
+</tr>
+<tr>
+<td>从空数据开始</td>
+<td>第 9 步的重置</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>修改之后</strong>（第 8 步）：PHP → 刷新 · <code>.js</code> → 等 1 秒再刷新 · 迁移 → <code>up -d</code> · Dockerfile → <code>up -d --build</code> · <code>docker-compose.yml</code> → <code>up -d</code>。</p>
+<blockquote>
+<p><strong>速查 — 开发环境的三条规则</strong></p>
+<ul>
+<li>🧪 <strong>在这里试，在预发布环境证明</strong>：开发环境是给你用的；流水线才是证明</li>
+<li>🚪 <strong>它自己的门</strong>：用户 <code>app_dev</code>，key <code>app-dev</code>；它永远碰不到预发布环境或实验室的数据</li>
+<li>✅ <strong>记住</strong>：永远不要在 <code>devops-lab/</code> 中运行 <code>docker compose down -v</code>；在 <code>repos/</code> 中它不会比 <code>down</code> 多删除任何东西</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="在真实项目中">在真实项目中</h2>
+<p>真实的团队会把这个文件<strong>放进一个仓库</strong>：如果 front 和 back 在一起，就放在应用自己的仓库里；或者放在一个小的 <code>dev-env</code> 仓库里，由它克隆其他仓库，让每个开发者用一条命令启动同样的一组容器。它通常还会加上一个邮件捕获工具、一个假的身份提供方，或者启动时加载的种子数据，以及一个 <code>.env.example</code>，列出每个开发者可以修改的少数几个值。这个文件里的思路原封不动地适用：和预发布环境、生产环境相同的设置名，代码挂载而不是复制，应用启动前先运行迁移，用健康检查按顺序启动，假的密钥从不离开电脑，在共用服务上有自己的数据库和存储桶，以及一种快速重置数据的方法。</p>
+
+<footer>由 <code>docs/local/DEV.zh.md</code> 生成。请修改 Markdown 文件，然后重新运行 <code>python docs/html/build_html.py</code>。</footer>
+</main>
+</div>
+</body>
+</html>

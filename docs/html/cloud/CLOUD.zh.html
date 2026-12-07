@@ -1,0 +1,1711 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>把实验环境的站点装到 OVHcloud</title>
+<style>
+:root { --fg:#1f2328; --muted:#59636e; --line:#d1d9e0; --soft:#f6f8fa; --accent:#0969da; --quote:#eef6ff; }
+* { box-sizing: border-box; }
+html { scroll-padding-top: 16px; }
+body { margin: 0; color: var(--fg); background: #fff; line-height: 1.75; font-size: 16px;
+  font-family: -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC",
+  "Helvetica Neue", Arial, sans-serif; }
+.layout { display: flex; max-width: 1400px; margin: 0 auto; }
+nav.toc { position: sticky; top: 0; align-self: flex-start; width: 270px; flex: none; max-height: 100vh; overflow: auto;
+  padding: 24px 16px 24px 24px; font-size: 14px; border-right: 1px solid var(--line); }
+nav.toc .home { display: block; margin-bottom: 12px; font-weight: 600; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; }
+nav.toc li { margin: 4px 0; line-height: 1.45; }
+nav.toc a { color: var(--muted); text-decoration: none; }
+nav.toc a:hover { color: var(--accent); }
+main { flex: 1; min-width: 0; padding: 24px 48px 64px; max-width: 1100px; }
+h1, h2, h3, h4 { line-height: 1.35; margin: 1.6em 0 .6em; }
+h1 { font-size: 2em; margin-top: .4em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h2 { font-size: 1.5em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h3 { font-size: 1.25em; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+p, ul, ol, blockquote, pre, .table { margin: 0 0 1em; }
+code { font-family: Consolas, "SFMono-Regular", Menlo, "Microsoft YaHei", monospace; font-size: .88em;
+  background: rgba(175,184,193,.2); padding: .15em .35em; border-radius: 5px; }
+pre { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow: auto;
+  line-height: 1.5; }
+pre code { background: none; padding: 0; font-size: .86em; }
+blockquote { margin-left: 0; padding: 10px 16px; background: var(--quote); border-left: 4px solid var(--accent);
+  border-radius: 0 8px 8px 0; }
+blockquote > :last-child { margin-bottom: 0; }
+.table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .95em; }
+th, td { border: 1px solid var(--line); padding: 6px 12px; vertical-align: top; text-align: left; }
+th { background: var(--soft); font-weight: 600; }
+tr:nth-child(2n) td { background: #fbfcfd; }
+img { max-width: 100%; height: auto; }
+p > img:only-child { display: block; margin: 8px auto; border: 1px solid var(--line); border-radius: 10px; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
+@media (max-width: 900px) { nav.toc { display: none; } main { padding: 16px 20px 48px; } }
+@media print { nav.toc { display: none; } main { max-width: none; padding: 0; } a { color: inherit; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc"><a class="home" href="../index.html">← 全部指南</a>
+<ol>
+<li><a href="#第-1-步--从一个-docker-到每个部件各有自己的位置">第 1 步 — 从一个 Docker 到每个部件各有自己的位置</a></li>
+<li><a href="#第-2-步--计划机器地址名称">第 2 步 — 计划：机器、地址、名称</a></li>
+<li><a href="#第-3-步--pfsense防火墙也是唯一的入口">第 3 步 — pfSense：防火墙，也是唯一的入口</a></li>
+<li><a href="#第-4-步--vm-applab以及给其他-vm-用的模板">第 4 步 — VM applab，以及给其他 VM 用的模板</a></li>
+<li><a href="#第-5-步--实验环境的-runnervm-applab">第 5 步 — 实验环境的 runner：VM applab</a></li>
+<li><a href="#第-6-步--terraform-需要什么一个-vsphere-用户和七个名称">第 6 步 — Terraform 需要什么：一个 vSphere 用户和七个名称</a></li>
+<li><a href="#第-7-步--文件一个-s3-存储">第 7 步 — 文件：一个 S3 存储</a></li>
+<li><a href="#第-8-步--填充-gitlab并注册实验环境的-runner">第 8 步 — 填充 GitLab，并注册实验环境的 runner</a></li>
+<li><a href="#第-9-步--一台-vm-是怎么诞生的terraformcloud-initansible">第 9 步 — 一台 VM 是怎么诞生的：Terraform、cloud-init、Ansible</a></li>
+<li><a href="#第-10-步--pfsense-成为网关haproxy-和一张证书">第 10 步 — pfSense 成为网关：HAProxy 和一张证书</a></li>
+<li><a href="#第-11-步--填好-deploy-cloud-并推送vm-staging-诞生了">第 11 步 — 填好 deploy-cloud 并推送：VM staging 诞生了</a></li>
+<li><a href="#第-12-步--生产环境先有一个发布版本再有-app-demo-vm-和-app-prod-demo">第 12 步 — 生产环境：先有一个发布版本，再有 app-demo-vm 和 app-prod-demo</a></li>
+<li><a href="#第-13-步--监控opsapply-和-grafana">第 13 步 — 监控：ops:apply 和 Grafana</a></li>
+<li><a href="#第-14-步--检查日常使用以及保证安全">第 14 步 — 检查、日常使用，以及保证安全</a></li>
+<li><a href="#第-15-步--一页看完整个安装过程">第 15 步 — 一页看完整个安装过程</a></li>
+<li><a href="#术语">术语</a></li>
+<li><a href="#每个初学者都会犯的错误">每个初学者都会犯的错误</a></li>
+<li><a href="#在真实项目中">在真实项目中</a></li>
+</ol>
+</nav>
+<main>
+<h1 id="把实验环境的站点装到-ovhcloud">把实验环境的站点装到 OVHcloud</h1>
+<p><a href="../../cloud/CLOUD.md">English</a> · <strong>中文</strong> · 返回<a href="../local/TUTORIAL.zh.html">教程</a></p>
+<p>在实验环境的 PC 上打开 Docker Desktop，你会看到五个组。其中一个是 <code>applab</code>，里面是 GitLab 和它的 runner，旁边还有 MinIO 和 MySQL；现在你们公司已经有了真正的 GitLab 和 runner，是按 <a href="GITLAB-VSPHERE.zh.html">OVHcloud vSphere 上的公司 GitLab</a> 搭建的。本指南让<strong>另外四个组</strong>在 OVHcloud 上各有一个真实的位置：给 <code>app-gateway</code> 一台防火墙，给 <code>app-staging</code> 一台 VM，给生产环境一台 VM（<code>app-demo-vm</code>，里面是 <code>app-prod-demo</code>），这两台 VM 上各有一个 MySQL，再加上一个由 OVHcloud 替你运行的存储服务，用来代替 MinIO。网关、一台 VM 和一个模板由你手工搭建。之后由流水线创建其他 VM 并安装站点。这种布局照着一个真实的生产仓库来做：Terraform 创建服务器，每台服务器保留自己的数据库并且每晚备份一次，还有一套监控盯着这一切。你需要 vSphere 指南的两台 VM、那个 GitLab 上的一个管理员账户、OVHcloud 的一个 Public Cloud 项目，以及实验环境里用过的那点 Linux（终端、<code>ssh</code>、一个文本编辑器）。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Docker 显示的</th>
+<th>它在 OVHcloud 上的位置</th>
+<th>谁创建它</th>
+<th>步骤</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>app-gateway</code></td>
+<td>VM <code>pfsense</code>：一台带 HAProxy 的防火墙，唯一的公网入口</td>
+<td>你，在 pfSense 自己的页面里</td>
+<td>3、10</td>
+</tr>
+<tr>
+<td><code>app-staging</code></td>
+<td>VM <code>staging</code>：一个 front 和一个 back</td>
+<td>Terraform 创建这台 VM（<code>infra:staging</code>）；<code>deploy:staging</code> 安装站点</td>
+<td>11</td>
+</tr>
+<tr>
+<td><code>app-demo-vm</code></td>
+<td>VM <code>prod</code>：现在是一台真正的服务器，不再是容器</td>
+<td>Terraform 创建它（<code>demo:infra</code>）；<code>demo:socle</code> 负责准备它</td>
+<td>12</td>
+</tr>
+<tr>
+<td><code>app-prod-demo</code></td>
+<td>两个 front 和两个 back，在 VM <code>prod</code> 上</td>
+<td>作业 <code>demo:deployer</code>，使用 Ansible</td>
+<td>12</td>
+</tr>
+<tr>
+<td><code>applab-mysql</code></td>
+<td>两台 VM 上各有一个 MySQL 容器，每晚备份一次</td>
+<td>Ansible，在 <code>infra:staging</code> 和 <code>demo:socle</code> 中</td>
+<td>11、12</td>
+</tr>
+<tr>
+<td><code>applab-minio</code></td>
+<td>OVHcloud Object Storage（S3）</td>
+<td>你，在 Control Panel 中</td>
+<td>7</td>
+</tr>
+<tr>
+<td><code>applab-runner</code></td>
+<td>VM <code>applab</code>：实验环境自己的 runner，还有监控</td>
+<td>你；监控由作业 <code>ops:apply</code> 安装</td>
+<td>5、8、13</td>
+</tr>
+</tbody>
+</table></div>
+<p><img src="../../diagrams/cloud-01-what-you-build.zh.svg" alt="四个组各有自己的位置，都在一个网关后面" loading="lazy" /></p>
+<p><strong>整条链路，一张图。</strong> 位置搭好之后，每次推送、每次发布时发生的就是这些；图上的圆点会把这个过程重放一遍。绿色是一次推送自动完成的事，一直到 staging；紫色是一次发布，点一下，一直到生产环境。</p>
+<p><img src="../../diagrams/devops-flow.zh.svg" alt="从 git push 到生产环境" loading="lazy" /></p>
+<p><strong>怎么读这份指南。</strong> 图是会动的：圆点沿着箭头移动，把过程一遍遍重放。每张图的底部都说明了它的颜色代表什么。一条 <strong>📍 路径</strong> 指出 GitLab、vSphere、pfSense 或 OVHcloud Control Panel 的一个页面。每个命令块都说明它在哪里运行。每一步都以一个<strong>速查</strong>框结束；第 15 步把它们汇总在一页上。</p>
+<p><strong>测试过什么，没测试过什么。</strong> 实验环境的 deploy 仓库是为一个装下一切的 Docker 写的。本指南使用为这种布局准备的第二个仓库 <code>deploy-cloud</code>（第 11 步）。在实验环境的 PC 上：这个仓库通过了它自己的检查；Terraform 接受了对 VM 的描述，但一台也没有创建；三个 Ansible playbook 通过了语法检查，但没有在任何机器上运行过；数据库容器和它的备份脚本真正运行过（备份、轮换、一份装着数据的转储）；Prometheus、它的告警规则和 Alertmanager 接受了各自的配置文件。<strong>没有任何东西在 OVHcloud 上运行过</strong>：vSphere 没有，cloud-init 没有，pfSense 没有，Object Storage 没有，VM 之间通过 SSH 使用 Docker 没有，公司 GitLab 上的流水线也没有。vSphere、pfSense 和 Control Panel 的菜单名称会随版本变化。如果某一步在你那里表现不同，先看<strong>每个初学者都会犯的错误</strong>那张表。</p>
+<p><strong>每一页都会用到的词。</strong> 把它们换成你自己的：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>本指南中</th>
+<th>你的</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>gitlab.example.com</code></td>
+<td>你们公司 GitLab 的地址</td>
+</tr>
+<tr>
+<td><code>staging.example.com</code>、<code>demo.example.com</code></td>
+<td>两个站点的公网名称</td>
+</tr>
+<tr>
+<td><code>grafana.example.com</code></td>
+<td>监控页面的公网名称</td>
+</tr>
+<tr>
+<td><code>203.0.113.4</code></td>
+<td>你的 OVHcloud IP 块中一个空闲的公网地址，给 pfSense 用</td>
+</tr>
+<tr>
+<td><code>203.0.113.14</code></td>
+<td>这个块的网关（<a href="GITLAB-VSPHERE.zh.html">vSphere 指南</a>，第 7 步）</td>
+</tr>
+<tr>
+<td><code>10.10.0.0/24</code></td>
+<td>本指南的私有网络：任何一个你还没用到的私有地址段</td>
+</tr>
+<tr>
+<td><code>&lt;office IP&gt;</code></td>
+<td>你的 PC 上网时使用的公网地址（https://ifconfig.me 会显示它）</td>
+</tr>
+<tr>
+<td><code>admin</code></td>
+<td>你在各台 VM 上的 Linux 用户</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="第-1-步--从一个-docker-到每个部件各有自己的位置">第 1 步 — 从一个 Docker 到每个部件各有自己的位置</h2>
+<p>在你的 PC 上，一个 Docker 装下了一切，各个部件靠 Docker 名字找到彼此。在 OVHcloud 上，每个部件都有自己的一台机器或一个服务，它们靠<strong>地址</strong>找到彼此。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th></th>
+<th>在你的 PC 上</th>
+<th>在 OVHcloud 上</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>入口</td>
+<td>容器 <code>app-gateway</code>（HAProxy），在 <code>localhost</code> 上</td>
+<td>一个公网地址上的 pfSense，有真实的名称和一张所有浏览器都信任的证书</td>
+</tr>
+<tr>
+<td>预发布环境</td>
+<td>两个容器，和其他容器挨在一起</td>
+<td>VM <code>staging</code> 上的两个容器</td>
+</tr>
+<tr>
+<td>生产环境</td>
+<td>一个表现得像服务器的容器，里面有四个容器</td>
+<td>VM <code>prod</code>，上面有四个容器</td>
+</tr>
+<tr>
+<td>数据库</td>
+<td>一个大家共用的容器 <code>applab-mysql</code>，用 <code>mysql</code> 这个名字访问</td>
+<td>每台 VM 上一个 MySQL 容器，只有这台 VM 的 back 能用 <code>mysql</code> 这个名字访问它，每晚备份一次</td>
+</tr>
+<tr>
+<td>文件</td>
+<td>容器 <code>applab-minio</code>，用 <code>s3</code> 这个名字访问</td>
+<td>一个 S3 服务，用它的地址访问，走 HTTPS</td>
+</tr>
+<tr>
+<td>作业</td>
+<td>在你 PC 的 Docker 上，站点也在这个 Docker 里</td>
+<td>在 VM <code>applab</code> 上，它上面没有任何站点：它只负责发命令</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>谁和谁通信。</strong> 这张图先后播放两个过程。绿色是一次访问：它从 pfSense 进来，到达一个站点；站点的 back 在同一台 VM 上读它的数据库，再从 pfSense 出去，到 S3 存储里读它的文件。紫色是一次部署：GitLab 把作业交给 <code>applab</code>，由它通过 SSH 在两台 VM 上安装。</p>
+<p><img src="../../diagrams/cloud-architecture.zh.svg" alt="OVHcloud 上的站点：谁和谁通信" loading="lazy" /></p>
+<p><strong>不变的东西</strong>：三个仓库的流水线、发布版本文件、<code>staging:bump</code>、按钮 <code>demo:lancer</code>、用 Terraform 创建服务器、用 Ansible 准备它，以及每个环境一个数据库和一个存储桶，各有自己的用户。</p>
+<p><strong>哪些由你手工做，为什么。</strong> 四样东西：网关、运行作业的那台 VM（作业不能创建它自己所在的机器）、一个用来克隆的模板，以及存储桶。其他一切都由流水线创建：预发布环境的 VM、实验室的 VM、它们的数据库、它们的备份、监控。</p>
+<p><strong>一个全新的 GitLab。</strong> 公司的 GitLab 从没见过实验环境：没有项目，没有镜像，没有流水线历史。第 8 步创建项目，第 11 步推送代码，第 12 步说明空的镜像仓库对生产环境意味着什么。</p>
+<blockquote>
+<p><strong>速查 — 第 1 步</strong></p>
+<ul>
+<li>🧩 <strong>每个部件一个位置</strong>：pfSense、三台 VM（其中两台由 Terraform 创建）、一个 S3 存储</li>
+<li>🔗 <strong>用地址，不用 Docker 名字</strong>：各个部件不再共用一个 Docker</li>
+<li>🏗️ <strong>手工做，只做一次</strong>：网关、一台 VM、一个模板、存储桶 · <strong>由流水线做</strong>：其余的</li>
+<li>✅ <strong>记住</strong>：这里的一切都不会取代 vSphere 指南：它的 GitLab 和它的 runner 保持原样</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-2-步--计划机器地址名称">第 2 步 — 计划：机器、地址、名称</h2>
+<p>在点击之前，先把计划写下来。后面每一步用到的值都从这里读取。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>VM</th>
+<th>谁创建</th>
+<th>vCPU</th>
+<th>内存</th>
+<th>磁盘</th>
+<th>地址</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pfsense</code></td>
+<td>你（第 3 步）</td>
+<td>2</td>
+<td>2 GB</td>
+<td>20 GB</td>
+<td><code>203.0.113.4</code> 在 <strong>VMNetwork</strong> 上，<code>10.10.0.1</code> 在私有网络上</td>
+</tr>
+<tr>
+<td><code>applab</code></td>
+<td>你（第 4 步）</td>
+<td>4</td>
+<td>8 GB</td>
+<td>80 GB</td>
+<td><code>10.10.0.10</code></td>
+</tr>
+<tr>
+<td><code>app-staging</code></td>
+<td>Terraform（第 11 步）</td>
+<td>2</td>
+<td>4 GB</td>
+<td>40 GB</td>
+<td><code>10.10.0.20</code></td>
+</tr>
+<tr>
+<td><code>app-demo</code></td>
+<td>Terraform（第 12 步）</td>
+<td>2</td>
+<td>4 GB</td>
+<td>40 GB</td>
+<td><code>10.10.0.30</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>本指南把后两台叫作“VM <code>staging</code>”和“VM <code>prod</code>”；<code>app-staging</code> 和 <code>app-demo</code> 是它们在 vSphere 中的名称。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>名称</th>
+<th>指向</th>
+<th>用于</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>staging.example.com</code></td>
+<td><code>203.0.113.4</code></td>
+<td>预发布环境的站点</td>
+</tr>
+<tr>
+<td><code>demo.example.com</code></td>
+<td><code>203.0.113.4</code></td>
+<td>demo 实验室，在生产环境中</td>
+</tr>
+<tr>
+<td><code>grafana.example.com</code></td>
+<td><code>203.0.113.4</code></td>
+<td>监控的页面，只给你的办公室用</td>
+</tr>
+</tbody>
+</table></div>
+<p>今天就向你的 DNS 管理员申请这三条记录：第 10 步需要它们，而它们需要时间传播。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>服务</th>
+<th>在哪里订购</th>
+<th>起步规格</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Object Storage（S3）</td>
+<td>Control Panel，Public Cloud</td>
+<td>两个存储桶，几兆字节</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>私有网络</strong>是你的 Hosted Private Cloud 自带的 VLAN 端口组之一（例如 <code>VLAN10</code>，在 📍 <strong>vSphere › Networking</strong> 中）。接在它上面的 VM 没有公网地址：它通过 pfSense 访问互联网，而互联网只有在 pfSense 有规则的地方才能访问到它。</p>
+<blockquote>
+<p><strong>速查 — 第 2 步</strong></p>
+<ul>
+<li>🖥️ <strong>四台 VM</strong>：<code>pfsense</code> 和 <code>applab</code> 手工创建；<code>app-staging</code> 和 <code>app-demo</code> 由 Terraform 创建</li>
+<li>🌐 <strong>三个名称</strong>，一个公网地址：两个站点和 Grafana → <code>203.0.113.4</code></li>
+<li>☁️ <strong>一个服务</strong>：一个 S3 存储；数据库在 VM 上</li>
+<li>✅ <strong>记住</strong>：只有 pfSense 有公网地址</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-3-步--pfsense防火墙也是唯一的入口">第 3 步 — pfSense：防火墙，也是唯一的入口</h2>
+<p>pfSense 是一个免费的防火墙系统。在这里它做三件事：让私有网络里的 VM 能出去，让你能用 SSH 进来，以及（第 10 步）接待站点的访问者。</p>
+<p><strong>创建 VM。</strong> 从 Netgate 下载 pfSense CE 的安装程序（一个 ISO），把它上传到你的数据存储，做法和 <a href="GITLAB-VSPHERE.zh.html">vSphere 指南</a>第 4 步一样。然后 📍 <strong>Hosts and Clusters › 右键单击你的集群 › New Virtual Machine</strong>，做法和它的第 5 步一样，只有这些不同：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>设置</th>
+<th>值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Name</td>
+<td><code>pfsense</code></td>
+</tr>
+<tr>
+<td>Guest OS</td>
+<td>Other，<strong>FreeBSD 14 (64-bit)</strong></td>
+</tr>
+<tr>
+<td>CPU、内存、磁盘</td>
+<td>2、2 GB、20 GB Thin Provision</td>
+</tr>
+<tr>
+<td>Network adapter 1</td>
+<td><strong>VMNetwork</strong></td>
+</tr>
+<tr>
+<td>Add New Device › Network Adapter</td>
+<td>私有端口组（<code>VLAN10</code>）</td>
+</tr>
+<tr>
+<td>CD/DVD</td>
+<td>pfSense 的 ISO，<strong>Connect At Power On</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>安装它。</strong> 开机，点 <strong>Launch Web Console</strong>，接受安装程序的默认值，重启，移除 ISO。第一次启动时，pfSense 会问哪块网卡是哪个：第一块（<code>vmx0</code> 或 <code>em0</code>）是 <strong>WAN</strong>，第二块（<code>vmx1</code> 或 <code>em1</code>）是 <strong>LAN</strong>。然后，在控制台的菜单中：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>菜单选项</th>
+<th>要输入的内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>2) Set interface(s) IP address</strong>，WAN</td>
+<td>不用 DHCP；<code>203.0.113.4</code>，28 位；网关 <code>203.0.113.14</code>；不用 IPv6</td>
+</tr>
+<tr>
+<td><strong>2) Set interface(s) IP address</strong>，LAN</td>
+<td><code>10.10.0.1</code>，24 位；不设网关；不开 DHCP 服务器</td>
+</tr>
+<tr>
+<td><strong>8) Shell</strong></td>
+<td><code>easyrule pass wan tcp &lt;office IP&gt; 203.0.113.4 443</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>最后一行只对你的办公室开放 pfSense 的网页。打开 <code>https://203.0.113.4</code>（浏览器会发出警告：这张证书是 pfSense 自己的），用 <code>admin</code> 和密码 <code>pfsense</code> 登录，跟着向导走，并在它提示时<strong>修改密码</strong>。</p>
+<p><strong>把 80 和 443 端口腾给站点。</strong> pfSense 自己的页面占着 443 端口，而站点必须在这个端口上。</p>
+<ol>
+<li>📍 <strong>Firewall › Aliases › Add</strong>：名称 <code>office</code>，类型 Host(s)，填你的 <code>&lt;office IP&gt;</code>。</li>
+<li>📍 <strong>Firewall › Rules › WAN › Add</strong>：Pass，协议 TCP，源 <code>office</code>，目标 <strong>This firewall</strong>，端口 <code>8443</code>。Save，<strong>Apply Changes</strong>。要在移动页面<strong>之前</strong>先开好这个入口，否则你会把自己锁在外面。</li>
+<li>📍 <strong>System › Advanced › Admin Access</strong>：<strong>TCP port</strong> 填 <code>8443</code>，勾选 <strong>Disable webConfigurator redirect rule</strong>，点 <strong>Save</strong>。页面现在在 <code>https://203.0.113.4:8443</code>。</li>
+<li>回到 <strong>Firewall › Rules › WAN</strong>，删除 <code>easyrule</code> 为 443 端口创建的那条规则。</li>
+</ol>
+<p><strong>SSH 入口。</strong> 这些 VM 没有公网地址，所以 pfSense 把一个端口转发给 <code>applab</code>。另外两台 VM 只接受一个用户和一把密钥，也就是流水线的：你从 <code>applab</code> 登录它们（第 9 步）。📍 <strong>Firewall › NAT › Port Forward › Add</strong>：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Interface</th>
+<th>Protocol</th>
+<th>Source</th>
+<th>Destination port</th>
+<th>Redirect target IP</th>
+<th>Redirect target port</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WAN</td>
+<td>TCP</td>
+<td><code>office</code></td>
+<td><code>2210</code></td>
+<td><code>10.10.0.10</code></td>
+<td><code>22</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>（源在 <strong>Display Advanced</strong> 下面。<strong>Filter rule association</strong> 保持为 <em>Add associated filter rule</em>。）</p>
+<p><strong>出去</strong>不需要做任何设置：pfSense 默认把私有网络里的 VM 藏在它的公网地址后面（出站 NAT），所以互联网看到的这三台都是 <code>203.0.113.4</code>。</p>
+<p><img src="../../diagrams/cloud-03-doors.zh.svg" alt="pfSense 的入口：什么进来，去哪里" loading="lazy" /></p>
+<blockquote>
+<p><strong>速查 — 第 3 步</strong></p>
+<ul>
+<li>🧱 <strong>VM <code>pfsense</code></strong>：客户机系统 FreeBSD，网卡 1 接 VMNetwork（WAN），网卡 2 接私有网络（LAN）</li>
+<li>🔑 <strong>控制台</strong>：WAN <code>203.0.113.4/28</code>，LAN <code>10.10.0.1/24</code>，然后为你的办公室执行 <code>easyrule</code></li>
+<li>🚪 <strong>页面在 8443 端口</strong>，只允许来自别名 <code>office</code> 的访问；2210 端口通向 <code>applab</code> 的 SSH</li>
+<li>✅ <strong>记住</strong>：先把密码 <code>pfsense</code> 改掉，再做别的任何事</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-4-步--vm-applab以及给其他-vm-用的模板">第 4 步 — VM <code>applab</code>，以及给其他 VM 用的模板</h2>
+<p>这里有两样东西要手工做：运行作业的那一台 VM，以及 Terraform 将要克隆的模型。</p>
+<p><strong>VM <code>applab</code>。</strong> 按 <a href="GITLAB-VSPHERE.zh.html">vSphere 指南</a>第 5 步和第 6 步的做法创建它，规格用第 2 步的，另有两处不同：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>设置</th>
+<th>值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Network（vSphere 向导）</td>
+<td>私有端口组（<code>VLAN10</code>），不是 VMNetwork</td>
+</tr>
+<tr>
+<td>IPv4（Ubuntu 安装程序，<strong>Manual</strong>）</td>
+<td>Subnet <code>10.10.0.0/24</code>；Address <code>10.10.0.10</code>；Gateway <code>10.10.0.1</code>；Name servers <code>10.10.0.1</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>勾选 <strong>Install OpenSSH server</strong>，用户 <code>admin</code>。<strong>在 PC 上</strong>，在 <code>C:\Users\&lt;you&gt;\.ssh\config</code> 中把它的入口描述一次：</p>
+<pre><code>Host applab
+    HostName 203.0.113.4
+    Port 2210
+    User admin
+</code></pre>
+<p>把你的密钥交给它，登录（<code>ssh applab</code>），再更新它并关闭密码登录，这是 vSphere 指南第 16 步的要求：</p>
+<pre><code class="language-powershell">type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh applab &quot;mkdir -p ~/.ssh &amp;&amp; cat &gt;&gt; ~/.ssh/authorized_keys &amp;&amp; chmod 700 ~/.ssh &amp;&amp; chmod 600 ~/.ssh/authorized_keys&quot;
+</code></pre>
+<pre><code class="language-bash">sudo apt update &amp;&amp; sudo apt full-upgrade -y
+echo 'PasswordAuthentication no' | sudo tee /etc/ssh/sshd_config.d/00-keys-only.conf
+sudo systemctl restart ssh
+ping -c 3 1.1.1.1
+</code></pre>
+<p><code>ping</code> 有回应：VM 通过 pfSense 出去了。</p>
+<p><strong>模板。</strong> Ubuntu 发布一种<strong>云镜像</strong>：一块已经装好 Ubuntu 的磁盘，第一次启动时，它根据交给它的一段文本把自己配置好（读这段文本的程序叫 <strong>cloud-init</strong>）。Terraform 克隆这个镜像来创建每台 VM，并给每个克隆一段它自己的文本。</p>
+<ol>
+<li>在 📍 <strong>vSphere › Hosts and Clusters › 右键单击你的集群 › Deploy OVF Template</strong> 中，选择 <strong>URL</strong> 并粘贴 <code>https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.ova</code>。如果 vSphere 访问不到这个地址，就在你的 PC 上下载这个文件，然后选择 <strong>Local file</strong>。</li>
+<li>把它命名为 <code>ubuntu-24.04-cloud</code>。存储：你的数据存储，<strong>Thin Provision</strong>。网络：私有端口组。</li>
+<li>在 <strong>Customize template</strong> 页面上，每个字段都留空。</li>
+<li>任务完成后，<strong>不要</strong>给这台 VM 开机。📍 <strong>右键单击它 › Template › Convert to Template</strong>。</li>
+</ol>
+<p>启动过一次的模板就不再是全新的了：cloud-init 会以为它的第一次启动已经结束。如果发生了这种情况，就删除这台 VM，重新部署这个镜像。</p>
+<blockquote>
+<p><strong>速查 — 第 4 步</strong></p>
+<ul>
+<li>🖥️ <strong><code>applab</code></strong>：手工安装 Ubuntu Server 24.04，<code>10.10.0.10</code>，网关和 DNS 都是 <code>10.10.0.1</code>；从 PC 上 <code>ssh applab</code></li>
+<li>🔐 <strong>在它上面</strong>：你的密钥、<code>full-upgrade</code>、<code>PasswordAuthentication no</code></li>
+<li>🧬 <strong>模板 <code>ubuntu-24.04-cloud</code></strong>：Ubuntu 云镜像，从它的 URL 部署，从未启动，已转换为模板</li>
+<li>✅ <strong>记住</strong>：<code>applab</code> 是你唯一要安装的 VM；其他的由 Terraform 克隆模板得到</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-5-步--实验环境的-runnervm-applab">第 5 步 — 实验环境的 runner：VM <code>applab</code></h2>
+<p>vSphere 指南的 runner 给每个作业一个全新的容器，这个容器看不到别的任何东西。实验环境的作业需要更多：它们要构建镜像、启动辅助容器，所以需要 runner 所在机器的 <strong>Docker 套接字</strong>。拿到这个套接字的作业可以控制整台机器，所以实验环境要有一台自己的 runner VM，上面没有站点，也没有数据。<strong>在 <code>applab</code> 上</strong>：</p>
+<pre><code class="language-bash">sudo apt install -y docker.io git
+curl -fsSL https://packages.gitlab.com/install/repositories/runner/gitlab-runner/script.deb.sh | sudo bash
+sudo apt install -y gitlab-runner
+sudo usermod -aG docker $USER
+exit
+</code></pre>
+<p>重新登录（<code>ssh applab</code>），检查这台 VM 能访问 GitLab 和它的镜像仓库：</p>
+<pre><code class="language-bash">docker run --rm hello-world
+curl -s -o /dev/null -w '%{http_code}\n' https://gitlab.example.com/users/sign_in     # 200
+curl -s -o /dev/null -w '%{http_code}\n' https://gitlab.example.com:5050/v2/           # 401
+</code></pre>
+<p><code>401</code> 是正确的回答：镜像仓库在那里，并且在问你是谁。如果两条命令都超时，说明 GitLab 的防火墙没有对这台 VM 开放。<strong>在 VM <code>gitlab</code> 上</strong>，放行 pfSense 的地址：</p>
+<pre><code class="language-bash">sudo ufw allow from 203.0.113.4 to any port 443 proto tcp
+sudo ufw allow from 203.0.113.4 to any port 5050 proto tcp
+</code></pre>
+<p><strong>把实验环境的文件带过去。</strong> 这台 VM 需要 <code>bootstrap.py</code> 和 <code>status.py</code>，没有任何需要保密的东西。<strong>在 PC 上</strong>，在 <code>devops-lab</code> 中（bundle 里只有提交：先提交）：</p>
+<pre><code class="language-powershell">git bundle create ..\devops-lab.bundle main
+scp ..\devops-lab.bundle applab:
+</code></pre>
+<p><strong>在 <code>applab</code> 上</strong>：</p>
+<pre><code class="language-bash">git clone -b main devops-lab.bundle devops-lab
+cd devops-lab
+mkdir -p secrets
+sed -i 's#http://127.0.0.1:8929#https://gitlab.example.com#' bootstrap.py status.py
+grep -n '^API' bootstrap.py status.py
+</code></pre>
+<p>这两个脚本是为同一台机器上的 GitLab 写的；<code>sed</code> 把真实的地址交给它们，<code>grep</code> 会把这个地址显示两次。runner 本身在第 8 步注册，那时 GitLab 已经认识实验环境了。</p>
+<blockquote>
+<p><strong>速查 — 第 5 步</strong></p>
+<ul>
+<li>🐳 <strong><code>applab</code></strong>：<code>docker.io</code>、<code>git</code>、<code>gitlab-runner</code>；你的用户在 <code>docker</code> 组中</li>
+<li>🧪 <strong>检查</strong>：GitLab 返回 <code>200</code>，<code>gitlab.example.com:5050/v2/</code> 返回 <code>401</code></li>
+<li>📦 <strong>实验环境的文件</strong>：在 PC 上 <code>git bundle</code>，<code>scp</code>，<code>git clone</code>，然后用 <code>sed</code> 改 API 地址</li>
+<li>✅ <strong>记住</strong>：这台 VM 为作业拿着 Docker 套接字，上面没有任何值得偷的东西</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-6-步--terraform-需要什么一个-vsphere-用户和七个名称">第 6 步 — Terraform 需要什么：一个 vSphere 用户和七个名称</h2>
+<p>Terraform 会从 <code>applab</code> 上的一个作业里和 vCenter 通信，vCenter 就是 vSphere Client 背后的那台服务器。它需要一个账户、连接的权限，以及 VM 要去的那些位置的准确名称。</p>
+<p><strong>一个账户。</strong> 在 <strong>OVHcloud Control Panel</strong> 中：📍 <strong>Hosted Private Cloud › 你的服务 › Users › Create a user</strong>。把它命名为 <code>terraform</code>，给它在你的数据中心上读写的权限，并记下它的密码。它的完整名称以你的服务的名称结尾，以面板上显示的为准。</p>
+<p><strong>连接的权限。</strong> vCenter 只回应一份名单上的地址。在 📍 <strong>Security</strong> 中添加 <code>203.0.113.4</code>：<code>applab</code> 的作业出去时用的是 pfSense 的地址。</p>
+<p><strong>七个名称。</strong> 打开 vSphere Client，把每个名称原样复制下来，大小写和空格都算。第 11 步你要把它们写进 <code>site.env</code>：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th><code>site.env</code> 中的行</th>
+<th>在哪里读到它</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VSPHERE_SERVER</code></td>
+<td>vSphere Client 的地址，不带 <code>https://</code>，也不带 <code>/ui</code></td>
+</tr>
+<tr>
+<td><code>VSPHERE_DATACENTER</code></td>
+<td>📍 <strong>Hosts and Clusters</strong>：树的第二行</td>
+</tr>
+<tr>
+<td><code>VSPHERE_CLUSTER</code></td>
+<td>在数据中心下面：通常是 <code>Cluster1</code></td>
+</tr>
+<tr>
+<td><code>VSPHERE_RESOURCE_POOL</code></td>
+<td>集群的名称，后面加 <code>/Resources</code>；你自己的资源池写在它后面，<code>/Resources/&lt;pool&gt;</code></td>
+</tr>
+<tr>
+<td><code>VSPHERE_DATASTORE</code></td>
+<td>📍 <strong>Storage</strong>：第 4 步的数据存储</td>
+</tr>
+<tr>
+<td><code>VSPHERE_NETWORK</code></td>
+<td>📍 <strong>Networking</strong>：私有端口组（<code>VLAN10</code>）</td>
+</tr>
+<tr>
+<td><code>VSPHERE_TEMPLATE</code></td>
+<td>📍 <strong>VMs and Templates</strong>：<code>ubuntu-24.04-cloud</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>从 <strong><code>applab</code></strong> 上检查 vCenter 会回应这台 VM：</p>
+<pre><code class="language-bash">curl -s -o /dev/null -w '%{http_code}\n' https://pcc-xxxxxxxx.ovh.com/ui/     # 200, or 302
+</code></pre>
+<p>超时说明 pfSense 的地址还不在名单上。</p>
+<blockquote>
+<p><strong>速查 — 第 6 步</strong></p>
+<ul>
+<li>👤 <strong>用户 <code>terraform</code></strong>：Hosted Private Cloud › Users；在数据中心上读写</li>
+<li>🛡️ <strong>Security</strong>：<code>203.0.113.4</code> 可以访问 vCenter</li>
+<li>📝 <strong>七个名称</strong>：服务器、数据中心、集群、资源池、数据存储、网络、模板</li>
+<li>✅ <strong>记住</strong>：名称错一个字母，第一个作业就会失败，消息里会带着那个名称</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-7-步--文件一个-s3-存储">第 7 步 — 文件：一个 S3 存储</h2>
+<p>和在实验环境中一样，每个环境都有自己的一个存储桶和一个 S3 用户。在 Control Panel 中，📍 <strong>Public Cloud › 你的项目 › Object Storage</strong>：</p>
+<ol>
+<li>在用户标签页（<strong>S3 users</strong>，旧版面板里叫 <strong>S3 Policy Users</strong>）中，创建两个用户：<code>app-staging</code> 和 <code>app-demo</code>。为每个用户复制<strong>访问密钥</strong>（access key）和<strong>秘密密钥</strong>（secret key）：秘密密钥只显示一次。</li>
+<li>用 <strong>S3 API</strong> 在同一个区域创建两个存储桶：<code>app-staging-media</code>，关联到用户 <code>app-staging</code>；<code>app-demo-media</code>，关联到 <code>app-demo</code>。存储桶的名称必须在整个区域内没有被占用：如果某个名称已被占用，就在前面加上你们公司的名字（<code>acme-app-staging-media</code>），并记住它，第 11 步要用。</li>
+<li>打开一个存储桶，复制它的 <strong>endpoint</strong>（端点，形如 <code>https://s3.gra.io.cloud.ovh.net</code>）和它的 <strong>region</strong>（区域，在这个例子中是 <code>gra</code>）。</li>
+<li>给每个用户一个只写着它自己那个存储桶的策略：在该用户那一行，点 <strong>⋯ › Import JSON file</strong>，使用下面这个文件（把存储桶的名称替换掉，共两处）：</li>
+</ol>
+<pre><code class="language-json">{
+  &quot;Statement&quot;: [
+    { &quot;Effect&quot;: &quot;Allow&quot;, &quot;Action&quot;: [&quot;s3:ListBucket&quot;, &quot;s3:GetBucketLocation&quot;], &quot;Resource&quot;: [&quot;arn:aws:s3:::app-staging-media&quot;] },
+    { &quot;Effect&quot;: &quot;Allow&quot;, &quot;Action&quot;: [&quot;s3:GetObject&quot;, &quot;s3:PutObject&quot;, &quot;s3:DeleteObject&quot;], &quot;Resource&quot;: [&quot;arn:aws:s3:::app-staging-media/*&quot;] }
+  ]
+}
+</code></pre>
+<p>从 <strong><code>applab</code></strong> 上检查：预发布环境的密钥能打开预发布环境的存储桶，却打不开另一个：</p>
+<pre><code class="language-bash">read -rp &quot;access key: &quot; K; read -rsp &quot;secret key: &quot; S; echo
+curl -s -o /dev/null -w '%{http_code}\n' --aws-sigv4 &quot;aws:amz:gra:s3&quot; --user &quot;$K:$S&quot; https://s3.gra.io.cloud.ovh.net/app-staging-media/   # 200
+curl -s -o /dev/null -w '%{http_code}\n' --aws-sigv4 &quot;aws:amz:gra:s3&quot; --user &quot;$K:$S&quot; https://s3.gra.io.cloud.ovh.net/app-demo-media/      # 403
+unset K S
+</code></pre>
+<p>流水线在每次部署时都会重复这个验证（作业 <code>infra:staging</code>）。</p>
+<blockquote>
+<p><strong>速查 — 第 7 步</strong></p>
+<ul>
+<li>👤 <strong>两个 S3 用户</strong>：<code>app-staging</code>、<code>app-demo</code>；保存好每个用户的访问密钥和秘密密钥</li>
+<li>🪣 <strong>两个存储桶</strong>，各自关联到自己的用户，每个用户有一个只针对自己存储桶的策略</li>
+<li>📍 <strong>保存好</strong>：端点和区域</li>
+<li>✅ <strong>记住</strong>：自己的存储桶返回 <code>200</code>，另一个返回 <code>403</code>：这就是隔离</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-8-步--填充-gitlab并注册实验环境的-runner">第 8 步 — 填充 GitLab，并注册实验环境的 runner</h2>
+<p><code>bootstrap.py</code> 在 GitLab 中创建群组、项目和 CI/CD 变量。它需要你的管理员账户的一个令牌，以及你在第 7 步收集的那些秘密密钥。</p>
+<p><strong>令牌。</strong> 在 GitLab 中：📍 <strong>你的头像 › Edit profile › Personal access tokens › Add new token</strong>。名称 <code>applab-setup</code>，过期日期设在一个月之后，权限范围 <strong><code>api</code></strong>。复制这个令牌（<code>glpat-…</code>）：它只显示一次。</p>
+<p><strong>密钥。</strong> <strong>在 <code>applab</code> 上</strong>，在 <code>~/devops-lab</code> 中。每个 <code>read</code> 要求输入一个值，但不把它显示出来：</p>
+<pre><code class="language-bash">read -rsp &quot;GitLab token: &quot; T; echo
+read -rsp &quot;secret key of app-staging: &quot; S1; echo
+read -rsp &quot;secret key of app-demo: &quot; S2; echo
+cat &gt; .env &lt;&lt;EOF
+# Secrets of the lab's sites. Written once on this VM; never commit, never reuse elsewhere.
+LAB_ROOT_TOKEN=$T
+STAGING_S3_SECRET=$S1
+PROD_DEMO_S3_SECRET=$S2
+# Not used on OVHcloud; bootstrap.py still reads these two.
+MINIO_ROOT_USER=unused
+MINIO_ROOT_PASSWORD=not-used-on-ovhcloud
+EOF
+unset T S1 S2
+chmod 600 .env
+ssh-keygen -q -t ed25519 -N &quot;&quot; -C &quot;applab-deploy&quot; -f secrets/lab_ssh_key
+python3 bootstrap.py
+</code></pre>
+<p><code>ssh-keygen</code> 生成流水线登录每台 VM 时要用的密钥。脚本自己想出数据库的密码，把它们保存在 <code>.env</code> 中，然后每创建一样东西就打印一行，最后以 <code>Done.</code> 结束。其中三行需要解释一下：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>输出中的行</th>
+<th>在这里的含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Instance settings</code></td>
+<td>⚠️ 它为<strong>整个</strong> GitLab 设置两样东西：公开注册关闭，Auto DevOps 默认关闭。要告诉其他管理员</td>
+</tr>
+<tr>
+<td><code>secrets/gateway_ca.key or .crt missing…</code></td>
+<td>预料之中：不需要实验环境自己的证书颁发机构，pfSense 有一张真正的证书</td>
+</tr>
+<tr>
+<td><code>skipped: the shared MySQL and MinIO are not running yet…</code></td>
+<td>预料之中：开发环境留在你的 PC 上</td>
+</tr>
+</tbody>
+</table></div>
+<p>它创建了什么：私有群组 <strong>App Lab</strong>，里面有项目 <code>back</code>、<code>front</code> 和 <code>deploy</code>；<code>deploy</code> 上的规则“只有流水线变绿才能合并”；<code>deploy</code> 上的 11 个 CI/CD 变量（📍 <strong>deploy › Settings › CI/CD › Variables</strong>）和群组上的 <code>DEPLOY_REPO_TOKEN</code>；以及一个带着实验环境四个标签的 runner 条目，它的令牌在 <code>secrets/runner_token</code> 中。<a href="../local/BOOTSTRAP.zh.html">搭建 GitLab</a> 解释了脚本的每一行。</p>
+<p><strong>再加三个变量。</strong> 这种布局需要三个脚本不知道的机密。在 GitLab 中，📍 <strong>App Lab › deploy › Settings › CI/CD › Variables › Add variable</strong>，做三次，每次都勾选 <strong>Masked</strong> 和 <strong>Protected</strong>：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>键</th>
+<th>值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VSPHERE_USER</code></td>
+<td>第 6 步的用户 <code>terraform</code> 的完整名称</td>
+</tr>
+<tr>
+<td><code>VSPHERE_PASSWORD</code></td>
+<td>它的密码</td>
+</tr>
+<tr>
+<td><code>GRAFANA_ADMIN_PASSWORD</code></td>
+<td>一个你自己想出来的长密码：监控页面的密码</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong><code>applab</code> 上的流水线用户。</strong> 监控由一个作业安装在这台 VM 上，这个作业登录它的方式和登录其他任何 VM 一样：以 <code>deploy</code> 身份，用你刚生成的密钥。</p>
+<pre><code class="language-bash">sudo adduser --disabled-password --gecos &quot;&quot; deploy
+sudo usermod -aG docker deploy
+echo 'deploy ALL=(ALL) NOPASSWD:ALL' | sudo tee /etc/sudoers.d/deploy &amp;&amp; sudo chmod 440 /etc/sudoers.d/deploy
+sudo install -d -m 700 -o deploy -g deploy /home/deploy/.ssh
+sudo install -m 600 -o deploy -g deploy secrets/lab_ssh_key.pub /home/deploy/.ssh/authorized_keys
+</code></pre>
+<p><strong>runner。</strong> 仍然在 <code>applab</code> 上：</p>
+<pre><code class="language-bash">sudo gitlab-runner register --non-interactive --url https://gitlab.example.com --token &quot;$(cat secrets/runner_token)&quot; --name applab-runner --executor docker --docker-image alpine:3.20 --docker-volumes /var/run/docker.sock:/var/run/docker.sock --docker-pull-policy if-not-present --limit 2
+sudo gitlab-runner list
+</code></pre>
+<p>在 GitLab 中，📍 <strong>Admin › CI/CD › Runners</strong> 显示它在线，带着标签 <code>back-runner</code>、<code>front-runner</code>、<code>staging-runner</code> 和 <code>deploy-runner</code>。它的描述写着“local PC”，因为脚本是为 PC 写的：点击铅笔图标来修改它。</p>
+<blockquote>
+<p><strong>速查 — 第 8 步</strong></p>
+<ul>
+<li>🎫 <strong>令牌</strong>：管理员的个人访问令牌，权限范围 <code>api</code></li>
+<li>🔐 <strong><code>applab</code> 上的 <code>.env</code></strong>：令牌和两个 S3 秘密密钥；然后 <code>ssh-keygen</code></li>
+<li>▶️ <strong><code>python3 bootstrap.py</code></strong>：群组、3 个项目、12 个变量、1 个 runner 条目；然后手工加 3 个变量</li>
+<li>🏃 <strong><code>sudo gitlab-runner register</code></strong>，带上 <code>secrets/runner_token</code> 和 Docker 套接字</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-9-步--一台-vm-是怎么诞生的terraformcloud-initansible">第 9 步 — 一台 VM 是怎么诞生的：Terraform、cloud-init、Ansible</h2>
+<p><code>staging</code> 和 <code>prod</code> 都不由你创建。三个工具一个接一个地完成这件事，每次有作业要求时都是这样。这一步解释它们；除了最后那个命令块，你在这里什么都不用运行。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>工具</th>
+<th>它的问题</th>
+<th>它为一台新 VM 做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Terraform</strong></td>
+<td>“必须存在什么？”</td>
+<td>在 vSphere 中克隆模板，规格和地址用 git 里写的</td>
+</tr>
+<tr>
+<td><strong>cloud-init</strong></td>
+<td>“我是谁？”，只问一次，在第一次启动时</td>
+<td>创建用户 <code>deploy</code> 并放上流水线的密钥，设置固定地址，关闭密码登录</td>
+</tr>
+<tr>
+<td><strong>Ansible</strong></td>
+<td>“必须安装什么？”</td>
+<td>Docker、这台 VM 自己的 MySQL、每晚一次的备份、监控代理</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Terraform</strong> 把它创建过的东西记在 GitLab 里，这份记忆叫<strong>状态</strong>（📍 <strong>deploy › Operate › Terraform states</strong>）：<code>staging</code> 一份状态，每个实验室一份。每次运行时，它把描述和这份记忆对比，显示差异（<strong>计划</strong>），再把差异做出来（<strong>apply</strong>）。没有变化时，它什么都不做。会销毁 VM 的计划会被拒绝：数据库就在那台 VM 上。刚接触 Terraform？<a href="TERRAFORM.zh.html">Terraform 入门</a>从零讲起，逐行阅读 <code>terraform/</code>（<a href="TERRAFORM-CHEATSHEET.zh.html">速查表</a>）。</p>
+<p><strong>cloud-init</strong> 就是你不用安装 Ubuntu 的原因：克隆启动，读取 Terraform 交给它的文本，一两分钟内就可以用 SSH 登录了。这段文本里没有任何机密：只有密钥的<strong>公开</strong>那一半。</p>
+<p><strong>Ansible</strong> 随后以 <code>deploy</code> 身份登录，把这台 VM 准备到能放站点。每条流水线都可以再运行它一次：已经成立的任务不会改动任何东西。</p>
+<p>这样创建的 VM 只接受一个用户和一把密钥，所以你要从 <code>applab</code> 登录它。<strong>在 <code>applab</code> 上</strong>，给这两台将来的 VM 各起一个名字：</p>
+<pre><code class="language-bash">cat &gt;&gt; ~/.ssh/config &lt;&lt;'EOF'
+Host staging
+    HostName 10.10.0.20
+Host prod
+    HostName 10.10.0.30
+Host staging prod
+    User deploy
+    IdentityFile ~/devops-lab/secrets/lab_ssh_key
+EOF
+chmod 600 ~/.ssh/config
+</code></pre>
+<p>第 11 步之后，<code>ssh staging</code> 可以从 <code>applab</code> 上使用；第 12 步之后，<code>ssh prod</code> 也可以。</p>
+<p><img src="../../diagrams/cloud-02-order.zh.svg" alt="顺序：先把位置建好，再让流水线把它们填满" loading="lazy" /></p>
+<blockquote>
+<p><strong>速查 — 第 9 步</strong></p>
+<ul>
+<li>🧬 <strong>Terraform</strong>：克隆模板；它的状态在 GitLab 中；会销毁 VM 的计划会被拒绝</li>
+<li>🌱 <strong>cloud-init</strong>：只在第一次启动时：用户 <code>deploy</code>、它的密钥、固定地址</li>
+<li>🤖 <strong>Ansible</strong>：Docker、MySQL、每晚的备份、代理；可以放心再运行</li>
+<li>✅ <strong>记住</strong>：从 PC 上，<code>ssh applab</code>；从 <code>applab</code> 上，<code>ssh staging</code> 和 <code>ssh prod</code></li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-10-步--pfsense-成为网关haproxy-和一张证书">第 10 步 — pfSense 成为网关：HAProxy 和一张证书</h2>
+<p>在你的 PC 上，作业 <code>gateway:apply</code> 写出 HAProxy 的配置。在这里，你在 pfSense 的页面里把同样的路由输入一次。用词和<a href="../local/GATEWAY.zh.html">网关指南</a>中的一样：<strong>前端</strong>（frontend）负责接收，<strong>后端</strong>（backend）是请求要去的地方。</p>
+<p><strong>安装两个软件包。</strong> 📍 <strong>System › Package Manager › Available Packages</strong>：安装 <code>haproxy</code> 和 <code>acme</code>。</p>
+<p><strong>后端。</strong> 📍 <strong>Services › HAProxy › Backend › Add</strong>，做四次：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>名称</th>
+<th>服务器（地址、端口）</th>
+<th>健康检查</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>staging</code></td>
+<td><code>front</code> <code>10.10.0.20</code> <code>3000</code></td>
+<td>HTTP，URI <code>/health</code></td>
+</tr>
+<tr>
+<td><code>demo</code></td>
+<td><code>front1</code> … <code>front4</code>，都是 <code>10.10.0.30</code>，端口 <code>3000</code>、<code>3001</code>、<code>3002</code>、<code>3003</code></td>
+<td>HTTP，URI <code>/health</code></td>
+</tr>
+<tr>
+<td><code>grafana</code></td>
+<td><code>ops</code> <code>10.10.0.10</code> <code>3000</code></td>
+<td>HTTP，URI <code>/api/health</code></td>
+</tr>
+<tr>
+<td><code>acme</code></td>
+<td><code>local</code> <code>127.0.0.1</code> <code>8189</code></td>
+<td>无</td>
+</tr>
+</tbody>
+</table></div>
+<p>生产环境运行它的 front 的两个副本，占四个端口中的两个，重新部署可能会让它们换端口。健康检查会找出有响应的那些；其他的显示为不可用，这是正常的。这就是<a href="../local/SCALING.zh.html">扩缩容指南</a>里实验环境的“8 个位置”，只是这里是 4 个。</p>
+<p><strong>证书。</strong> Let's Encrypt 通过访问 <code>http://&lt;name&gt;/.well-known/acme-challenge/…</code> 来确认这个名称是你的。</p>
+<ol>
+<li>📍 <strong>Services › Acme Certificates › Account keys › Add</strong>：名称 <code>letsencrypt</code>，服务器 <strong>Let's Encrypt Production</strong>，点 <strong>Create new account key</strong>，再点 <strong>Register</strong>，Save。</li>
+<li>📍 <strong>Services › Acme Certificates › Certificates › Add</strong>：名称 <code>applab-sites</code>；域名列表中三个条目，<code>staging.example.com</code>、<code>demo.example.com</code> 和 <code>grafana.example.com</code>，方法 <strong>Standalone HTTP server</strong>，端口 <code>8189</code>；在动作列表中，添加 shell 命令 <code>/usr/local/etc/rc.d/haproxy.sh restart</code>。Save。先不要点 <strong>Issue</strong>。</li>
+</ol>
+<p><strong>前端。</strong> 一共两个，都在 📍 <strong>Services › HAProxy › Frontend › Add</strong> 中创建：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>名称</th>
+<th>监听</th>
+<th>规则</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>http</code></td>
+<td>WAN address，端口 <code>80</code>，类型 <em>http / https (offloading)</em></td>
+<td>以 <code>/.well-known/acme-challenge/</code> 开头的路径交给后端 <code>acme</code>；其他一切都被重定向：<code>http-request redirect</code>，规则为 <code>scheme https code 301</code></td>
+</tr>
+<tr>
+<td><code>https</code></td>
+<td>WAN address，端口 <code>443</code>，勾选 <strong>SSL Offloading</strong>，证书 <code>applab-sites</code></td>
+<td>主机名匹配 <code>staging.example.com</code> → 后端 <code>staging</code>；主机名匹配 <code>demo.example.com</code> → 后端 <code>demo</code>；主机名匹配 <code>grafana.example.com</code> <strong>并且</strong>来源是别名 <code>office</code> → 后端 <code>grafana</code>；勾选 <strong>Use &quot;forwardfor&quot; option</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>每条规则都是一行 <strong>Access Control List</strong>（一个名称和一个表达式），加上一行使用这个名称的 <strong>Actions</strong>。前端 <code>https</code> 需要证书，而证书还不存在：现在只创建 <code>http</code>，然后：</p>
+<ol>
+<li>📍 <strong>Services › HAProxy › Settings</strong>：勾选 <strong>Enable HAProxy</strong>，给 <strong>Maximum connections</strong> 设一个值（<code>1000</code>），给 <strong>Internal stats port</strong> 一个端口号（<code>2200</code>），Save，<strong>Apply Changes</strong>。</li>
+<li>📍 <strong>Firewall › Rules › WAN › Add</strong>：Pass，TCP，源 <em>any</em>，目标 <strong>This firewall</strong>，端口 <code>80</code>。为 <code>443</code> 端口再加一条同样的规则；如果站点只允许你们公司访问，就把第二条规则的源设为 <code>office</code>。</li>
+<li>📍 <strong>Services › Acme Certificates › Certificates</strong>：在 <code>applab-sites</code> 上点击 <strong>Issue</strong>。Let's Encrypt 访问 80 端口，HAProxy 把这次访问交给 8189 端口，证书随后出现在 📍 <strong>System › Certificates</strong> 中。</li>
+<li>创建前端 <code>https</code>，Save，<strong>Apply Changes</strong>。在 ACME 软件包的 <strong>General settings</strong> 中，勾选 <strong>Cron Entry</strong>：证书会自己续期。</li>
+</ol>
+<p>打开 <code>https://staging.example.com</code>：锁形图标是闭合的，页面显示 <strong>503</strong>。这是对的：入口已经准备好，只是后面还没有站点。📍 <strong>Services › HAProxy › Stats</strong> 显示 <code>staging</code>、<code>demo</code> 和 <code>grafana</code> 的服务器都是红色：两台 VM 还不存在，监控要到第 13 步才来。</p>
+<p><strong>不用 Let's Encrypt？</strong> 如果这些名称不是公开的，就在 📍 <strong>System › Certificates</strong> 中导入你们公司的证书，并在前端 <code>https</code> 中选用它；跳过后端 <code>acme</code> 和 ACME 的那些步骤。</p>
+<blockquote>
+<p><strong>速查 — 第 10 步</strong></p>
+<ul>
+<li>📦 <strong>软件包</strong>：<code>haproxy</code>、<code>acme</code></li>
+<li>🎯 <strong>后端</strong>：<code>staging</code> → <code>10.10.0.20:3000</code> · <code>demo</code> → <code>10.10.0.30:3000</code> 到 <code>3003</code> · <code>grafana</code> → <code>10.10.0.10:3000</code></li>
+<li>📜 <strong>证书</strong>：ACME，standalone 模式，端口 8189，通过前端 <code>http</code> 访问</li>
+<li>🚪 <strong>前端</strong>：<code>http</code>（80：ACME，然后重定向）和 <code>https</code>（443：每个主机名一条规则）</li>
+<li>✅ <strong>记住</strong>：<code>503</code> 加上闭合的锁形图标，表示网关已经就绪，在等站点</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-11-步--填好-deploy-cloud-并推送vm-staging-诞生了">第 11 步 — 填好 <code>deploy-cloud</code> 并推送：VM <code>staging</code> 诞生了</h2>
+<p>实验环境有两个 deploy 仓库。<code>repos/deploy</code> 在一个本地 Docker 上启动网关、存储和站点：它仍然是本地实验环境的仓库。<code>repos/deploy-cloud</code> 是为这种布局做的；在公司的 GitLab 上，它作为项目 <code>deploy</code> 推送。仓库 <code>back</code> 和 <code>front</code> 原样推送。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>在仓库中</th>
+<th>在 <code>deploy</code> 中</th>
+<th>在 <code>deploy-cloud</code> 中</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>site.env</code>（新增）</td>
+<td>地址写在好几个脚本里</td>
+<td>一个文件，写着这次安装的每一个地址</td>
+</tr>
+<tr>
+<td>服务器</td>
+<td>一个表现得像服务器的容器</td>
+<td>由 Terraform 在 vSphere 中克隆出来的 VM（<code>terraform/vm</code>）</td>
+</tr>
+<tr>
+<td>数据库</td>
+<td>一个共用的 MySQL 容器</td>
+<td>每台 VM 上一个 MySQL 容器（<code>compose/mysql</code>），每晚备份一次（<code>scripts/db-backup.sh</code>）</td>
+</tr>
+<tr>
+<td>网关</td>
+<td>由作业 <code>gateway:apply</code> 搭建</td>
+<td>已删除：pfSense 就是网关</td>
+</tr>
+<tr>
+<td>预发布环境</td>
+<td>在本地 Docker 上运行 <code>docker compose</code></td>
+<td>同样的命令，通过 SSH 发给 VM <code>staging</code>（<code>DOCKER_HOST</code>）</td>
+</tr>
+<tr>
+<td>发布版本</td>
+<td>一个由你写的文件</td>
+<td>由作业 <code>release:record</code> 提出</td>
+</tr>
+<tr>
+<td>监控</td>
+<td>没有</td>
+<td><code>compose/ops</code>，由作业 <code>ops:apply</code> 安装</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>想先读一读这个仓库？</strong> <a href="DEPLOY.zh.html">deploy-cloud 仓库：逐个文件的导览</a>打开每一个文件夹和每一个脚本，说明每一行做什么。</p>
+<p><strong>在 PC 上</strong>，在 <code>devops-lab</code> 中。如果没有文件夹 <code>repos\deploy-cloud</code>，<a href="../../../patches/README.md">补丁说明页</a>会从 <code>deploy</code> 把它重新做出来。用你的编辑器打开 <code>repos\deploy-cloud</code> 中的两个文件：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>文件</th>
+<th>要写什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>site.env</code></td>
+<td>每一行：你的镜像仓库（<code>gitlab.example.com:5050</code>）、第 6 步的七个 <code>VSPHERE_…</code> 名称、<code>staging.example.com</code>、<code>grafana.example.com</code>、端点、区域、预发布环境的存储桶，以及第 7 步的两个<strong>访问密钥</strong>。如果你用的是 <code>10.10.0.0/24</code>，网络那几行保持不变</td>
+</tr>
+<tr>
+<td><code>clients/demo/instance.yml</code></td>
+<td><code>host:</code> 填 demo 实验室的公网名称；<code>bucket:</code> 如果你给它的存储桶改过名，就填新名称</td>
+</tr>
+</tbody>
+</table></div>
+<p>文件 <code>site.env</code> 里没有任何机密：访问密钥只是一个名字，就像登录名。机密从第 8 步起就在 GitLab 的变量里了。然后提交并推送，先推送 deploy 仓库。<code>deploy-cloud</code> 还没有远程仓库：公司的 GitLab 成为它的 <code>origin</code>。<code>back</code> 和 <code>front</code> 保留本地实验环境作为 <code>origin</code>，再多一个远程仓库 <code>ovh</code>：</p>
+<pre><code class="language-powershell">cd repos\deploy-cloud
+git add -A
+git commit -m &quot;chore: the addresses of this installation&quot;
+git remote add origin https://gitlab.example.com/app-lab/deploy.git
+git push -u origin --all
+cd ..\back
+git remote add ovh https://gitlab.example.com/app-lab/back.git
+git push ovh --all
+cd ..\front
+git remote add ovh https://gitlab.example.com/app-lab/front.git
+git push ovh --all
+</code></pre>
+<p>Git 会要求登录一次：你的 GitLab 用户名，并用第 8 步的<strong>令牌</strong>作为密码。</p>
+<p>跟踪流水线（📍 <strong>App Lab › <em>仓库</em> › Build › Pipelines</strong>）：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>流水线</th>
+<th>它做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dev</code> 上的 <code>back</code>、<code>front</code></td>
+<td><code>lint</code> → <code>test:unit</code> → <code>image:build</code> 把 <code>sha-&lt;commit&gt;</code> 推送到镜像仓库 → <code>staging:bump</code> 把这个标签写进 <code>staging.yml</code></td>
+</tr>
+<tr>
+<td><code>main</code> 上的 <code>deploy</code></td>
+<td><code>validate</code>（拒绝仍含有示例值的 <code>site.env</code>）→ <code>prepare</code> 等待两个镜像 → <code>infra:staging</code> → <code>deploy:staging</code> → <code>e2e:staging</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>头一批 <code>image:build</code> 作业的耗时可能超过 <code>prepare</code> 等待的十分钟。如果 <code>prepare</code> 变红并显示 <code>image … still missing</code>，就等两个 <code>image:build</code> 作业都变绿，然后在 <code>prepare</code> 上点击 <strong>Retry</strong>。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>作业</th>
+<th>它从 <code>applab</code> 上做什么</th>
+<th>在哪里</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>infra:staging</code></td>
+<td>Terraform 把模板克隆成 VM <code>app-staging</code>（<code>Plan: 1 to add</code>）；Ansible 等它就绪，然后安装 Docker、带数据库 <code>app_staging</code> 的 MySQL、每晚的备份和监控代理；然后验证预发布环境的 S3 密钥只能打开预发布环境的存储桶</td>
+<td>vSphere，然后 VM <code>staging</code>，然后 S3 存储</td>
+</tr>
+<tr>
+<td><code>deploy:staging</code></td>
+<td>拉取两个镜像，执行迁移，<code>docker compose up -d</code>，访问 <code>https://staging.example.com/versions</code></td>
+<td>VM <code>staging</code>，然后经过 pfSense</td>
+</tr>
+<tr>
+<td><code>e2e:staging</code></td>
+<td>像用户一样访问站点：页面、一次上传、一次下载</td>
+<td>经过 pfSense</td>
+</tr>
+</tbody>
+</table></div>
+<p>第一次 <code>infra:staging</code> 要花几分钟：一次克隆、一次首次启动、一批软件包。之后每次运行都发现一切就位，大约只要一分钟。</p>
+<p><img src="../../diagrams/cloud-04-deploy-paths.zh.svg" alt="作业如何从实验环境的 runner 到达每个位置" loading="lazy" /></p>
+<p><strong>在 <code>applab</code> 上</strong>，<code>ssh staging</code> 现在有回应了。站点的两个容器已经在那里，旁边是这台 VM 的数据库和它的代理，<code>https://staging.example.com</code> 显示出站点：</p>
+<pre><code class="language-bash">ssh staging docker ps --format &quot;table {{.Names}}\t{{.Status}}\t{{.Ports}}&quot;
+</code></pre>
+<pre><code>NAMES                 STATUS                   PORTS
+app-staging-front-1   Up 2 minutes (healthy)   0.0.0.0:3000-&gt;3000/tcp
+app-staging-back-1    Up 2 minutes (healthy)   80/tcp
+app-mysql-mysql-1     Up 6 minutes (healthy)   3306/tcp, 33060/tcp
+app-agent-alloy-1     Up 6 minutes
+</code></pre>
+<blockquote>
+<p><strong>速查 — 第 11 步</strong></p>
+<ul>
+<li>✏️ <strong>两个文件</strong>：<code>site.env</code>（每一行）和 <code>clients/demo/instance.yml</code>（<code>host:</code>）</li>
+<li>⬆️ <strong>推送</strong> <code>deploy-cloud</code>，然后 <code>back</code>，然后 <code>front</code>，推到 <code>https://gitlab.example.com/app-lab/…</code></li>
+<li>🧬 <strong><code>infra:staging</code></strong>：Terraform 克隆 VM，Ansible 给它装上 Docker、MySQL、备份和代理</li>
+<li>✅ <strong>记住</strong>：你没有创建任何 VM，也没有启动任何容器：都是作业做的</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-12-步--生产环境先有一个发布版本再有-app-demo-vm-和-app-prod-demo">第 12 步 — 生产环境：先有一个发布版本，再有 <code>app-demo-vm</code> 和 <code>app-prod-demo</code></h2>
+<p><strong>发布版本必须存在于新的镜像仓库中。</strong> <code>releases/1.0.0.yml</code> 和 <code>1.1.0.yml</code> 写的是你 PC 上实验环境的 GitLab 构建的镜像；公司的镜像仓库里只有预发布环境现在运行的那一对。所以要给<strong>这一对</strong>起一个名字。在 <code>e2e:staging</code> 已经变绿的那条 <code>deploy</code> 流水线中（📍 <strong>App Lab › deploy › Build › Pipelines › <em>#编号</em></strong>，<code>release</code> 列），点击作业 <strong><code>release:record</code></strong>，然后 📍 <strong>Run job with variables</strong>：键 <code>RELEASE</code>，值 <code>1.2.0</code>。</p>
+<p>这个作业会打开一个<strong>合并请求</strong>，添加文件 <code>releases/1.2.0.yml</code>，里面是那条流水线部署并测试过的两个标签。它的最后一行就是链接。打开它，等 <code>validate</code> 变绿，然后点击 <strong>Merge</strong>。如果没带 <code>RELEASE</code> 就点击，这个作业会说明该怎么做，并且什么都不改。</p>
+<p>现在让实验室运行它。<strong>在 PC 上</strong>，在 <code>repos\deploy-cloud</code> 中：</p>
+<pre><code class="language-powershell">git checkout main
+git pull
+</code></pre>
+<p>在 <code>clients/demo/instance.yml</code> 中设置 <code>release: 1.2.0</code>，然后通过一个合并请求提交它：</p>
+<pre><code class="language-powershell">git checkout -b demo-1.2.0
+git commit -am &quot;demo: release 1.2.0&quot;
+git push -u origin demo-1.2.0
+</code></pre>
+<p>打开 GitLab 打印出的链接，等 <code>validate</code> 变绿：<strong>Merge</strong> 按钮也在等它。合并。在 <code>main</code> 上启动的那条流水线中，点击 <strong><code>demo:lancer</code></strong> 上的 ▸（<code>prod</code> 列）。接下来三个作业会自动依次运行：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>作业</th>
+<th>它从 <code>applab</code> 上做什么</th>
+<th>它的指南</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>demo:infra</code></td>
+<td>Terraform 把模板克隆成 VM <code>app-demo</code>，地址是 <code>10.10.0.30</code>：<code>Plan: 1 to add</code></td>
+<td><a href="DEPLOY.zh.html">导览</a>，第 7 步</td>
+</tr>
+<tr>
+<td><code>demo:socle</code></td>
+<td>Ansible 等这台 VM 就绪，然后安装 Docker、带数据库 <code>app_demo</code> 的 MySQL、每晚的备份和代理</td>
+<td><a href="DEPLOY.zh.html">导览</a>，第 8 步和第 9 步</td>
+</tr>
+<tr>
+<td><code>demo:deployer</code></td>
+<td>Ansible 复制 Compose 文件，拉取发布版本，迁移数据库（先做一次备份），启动两个 front 和两个 back，然后访问 <code>https://demo.example.com/versions</code></td>
+<td><a href="DEPLOY.zh.html">导览</a>，第 13 步</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>app-demo-vm</code> 原来是一个表现得像服务器的容器。现在它是一台 VM，由 <code>demo:infra</code> 创建，就像在实验环境里由它创建那个容器一样。<strong>在 <code>applab</code> 上</strong>：</p>
+<pre><code class="language-bash">ssh prod sudo docker ps --format &quot;table {{.Names}}\t{{.Status}}\t{{.Ports}}&quot;
+</code></pre>
+<pre><code>NAMES                   STATUS                   PORTS
+app-prod-demo-front-1   Up 1 minute (healthy)    0.0.0.0:3000-&gt;3000/tcp
+app-prod-demo-front-2   Up 1 minute (healthy)    0.0.0.0:3001-&gt;3000/tcp
+app-prod-demo-back-1    Up 1 minute (healthy)    80/tcp
+app-prod-demo-back-2    Up 1 minute (healthy)    80/tcp
+app-mysql-mysql-1       Up 4 minutes (healthy)   3306/tcp, 33060/tcp
+app-agent-alloy-1       Up 4 minutes
+</code></pre>
+<p>打开 <code>https://demo.example.com</code>。在 pfSense 中，📍 <strong>Services › HAProxy › Stats</strong> 显示后端 <code>demo</code> 中有两台绿色的服务器和两台红色的：红色的是那两个空着的位置。</p>
+<p><strong>先看再动。</strong> 启动 <code>demo:lancer</code> 时带上变量 <code>PLAN_SEULEMENT=1</code>：<code>demo:infra</code> 会显示 Terraform 将要做什么，而什么都不会被应用。</p>
+<blockquote>
+<p><strong>速查 — 第 12 步</strong></p>
+<ul>
+<li>🏷️ <strong>新的镜像仓库，新的发布版本</strong>：▸ <code>release:record</code>，带上 <code>RELEASE=1.2.0</code>，合并它的合并请求</li>
+<li>✏️ <strong>然后</strong>：在 <code>clients/demo/instance.yml</code> 中写 <code>release: 1.2.0</code>，一个合并请求，合并</li>
+<li>▶️ <strong>然后</strong>：▸ <code>demo:lancer</code> → <code>demo:infra</code>（VM）→ <code>demo:socle</code>（Docker、MySQL）→ <code>demo:deployer</code></li>
+<li>✅ <strong>记住</strong>：发布版本 1.0.0 和 1.1.0 写的是这个镜像仓库从未构建过的镜像：不要在这里部署它们</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-13-步--监控opsapply-和-grafana">第 13 步 — 监控：<code>ops:apply</code> 和 Grafana</h2>
+<p>每台 VM 上已经运行着一个<strong>代理</strong>（是 Ansible 启动的）。它把两样东西推送给 <code>applab</code>：这台 VM 的数字（CPU、内存、磁盘）和它的容器的日志。现在还没有东西接收它们。在 <code>main</code> 上 <code>deploy</code> 的任意一条流水线中，在 <code>ops</code> 列，点击 ▸ <strong><code>ops:apply</code></strong>。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>它在 <code>applab</code> 上安装</th>
+<th>它的工作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Prometheus</strong></td>
+<td>保存代理推送来的数字，并且每分钟问一次每个站点是否有响应</td>
+</tr>
+<tr>
+<td><strong>Loki</strong></td>
+<td>保存代理推送来的日志</td>
+</tr>
+<tr>
+<td><strong>Alertmanager</strong></td>
+<td>接收 Prometheus 发出的告警</td>
+</tr>
+<tr>
+<td><strong>Grafana</strong></td>
+<td>把这一切显示出来：你唯一要打开的部分</td>
+</tr>
+</tbody>
+</table></div>
+<p>这个作业还会根据 <code>site.env</code> 和 <code>clients/</code> 写出要监视的站点清单：新实验室在下一次 <code>ops:apply</code> 之后就会被监视，不用手工维护任何清单。</p>
+<p>打开 <code>https://grafana.example.com</code>（从你的办公室：第 10 步已经把它对其他所有人关闭）。用户 <code>admin</code>，密码是第 8 步的变量 <code>GRAFANA_ADMIN_PASSWORD</code>。📍 <strong>Dashboards › App Lab › App Lab: sites and VMs</strong> 显示：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>面板</th>
+<th>怎么读</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sites: do they answer over HTTPS?</td>
+<td>每个站点一个方块，绿色的 <code>UP</code></td>
+</tr>
+<tr>
+<td>Certificates: days left</td>
+<td>30 天以上是绿色；证书在剩 30 天左右时自己续期</td>
+</tr>
+<tr>
+<td>CPU, memory, disk used, per VM</td>
+<td>每台 VM 一条线：<code>app-staging</code>、<code>app-demo</code>、<code>app-ops</code></td>
+</tr>
+<tr>
+<td>Last nightly backup of each database</td>
+<td><code>OK</code> 或 <code>FAILED</code>，每台 VM 一个；第一晚之前是空的</td>
+</tr>
+<tr>
+<td>Logs of the containers</td>
+<td>容器打印的每一行；用标签 <code>host</code> 过滤</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>七个告警</strong>（📍 <strong>Alerting › Alert rules</strong>）：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>告警</th>
+<th>什么时候发出</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SiteDown</code></td>
+<td>某个站点已经 2 分钟没有响应</td>
+</tr>
+<tr>
+<td><code>CertificateExpiresSoon</code></td>
+<td>某张证书剩下不到 14 天</td>
+</tr>
+<tr>
+<td><code>HostSilent</code></td>
+<td>某台 VM 已经 5 分钟什么都没发来</td>
+</tr>
+<tr>
+<td><code>DiskAlmostFull</code>、<code>MemoryAlmostFull</code></td>
+<td>某块磁盘用了超过 85 %，或内存用了超过 90 %，持续 10 分钟</td>
+</tr>
+<tr>
+<td><code>BackupFailed</code>、<code>BackupTooOld</code></td>
+<td>最近一次每晚备份失败了，或者 36 小时内没有备份运行过</td>
+</tr>
+</tbody>
+</table></div>
+<p>告警会显示在 Grafana 中，目前不会发到别的任何地方：没有人会被叫醒。要用电子邮件或聊天工具发送它，只需要 <code>compose/ops/alertmanager/alertmanager.yml</code> 中的一个配置块；它的密码或地址是机密，保存在 <code>applab</code> 上的一个文件里，不放进 git。</p>
+<blockquote>
+<p><strong>速查 — 第 13 步</strong></p>
+<ul>
+<li>▶️ <strong>▸ <code>ops:apply</code></strong>：<code>applab</code> 上的 Prometheus、Loki、Alertmanager 和 Grafana</li>
+<li>📊 <strong><code>https://grafana.example.com</code></strong>：用户 <code>admin</code>；仪表盘 <strong>App Lab: sites and VMs</strong></li>
+<li>🚨 <strong>七个告警</strong>：站点宕机、证书、沉默的 VM、磁盘、内存，备份有两个</li>
+<li>✅ <strong>记住</strong>：告警只是显示出来，不会发送：要得到通知，就加一个接收者</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-14-步--检查日常使用以及保证安全">第 14 步 — 检查、日常使用，以及保证安全</h2>
+<p><strong>每个部件都在自己的位置上</strong>：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>实验环境的部件</th>
+<th>在哪里看</th>
+<th>你必须看到什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>app-gateway</code></td>
+<td>pfSense，📍 <strong>Services › HAProxy › Stats</strong></td>
+<td><code>staging</code>：1 台绿色的服务器 · <code>demo</code>：2 台绿色，2 台红色 · <code>grafana</code>：1 台绿色</td>
+</tr>
+<tr>
+<td><code>app-staging</code></td>
+<td>在 <code>applab</code> 上：<code>ssh staging docker ps</code></td>
+<td><code>app-staging-front-1</code>、<code>app-staging-back-1</code>（healthy）</td>
+</tr>
+<tr>
+<td><code>app-demo-vm</code></td>
+<td>📍 <strong>vSphere › VMs and Templates</strong></td>
+<td>VM <code>app-staging</code> 和 <code>app-demo</code>，已开机</td>
+</tr>
+<tr>
+<td><code>app-prod-demo</code></td>
+<td>在 <code>applab</code> 上：<code>ssh prod sudo docker ps</code></td>
+<td>两个 front 和两个 back（healthy）</td>
+</tr>
+<tr>
+<td>MySQL</td>
+<td>同样的两条命令</td>
+<td>每台 VM 上的 <code>app-mysql-mysql-1</code>（healthy）</td>
+</tr>
+<tr>
+<td>MinIO</td>
+<td>Control Panel，Object Storage</td>
+<td>两个存储桶；上传之后有 <code>documents/…</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>在 PC 上</strong>：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>地址</th>
+<th>必须显示</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>https://gitlab.example.com</td>
+<td>群组 App Lab、绿色的流水线</td>
+</tr>
+<tr>
+<td>https://staging.example.com</td>
+<td>预发布环境，版本与 <code>staging.yml</code> 一致</td>
+</tr>
+<tr>
+<td>https://demo.example.com</td>
+<td>demo 实验室，版本与你的发布版本一致</td>
+</tr>
+<tr>
+<td>https://staging.example.com/documents</td>
+<td>上传能成功：对应的那一行在 MySQL 中，文件在存储桶中</td>
+</tr>
+<tr>
+<td>https://grafana.example.com</td>
+<td>仪表盘，每个站点都是 <code>UP</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>再从外面看一眼：<strong>在 PC 上</strong>，<code>Test-NetConnection 203.0.113.4 -Port 3000</code> 必须<strong>失败</strong>（<code>TcpTestSucceeded : False</code>）。公网地址上只有 pfSense 自己的端口有响应：80 和 443 对所有人开放，8443 和 2210 只对你的办公室开放。</p>
+<p><strong>东西在哪里</strong>，和实验环境的其他指南相比：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>指南写的是</th>
+<th>在这里</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>http://localhost:8929 、<code>localhost:5050</code></td>
+<td>https://gitlab.example.com 、<code>gitlab.example.com:5050</code></td>
+</tr>
+<tr>
+<td>https://staging.localhost 、https://demo.localhost</td>
+<td>https://staging.example.com 、https://demo.example.com</td>
+</tr>
+<tr>
+<td>http://localhost:8404 ，网关的状态页</td>
+<td>pfSense，📍 <strong>Services › HAProxy › Stats</strong></td>
+</tr>
+<tr>
+<td>PC 上的 <code>docker …</code></td>
+<td>在 <code>applab</code> 上：<code>ssh staging docker …</code>、<code>ssh prod sudo docker …</code></td>
+</tr>
+<tr>
+<td><code>python status.py</code></td>
+<td>在 <code>applab</code> 上，在 <code>~/devops-lab</code> 中：<code>python3 status.py</code></td>
+</tr>
+<tr>
+<td><code>docker exec applab-mysql …</code></td>
+<td>在 VM 上：<code>sudo docker exec -it app-mysql-mysql-1 sh -c 'MYSQL_PWD=&quot;$MYSQL_ROOT_PASSWORD&quot; mysql -uroot'</code></td>
+</tr>
+<tr>
+<td><code>docker exec applab-minio mc …</code></td>
+<td>Control Panel，或任何一个 S3 客户端</td>
+</tr>
+<tr>
+<td>一个新实验室（<a href="../local/DEPLOY.zh.html">deploy 仓库</a>，第 8 步）</td>
+<td>还要：给它的 VM 一个地址、一个存储桶和一个 S3 用户、把它的访问密钥写进 <code>site.env</code>、在 pfSense 中加一条路由，然后 ▸ <code>ops:apply</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>没有搬过来的。</strong> <code>autoscale.py</code> 和 <code>loadtest.py</code> 要和实验环境自己的网关容器及其状态页通信：它们没有被改造。开发环境的那组容器（<a href="../local/DEV.zh.html">开发环境</a>）留在你的 PC 上，和一个本地的实验环境在一起。</p>
+<p><strong>哪些有备份，哪些没有</strong>：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>部件</th>
+<th>由谁保存</th>
+<th>你要做的</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>数据库</td>
+<td>每台 VM：每晚 02:30 在 <code>/srv/app-mysql/backups/daily/</code> 中做一份转储（保留 7 份），每次迁移之前在 <code>…/pre-migrate/</code> 中再做一份（保留 5 份）</td>
+<td>⚠️ 它们和数据库<strong>在同一台 VM 上</strong>：把它们复制到别处，并试着恢复一次</td>
+</tr>
+<tr>
+<td>文件</td>
+<td>Object Storage</td>
+<td>如果被删除的文件必须能找回来，就在存储桶上开启版本控制</td>
+</tr>
+<tr>
+<td>密钥</td>
+<td>只有一份，在 <code>applab</code> 上的 <code>~/devops-lab/.env</code> 和 <code>secrets/</code> 中</td>
+<td>在你们公司的密码管理器中再存一份</td>
+</tr>
+<tr>
+<td>pfSense</td>
+<td>没有</td>
+<td>📍 <strong>Diagnostics › Backup &amp; Restore</strong>：每次修改后下载配置</td>
+</tr>
+<tr>
+<td><code>applab</code></td>
+<td>没有：runner 和监控可以重新安装</td>
+<td>做有风险的修改之前做一个 vSphere 快照，之后删除</td>
+</tr>
+<tr>
+<td><code>staging</code>、<code>prod</code></td>
+<td>Terraform 可以重新克隆它们，但是<strong>空的</strong></td>
+<td>在最后一份备份放到别处之前，绝不接受会替换 VM 的计划（<code>PROD_REPLACE_VM=1</code>）</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>要恢复一个数据库</strong>，就用一份转储，在它的 VM 上操作（以 <code>deploy</code> 身份，从 <code>applab</code> 登录：<code>ssh prod</code>）：</p>
+<pre><code class="language-bash">sudo ls -1t /srv/app-mysql/backups/daily/ | head -3
+sudo sh -c 'gzip -dc /srv/app-mysql/backups/daily/&lt;file&gt;.sql.gz | docker exec -i app-mysql-mysql-1 sh -c &quot;MYSQL_PWD=\$MYSQL_ROOT_PASSWORD mysql -uroot \$MYSQL_DATABASE&quot;'
+</code></pre>
+<p><strong>会过期的东西。</strong> 第 8 步的令牌：当 <code>python3 status.py</code> 返回 <code>HTTP 401</code>，或者 <code>git push</code> 又来问你时，创建一个新令牌。证书：由 pfSense 的 cron 续期，并由告警 <code>CertificateExpiresSoon</code> 盯着。</p>
+<p><strong>一位同事</strong>会得到群组 <strong>App Lab</strong> 中的一个 GitLab 账户（📍 <strong>App Lab › Manage › Members</strong>），这足够推送和跟踪流水线。至于 SSH，把他们办公室的地址加入别名 <code>office</code>，把他们的密钥加到 <code>applab</code> 上。</p>
+<blockquote>
+<p><strong>速查 — 第 14 步</strong></p>
+<ul>
+<li>📋 <strong>检查</strong>：pfSense 的状态页、从 <code>applab</code> 上执行 <code>ssh staging docker ps</code> 和 <code>ssh prod sudo docker ps</code>、Grafana</li>
+<li>💾 <strong>替你备份的</strong>：每个数据库，每晚，在它自己的 VM 上 · <strong>由你备份的</strong>：一份放在别处的副本、pfSense、密钥</li>
+<li>⏳ <strong>会过期</strong>：搭建用的令牌、证书</li>
+<li>✅ <strong>记住</strong>：VM 现在装着它的数据库：重建它就会把它清空</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-15-步--一页看完整个安装过程">第 15 步 — 一页看完整个安装过程</h2>
+<p><strong>顺序</strong></p>
+<ol>
+<li>vSphere 指南已经完成：GitLab 走 HTTPS 并带有镜像仓库。三个名称的 DNS 记录已经申请（第 2 步）。</li>
+<li>VM <code>pfsense</code>：WAN <code>203.0.113.4</code>，LAN <code>10.10.0.1</code>，页面在 8443 端口，SSH 入口 2210（第 3 步）。</li>
+<li>VM <code>applab</code> 在私有网络上，你的密钥，更新；模板 <code>ubuntu-24.04-cloud</code>（第 4 步）。</li>
+<li><code>applab</code>：Docker、GitLab Runner、实验环境的文件、API 地址（第 5 步）。</li>
+<li>一个给 Terraform 用的 vSphere 用户，vCenter 放行 pfSense 的地址，七个名称（第 6 步）。</li>
+<li>两个 S3 用户、两个存储桶、两个策略；端点和区域（第 7 步）。</li>
+<li><code>.env</code>、<code>ssh-keygen</code>、<code>python3 bootstrap.py</code>、手工加三个变量、<code>applab</code> 上的用户 <code>deploy</code>、<code>sudo gitlab-runner register</code>（第 8 步）。</li>
+<li>在 <code>applab</code> 上：<code>~/.ssh/config</code> 中的名称 <code>staging</code> 和 <code>prod</code>（第 9 步）。</li>
+<li>pfSense：后端、证书、前端、80 和 443 端口的 WAN 规则（第 10 步）。</li>
+<li><code>deploy-cloud</code>：<code>site.env</code>、<code>git push</code>：流水线创建 VM <code>staging</code> 并部署 <code>app-staging</code>（第 11 步）。</li>
+<li>▸ <code>release:record</code>，带上 <code>RELEASE=1.2.0</code>，<code>release: 1.2.0</code>，▸ <code>demo:lancer</code>：VM <code>prod</code> 和 <code>app-prod-demo</code>（第 12 步）。</li>
+<li>▸ <code>ops:apply</code>：监控，在 <code>https://grafana.example.com</code>（第 13 步）。</li>
+</ol>
+<p><strong>你会反复用到的命令</strong></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>我想……</th>
+<th>在哪里</th>
+<th>命令</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>在一台 VM 上开一个 shell</td>
+<td>PC，然后 <code>applab</code></td>
+<td><code>ssh applab</code>，然后 <code>ssh staging</code> 或 <code>ssh prod</code></td>
+</tr>
+<tr>
+<td>跟踪流水线</td>
+<td><code>applab</code></td>
+<td><code>cd ~/devops-lab &amp;&amp; python3 status.py --wait</code></td>
+</tr>
+<tr>
+<td>查看预发布环境的容器</td>
+<td><code>applab</code></td>
+<td><code>ssh staging docker ps</code></td>
+</tr>
+<tr>
+<td>查看生产环境的容器</td>
+<td><code>applab</code></td>
+<td><code>ssh prod sudo docker ps</code></td>
+</tr>
+<tr>
+<td>阅读某个站点的日志</td>
+<td><code>applab</code>，或 Grafana</td>
+<td><code>ssh staging docker logs --tail 50 app-staging-back-1</code></td>
+</tr>
+<tr>
+<td>查看哪些服务器有响应</td>
+<td>pfSense</td>
+<td>📍 <strong>Services › HAProxy › Stats</strong></td>
+</tr>
+<tr>
+<td>查看某个数据库的备份</td>
+<td><code>applab</code></td>
+<td><code>ssh prod sudo ls -lh /srv/app-mysql/backups/daily/</code></td>
+</tr>
+<tr>
+<td>现在就做一次备份</td>
+<td><code>applab</code></td>
+<td><code>ssh prod sudo /usr/local/lib/app-lab/db-backup.sh daily</code></td>
+</tr>
+<tr>
+<td>查看 runner</td>
+<td><code>applab</code></td>
+<td><code>sudo gitlab-runner list</code></td>
+</tr>
+<tr>
+<td>清理旧镜像</td>
+<td><code>applab</code></td>
+<td><code>docker image prune -af --filter &quot;until=168h&quot;</code>；在另外两台上，在 <code>ssh staging</code> 或 <code>ssh prod sudo</code> 后面执行同样的命令</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p><strong>速查 — OVHcloud 上实验环境站点的三条规则</strong></p>
+<ul>
+<li>🚪 <strong>一个入口</strong>：pfSense；每台 VM 都在它后面，在一个私有网络上</li>
+<li>🧩 <strong>每个部件一个位置</strong>：每个环境一台 VM，带着自己的数据库；文件在一个存储里；作业和监控在它们自己的一台 VM 上</li>
+<li>✅ <strong>记住</strong>：你搭建网关和一台 VM；其余的由流水线创建，每次都是同一种做法</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="术语">术语</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>术语</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>pfSense</td>
+<td>一个免费的防火墙系统：它过滤进来和出去的流量，在这里还运行 HAProxy</td>
+</tr>
+<tr>
+<td>WAN / LAN</td>
+<td>pfSense 的两侧：互联网（公网地址）和你的私有网络</td>
+</tr>
+<tr>
+<td>NAT、端口转发（port forward）</td>
+<td>在途中改写地址：VM 出去时 pfSense 把它们藏起来，并把一个公网端口引到一台 VM</td>
+</tr>
+<tr>
+<td>别名（alias）</td>
+<td>pfSense 中一组地址的名字，这里是 <code>office</code>，在规则中使用</td>
+</tr>
+<tr>
+<td>前端 / 后端（frontend / backend）</td>
+<td>在 HAProxy 中：接待访问者的部分 / 他们的请求被送去的地方</td>
+</tr>
+<tr>
+<td>健康检查（health check）</td>
+<td>HAProxy 每隔几秒向每台服务器发送的一个请求；没通过的服务器不会接到访问者</td>
+</tr>
+<tr>
+<td>ACME、Let's Encrypt</td>
+<td>一个协议和一个免费的证书颁发机构，用来签发和续期 HTTPS 证书</td>
+</tr>
+<tr>
+<td>vCenter</td>
+<td>vSphere Client 背后的服务器：Terraform 向它下命令</td>
+</tr>
+<tr>
+<td>模板、克隆（template、clone）</td>
+<td>一台留作模型、从不启动的 VM；它的一份副本，会成为一台真正的 VM</td>
+</tr>
+<tr>
+<td>云镜像、cloud-init</td>
+<td>一块已经装好系统的磁盘；它里面的那个程序，在第一次启动时把 VM 配置好</td>
+</tr>
+<tr>
+<td>状态、计划、apply</td>
+<td>Terraform 对它创建过的东西的记忆；它将要改动什么；把改动做出来</td>
+</tr>
+<tr>
+<td>S3 用户、访问密钥、秘密密钥</td>
+<td>存储的一个身份：访问密钥是它的名字，秘密密钥是它的密码</td>
+</tr>
+<tr>
+<td><code>site.env</code></td>
+<td><code>deploy-cloud</code> 中的文件，写着这次安装的每一个地址</td>
+</tr>
+<tr>
+<td><code>DOCKER_HOST</code></td>
+<td>一个设置，让 <code>docker</code> 命令去和另一台机器的 Docker 通信，这里是通过 SSH</td>
+</tr>
+<tr>
+<td>Docker 套接字</td>
+<td>文件 <code>/var/run/docker.sock</code>：谁能写入它，谁就能向 Docker 下命令</td>
+</tr>
+<tr>
+<td>代理（agent）</td>
+<td>每台 VM 上的一个小程序，把这台 VM 的数字和日志发给监控</td>
+</tr>
+<tr>
+<td>Prometheus、Loki、Grafana</td>
+<td>它们分别保存数字、保存日志、把两者显示出来</td>
+</tr>
+<tr>
+<td>告警（alert）</td>
+<td>一条针对数字的规则变成了真：某个站点宕机、某块磁盘快满了</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="每个初学者都会犯的错误">每个初学者都会犯的错误</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>现象</th>
+<th>原因</th>
+<th>解决办法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>pfSense 的页面打不开</td>
+<td>还没有针对你的地址的 WAN 规则，或者端口改过了</td>
+<td>控制台，<strong>8) Shell</strong>：<code>easyrule pass wan tcp &lt;office IP&gt; 203.0.113.4 8443</code>（在第 3 步的修改之前是 443）</td>
+</tr>
+<tr>
+<td><code>applab</code> 上不了网</td>
+<td>VM 里的网关或 DNS 写错了，或者网卡不在私有端口组上</td>
+<td>网关和 DNS 都是 <code>10.10.0.1</code>；vSphere › Edit Settings › Network adapter</td>
+</tr>
+<tr>
+<td><code>ssh applab</code>：<code>Connection timed out</code></td>
+<td>你的地址不在别名 <code>office</code> 中，或者缺少端口转发</td>
+<td>📍 Firewall › Aliases、Firewall › NAT › Port Forward（第 3 步）</td>
+</tr>
+<tr>
+<td><code>bootstrap.py</code>：<code>URLError … refused</code></td>
+<td>脚本还在调用 <code>127.0.0.1:8929</code></td>
+<td>第 5 步的 <code>sed</code></td>
+</tr>
+<tr>
+<td><code>bootstrap.py</code>：<code>HTTP 401</code> 或 <code>403</code></td>
+<td>令牌错误或已过期，或者它属于一个不是管理员的账户</td>
+<td>创建一个权限范围为 <code>api</code> 的新令牌（第 8 步）</td>
+</tr>
+<tr>
+<td><code>bootstrap.py</code> 停在 <code>MINIO_ROOT_PASSWORD</code> 上</td>
+<td>GitLab 拒绝长度不足 8 个字符的 masked 变量</td>
+<td>保留第 8 步的值：<code>not-used-on-ovhcloud</code></td>
+</tr>
+<tr>
+<td>从 <code>applab</code> 用 <code>curl</code> 访问 GitLab 超时</td>
+<td>GitLab 的防火墙没有对 pfSense 的地址开放</td>
+<td>第 5 步的两行 <code>ufw allow from 203.0.113.4</code></td>
+</tr>
+<tr>
+<td><code>validate</code> 失败：<code>an example value is left</code></td>
+<td><code>site.env</code> 或 <code>instance.yml</code> 中还留着 <code>example.com</code>、<code>xxxxxxxx</code> 或 <code>replace-with</code></td>
+<td>填好第 11 步的两个文件</td>
+</tr>
+<tr>
+<td><code>prepare</code> 失败：<code>image … still missing after 600s</code></td>
+<td>第一次 <code>image:build</code> 很慢</td>
+<td>等两个 <code>image:build</code> 作业都完成，然后对 <code>prepare</code> 点 <strong>Retry</strong></td>
+</tr>
+<tr>
+<td>某个作业立刻失败：<code>variable VSPHERE_USER missing</code></td>
+<td>第 8 步的三个变量没有添加，或者 <code>main</code> 是受保护的，而它们没有勾选 <strong>Protected</strong></td>
+<td>📍 deploy › Settings › CI/CD › Variables</td>
+</tr>
+<tr>
+<td><code>infra:staging</code>：Terraform 在 <code>pcc-…</code> 上超时</td>
+<td>vCenter 不接受 pfSense 的地址</td>
+<td>第 6 步，<strong>Security</strong></td>
+</tr>
+<tr>
+<td><code>infra:staging</code>：<code>… not found</code>，消息里带着一个名称</td>
+<td><code>site.env</code> 中某一行 <code>VSPHERE_…</code> 和 vSphere 里的不是一字不差</td>
+<td>第 6 步的那张表</td>
+</tr>
+<tr>
+<td><code>infra:staging</code>：<code>Cannot complete login</code></td>
+<td><code>VSPHERE_USER</code>（要用完整名称）或 <code>VSPHERE_PASSWORD</code> 错了</td>
+<td>GitLab 中的那两个变量</td>
+</tr>
+<tr>
+<td>VM 已经存在，但 Ansible 等了 5 分钟后在 SSH 上失败</td>
+<td>cloud-init 没有运行：模板在转换之前被启动过一次，或者缺少它的 vApp 属性</td>
+<td>删除这台 VM 和模板；重新部署云镜像（第 4 步）；重新启动作业</td>
+</tr>
+<tr>
+<td><code>infra:staging</code>：预发布环境的密钥在自己的存储桶上得到 <code>403</code></td>
+<td><code>site.env</code> 中的访问密钥和 GitLab 中的秘密密钥属于两个不同的用户，或者策略写的是另一个存储桶</td>
+<td>第 7 步；<code>STAGING_S3_ACCESS_KEY</code> 在 <code>site.env</code> 中，<code>STAGING_S3_SECRET</code> 在 GitLab 中</td>
+</tr>
+<tr>
+<td><code>deploy:staging</code> 在 <code>4/4 check</code> 处失败，容器是 healthy</td>
+<td>pfSense 没有这个名称的路由，缺少 DNS 记录，或者证书还没签发</td>
+<td>第 10 步；从 <code>applab</code> 上执行 <code>curl -I https://staging.example.com</code></td>
+</tr>
+<tr>
+<td>某个作业拒绝执行：<code>This plan destroys or replaces the VM</code></td>
+<td>改了一个在运行中的 VM 上不能改的值（它的名称、它的模板）</td>
+<td>把这个值改回去；或者先把数据库保存到别处，再用 <code>PROD_REPLACE_VM=1</code></td>
+</tr>
+<tr>
+<td><code>release:record</code> 以橙色结束，什么都没做</td>
+<td>点击它时没有带变量 <code>RELEASE</code></td>
+<td><strong>Run job with variables</strong>：<code>RELEASE</code> = <code>1.2.0</code></td>
+</tr>
+<tr>
+<td><code>demo:deployer</code> 在拉取时失败：<code>manifest unknown</code></td>
+<td>发布版本写的是公司镜像仓库从未构建过的镜像</td>
+<td>用预发布环境的那一对创建一个发布版本（第 12 步）</td>
+</tr>
+<tr>
+<td><code>https://demo.example.com</code> 返回 <code>503</code></td>
+<td>后端 <code>demo</code> 中没有一台服务器通过健康检查</td>
+<td>pfSense 的状态页；<code>ssh prod sudo docker ps</code>；后端中的端口 <code>3000</code> 到 <code>3003</code></td>
+</tr>
+<tr>
+<td><code>ops:apply</code> 在 SSH 连接 <code>10.10.0.10</code> 时失败</td>
+<td><code>applab</code> 上缺少用户 <code>deploy</code></td>
+<td>第 8 步的最后一个命令块</td>
+</tr>
+<tr>
+<td>Grafana 能打开，但 VM 的面板是空的</td>
+<td>代理访问不到 <code>applab</code> 的 9090 和 3100 端口（<code>applab</code> 上有防火墙）</td>
+<td>在 <code>applab</code> 上执行 <code>sudo ufw status</code>；允许 <code>10.10.0.0/24</code> 访问这两个端口</td>
+</tr>
+<tr>
+<td>在 ACME 页面中 <strong>Issue</strong> 失败</td>
+<td>缺少某条 DNS 记录，WAN 上的 80 端口没开，或者前端 <code>http</code> 没有把验证请求交给后端 <code>acme</code></td>
+<td><code>nslookup staging.example.com</code>；80 端口的 WAN 规则；前端 <code>http</code> 的规则（第 10 步）</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="在真实项目中">在真实项目中</h2>
+<p>这种布局照着一个真实的生产仓库来做：服务器由 Terraform 创建，每台服务器上有一个数据库和它的备份，发布版本有记录，还有监控。公司要加上的主要是<strong>备用，以及实验环境可以不要的东西</strong>。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>本指南中</th>
+<th>在 OVHcloud 上的真实项目中</th>
+<th>为什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>备份留在 VM 上</td>
+<td>每份转储都加密并复制到一个存储桶，并且演练恢复</td>
+<td>丢了一台 VM，不能连它的备份一起丢</td>
+</tr>
+<tr>
+<td>存储桶和 S3 用户是在 Control Panel 中创建的</td>
+<td>Terraform 的 <code>ovh</code> provider 创建它们，连同 DNS 记录</td>
+<td>一切都是同一条规则：在 git 中描述，由流水线创建</td>
+</tr>
+<tr>
+<td>告警显示在 Grafana 中</td>
+<td>Alertmanager 用电子邮件或聊天工具把它们发出去，并有人值班</td>
+<td>你比访问者先知道出了问题</td>
+</tr>
+<tr>
+<td>pfSense 是在它的页面里配置的</td>
+<td>它的配置被保存并纳入版本管理；通常是两台 pfSense 组成一对，或者用 OVHcloud 的 Load Balancer</td>
+<td>只有一个网关时，它一停，所有站点都停</td>
+</tr>
+<tr>
+<td><code>applab</code> 上的一个 runner 包办一切</td>
+<td>预发布环境用预发布环境 VM 上的一个 runner，生产环境用一个受保护的 runner</td>
+<td>别的分支的作业永远到不了生产环境</td>
+</tr>
+<tr>
+<td>预发布环境和生产环境共用一个网络</td>
+<td>各有一个网络，各有自己的网关</td>
+<td>预发布环境永远访问不到生产环境的机器</td>
+</tr>
+<tr>
+<td>生产环境一台 VM，每个服务在上面有两个副本</td>
+<td>每个站点多台 VM，放在网关的后端里</td>
+<td>一台 VM 可以停机或更新，而站点不用关闭</td>
+</tr>
+<tr>
+<td>实验环境的 runner 提供给整个 GitLab</td>
+<td>一个只属于 App Lab 的群组 runner</td>
+<td>别的项目的作业永远拿不到 Docker 套接字</td>
+</tr>
+<tr>
+<td>新实验室一开始是空的</td>
+<td>由一个作业载入它的数据：一套空数据，或者从旧系统迁移过来</td>
+<td>真实的客户是带着自己的历史来的</td>
+</tr>
+</tbody>
+</table></div>
+<p>你练习过的那些思路不会变：镜像只构建一次并用标签固定，发布版本文件永不改动，Terraform 管存在什么，Ansible 管上面运行什么，每个环境一个数据库和一个存储桶并各有自己的用户，以及在生产环境变更之前由一个人来点击。</p>
+<p><img src="../../diagrams/cloud-05-real-project.zh.svg" alt="本指南省掉、真实项目会加上的部分" loading="lazy" /></p>
+
+<footer>由 <code>docs/cloud/CLOUD.zh.md</code> 生成。请修改 Markdown 文件，然后重新运行 <code>python docs/html/build_html.py</code>。</footer>
+</main>
+</div>
+</body>
+</html>

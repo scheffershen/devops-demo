@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 -44 1240 684" width="1240" height="684" role="img" aria-label="完整的交付链">
+<title>完整的交付链</title>
+<defs>
+<marker id="arrow-default" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4B5563"/></marker>
+<marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D0342C"/></marker>
+<marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1A8F4C"/></marker>
+<marker id="arrow-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6E49CB"/></marker>
+</defs>
+<rect x="0" y="-44" width="1240" height="684" fill="#FFFFFF"/>
+<style>@media (prefers-reduced-motion: reduce){.dot{display:none}}</style>
+<text x="620.0" y="-13.0" font-size="21" fill="#20262E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">完整的交付链</text>
+<rect x="16" y="14" width="1208" height="92" rx="12" fill="#FAFAFC" stroke="#E2E2EA"/>
+<text x="30.0" y="36.0" font-size="12.5" fill="#5A5A6A" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="start" font-weight="600">1 · 你</text>
+<rect x="16" y="118" width="1208" height="128" rx="12" fill="#FAFAFC" stroke="#E2E2EA"/>
+<text x="30.0" y="140.0" font-size="12.5" fill="#5A5A6A" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="start" font-weight="600">2 · BACK / FRONT 流水线（自动，每个仓库各一条）</text>
+<rect x="16" y="258" width="1208" height="150" rx="12" fill="#FAFAFC" stroke="#E2E2EA"/>
+<text x="30.0" y="280.0" font-size="12.5" fill="#5A5A6A" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="start" font-weight="600">3 · main 上的 DEPLOY 流水线（自动）</text>
+<rect x="16" y="420" width="1208" height="150" rx="12" fill="#FAFAFC" stroke="#E2E2EA"/>
+<text x="30.0" y="442.0" font-size="12.5" fill="#5A5A6A" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="start" font-weight="600">4 · 生产环境（由人决定）</text>
+<path id="flow-0" d="M90.1,94.0 L90.0,170.0" fill="none" stroke="#4B5563" stroke-width="1.8" marker-end="url(#arrow-default)"/>
+<circle class="dot" r="4.2" fill="#2F6FDB" opacity="0"><animateMotion dur="19s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.0526;1" keyPoints="0;1;1"><mpath href="#flow-0" xlink:href="#flow-0"/></animateMotion><animate attributeName="opacity" dur="19s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.0526;1" values="1;0;0"/></circle>
+<path id="flow-1" d="M150.0,199.0 L180.0,199.0" fill="none" stroke="#4B5563" stroke-width="1.8" marker-end="url(#arrow-default)"/>
+<circle class="dot" r="4.2" fill="#2F6FDB" opacity="0"><animateMotion dur="19s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.0526;0.1053;1" keyPoints="0;0;1;1"><mpath href="#flow-1" xlink:href="#flow-1"/></animateMotion><animate attributeName="opacity" dur="19s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.0526;0.1053;1" values="0;1;0;0"/></circle>
+<path id="flow-2" d="M310.0,199.0 L340.0,199.0" fill="none" stroke="#4B5563" stroke-width="1.8" marker-end="url(#arrow-default)"/>
+<circle class="dot" r="4.2" fill="#2F6FDB" opacity="0"><animateMotion dur="19s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.1053;0.1579;1" keyPoints="0;0;1;1"><mpath href="#flow-2" xlink:href="#flow-2"/></animateMotion><animate attributeName="opacity" dur="19s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.1053;0.1579;1" values="0;1;0;0"/></circle>
+<path id="flow-3" d="M490.0,199.0 L520.0,199.0" fill="none" stroke="#4B5563" stroke-width="1.8" marker-end="url(#arrow-default)"/>
+<circle class="dot" r="4.2" fill="#2F6FDB" opacity="0"><animateMotion dur="19s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.2105;0.2632;1" keyPoints="0;0;1;1"><mpath href="#flow-3" xlink:href="#flow-3"/></animateMotion><animate attributeName="opacity" dur="19s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.2105;0.2632;1" values="0;1;0;0"/></circle>
+<path id="flow-4" d="M415.0,170.0 L415.0,158.0 L796.0,158.0 L796.0,170.0" fill="none" stroke="#4B5563" stroke-width="1.8" marker-end="url(#arrow-default)"/>
+<circle class="dot" r="4.2" fill="#2F6FDB" opacity="0"><animateMotion dur="19s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.1579;0.2105;1" keyPoints="0;0;1;1"><mpath href="#flow-4" xlink:href="#flow-4"/></animateMotion><animate attributeName="opacity" dur="19s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.1579;0.2105;1" values="0;1;0;0"/></circle>
+<text x="640.0" y="152.0" font-size="12" fill="#4B5563" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-style="italic" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round" paint-order="stroke">docker push</text>
+<path id="flow-5" d="M600.0,228.0 L600.0,290.0 L105.0,290.0 L100.0,318.0" fill="none" stroke="#4B5563" stroke-width="1.8" marker-end="url(#arrow-default)"/>
+<circle class="dot" r="4.2" fill="#2F6FDB" opacity="0"><animateMotion dur="19s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.2632;0.3158;1" keyPoints="0;0;1;1"><mpath href="#flow-5" xlink:href="#flow-5"/></animateMotion><animate attributeName="opacity" dur="19s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.2632;0.3158;1" values="0;1;0;0"/></circle>
+<text x="430.0" y="284.0" font-size="12" fill="#4B5563" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-style="italic" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round" paint-order="stroke">pipeline-bot 提交</text>
+<path id="flow-6" d="M170.0,349.0 L186.0,349.0" fill="none" stroke="#4B5563" stroke-width="1.8" marker-end="url(#arrow-default)"/>
+<circle class="dot" r="4.2" fill="#2F6FDB" opacity="0"><animateMotion dur="19s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.3158;0.3684;1" keyPoints="0;0;1;1"><mpath href="#flow-6" xlink:href="#flow-6"/></animateMotion><animate attributeName="opacity" dur="19s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.3158;0.3684;1" values="0;1;0;0"/></circle>
+<path id="flow-7" d="M282.0,349.0 L298.0,349.0" fill="none" stroke="#4B5563" stroke-width="1.8" marker-end="url(#arrow-default)"/>
+<circle class="dot" r="4.2" fill="#2F6FDB" opacity="0"><animateMotion dur="19s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.3684;0.4211;1" keyPoints="0;0;1;1"><mpath href="#flow-7" xlink:href="#flow-7"/></animateMotion><animate attributeName="opacity" dur="19s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.3684;0.4211;1" values="0;1;0;0"/></circle>
+<path id="flow-8" d="M394.0,349.0 L410.0,349.0" fill="none" stroke="#4B5563" stroke-width="1.8" marker-end="url(#arrow-default)"/>
+<circle class="dot" r="4.2" fill="#2F6FDB" opacity="0"><animateMotion dur="19s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.4211;0.4737;1" keyPoints="0;0;1;1"><mpath href="#flow-8" xlink:href="#flow-8"/></animateMotion><animate attributeName="opacity" dur="19s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.4211;0.4737;1" values="0;1;0;0"/></circle>
+<path id="flow-9" d="M546.0,349.0 L562.0,349.0" fill="none" stroke="#4B5563" stroke-width="1.8" marker-end="url(#arrow-default)"/>
+<circle class="dot" r="4.2" fill="#2F6FDB" opacity="0"><animateMotion dur="19s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.4737;0.5263;1" keyPoints="0;0;1;1"><mpath href="#flow-9" xlink:href="#flow-9"/></animateMotion><animate attributeName="opacity" dur="19s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.4737;0.5263;1" values="0;1;0;0"/></circle>
+<path id="flow-10" d="M708.0,349.0 L724.0,349.0" fill="none" stroke="#4B5563" stroke-width="1.8" marker-end="url(#arrow-default)"/>
+<circle class="dot" r="4.2" fill="#2F6FDB" opacity="0"><animateMotion dur="19s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.5263;0.5789;1" keyPoints="0;0;1;1"><mpath href="#flow-10" xlink:href="#flow-10"/></animateMotion><animate attributeName="opacity" dur="19s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.5263;0.5789;1" values="0;1;0;0"/></circle>
+<path id="flow-11" d="M860.0,349.0 L876.0,349.0" fill="none" stroke="#4B5563" stroke-width="1.8" marker-end="url(#arrow-default)"/>
+<circle class="dot" r="4.2" fill="#2F6FDB" opacity="0"><animateMotion dur="19s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.5789;0.6316;1" keyPoints="0;0;1;1"><mpath href="#flow-11" xlink:href="#flow-11"/></animateMotion><animate attributeName="opacity" dur="19s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.5789;0.6316;1" values="0;1;0;0"/></circle>
+<path id="flow-12" d="M996.0,349.0 L1030.0,349.0" fill="none" stroke="#4B5563" stroke-width="1.8" marker-end="url(#arrow-default)"/>
+<circle class="dot" r="4.2" fill="#2F6FDB" opacity="0"><animateMotion dur="19s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.6316;0.6842;1" keyPoints="0;0;1;1"><mpath href="#flow-12" xlink:href="#flow-12"/></animateMotion><animate attributeName="opacity" dur="19s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.6316;0.6842;1" values="0;1;0;0"/></circle>
+<path id="flow-13" d="M895.0,228.0 L792.0,318.0" fill="none" stroke="#1A8F4C" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#arrow-green)"/>
+<circle class="dot" r="4.2" fill="#1A8F4C" opacity="0"><animateMotion dur="19s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.5263;0.5789;1" keyPoints="0;0;1;1"><mpath href="#flow-13" xlink:href="#flow-13"/></animateMotion><animate attributeName="opacity" dur="19s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.5263;0.5789;1" values="0;1;0;0"/></circle>
+<text x="950.0" y="296.0" font-size="12" fill="#1A8F4C" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-style="italic" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round" paint-order="stroke">拉取镜像</text>
+<path id="flow-14" d="M226.0,511.0 L248.0,511.0" fill="none" stroke="#4B5563" stroke-width="1.8" marker-end="url(#arrow-default)"/>
+<circle class="dot" r="4.2" fill="#2F6FDB" opacity="0"><animateMotion dur="19s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.6842;0.7368;1" keyPoints="0;0;1;1"><mpath href="#flow-14" xlink:href="#flow-14"/></animateMotion><animate attributeName="opacity" dur="19s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.6842;0.7368;1" values="0;1;0;0"/></circle>
+<path id="flow-15" d="M398.0,511.0 L420.0,511.0" fill="none" stroke="#4B5563" stroke-width="1.8" marker-end="url(#arrow-default)"/>
+<circle class="dot" r="4.2" fill="#2F6FDB" opacity="0"><animateMotion dur="19s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.7368;0.7895;1" keyPoints="0;0;1;1"><mpath href="#flow-15" xlink:href="#flow-15"/></animateMotion><animate attributeName="opacity" dur="19s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.7368;0.7895;1" values="0;1;0;0"/></circle>
+<path id="flow-16" d="M560.0,511.0 L582.0,511.0" fill="none" stroke="#4B5563" stroke-width="1.8" marker-end="url(#arrow-default)"/>
+<circle class="dot" r="4.2" fill="#2F6FDB" opacity="0"><animateMotion dur="19s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.7895;0.8421;1" keyPoints="0;0;1;1"><mpath href="#flow-16" xlink:href="#flow-16"/></animateMotion><animate attributeName="opacity" dur="19s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.7895;0.8421;1" values="0;1;0;0"/></circle>
+<path id="flow-17" d="M722.0,511.0 L744.0,511.0" fill="none" stroke="#4B5563" stroke-width="1.8" marker-end="url(#arrow-default)"/>
+<circle class="dot" r="4.2" fill="#2F6FDB" opacity="0"><animateMotion dur="19s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.8421;0.8947;1" keyPoints="0;0;1;1"><mpath href="#flow-17" xlink:href="#flow-17"/></animateMotion><animate attributeName="opacity" dur="19s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.8421;0.8947;1" values="0;1;0;0"/></circle>
+<path id="flow-18" d="M894.0,511.0 L1030.0,511.0" fill="none" stroke="#4B5563" stroke-width="1.8" marker-end="url(#arrow-default)"/>
+<circle class="dot" r="4.2" fill="#2F6FDB" opacity="0"><animateMotion dur="19s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.8947;0.9474;1" keyPoints="0;0;1;1"><mpath href="#flow-18" xlink:href="#flow-18"/></animateMotion><animate attributeName="opacity" dur="19s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.8947;0.9474;1" values="0;1;0;0"/></circle>
+<rect x="30" y="44" width="220" height="50" rx="9" fill="#FFF4D6" stroke="#D49A0F" stroke-width="1.6"/>
+<text x="140.0" y="66.0" font-size="14.5" fill="#4A3500" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">推送到 dev</text>
+<text x="140.0" y="82.9" font-size="11.5" fill="#4A3500" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">repos/back · repos/front</text>
+<rect x="30" y="170" width="120" height="58" rx="9" fill="#E7F0FD" stroke="#2F6FDB" stroke-width="1.6"/>
+<text x="90.0" y="196.0" font-size="14.5" fill="#0F2C5C" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">lint</text>
+<text x="90.0" y="212.9" font-size="11.5" fill="#0F2C5C" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">quality</text>
+<rect x="180" y="170" width="130" height="58" rx="9" fill="#E7F0FD" stroke="#2F6FDB" stroke-width="1.6"/>
+<text x="245.0" y="196.0" font-size="14.5" fill="#0F2C5C" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">test:unit</text>
+<text x="245.0" y="212.9" font-size="11.5" fill="#0F2C5C" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">test</text>
+<rect x="340" y="170" width="150" height="58" rx="9" fill="#E7F0FD" stroke="#2F6FDB" stroke-width="1.6"/>
+<text x="415.0" y="196.0" font-size="14.5" fill="#0F2C5C" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">image:build</text>
+<text x="415.0" y="212.9" font-size="11.5" fill="#0F2C5C" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">image</text>
+<rect x="520" y="170" width="160" height="58" rx="9" fill="#E7F0FD" stroke="#2F6FDB" stroke-width="1.6"/>
+<text x="600.0" y="196.0" font-size="14.5" fill="#0F2C5C" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">staging:bump</text>
+<text x="600.0" y="212.9" font-size="11.5" fill="#0F2C5C" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">staging</text>
+<rect x="730" y="170" width="220" height="58" rx="9" fill="#E8F5EE" stroke="#2E8B57" stroke-width="1.6"/>
+<text x="840.0" y="196.0" font-size="14.5" fill="#103B24" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">容器镜像仓库</text>
+<text x="840.0" y="212.9" font-size="11.5" fill="#103B24" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">back:sha-… · front:sha-…</text>
+<rect x="30" y="318" width="140" height="62" rx="9" fill="#E8F5EE" stroke="#2E8B57" stroke-width="1.6"/>
+<text x="100.0" y="346.0" font-size="14.5" fill="#103B24" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">deploy 仓库</text>
+<text x="100.0" y="362.9" font-size="11.5" fill="#103B24" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">staging.yml</text>
+<rect x="186" y="318" width="96" height="62" rx="9" fill="#F0EAFD" stroke="#6E49CB" stroke-width="1.6"/>
+<text x="234.0" y="353.8" font-size="14.5" fill="#2C1A5E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">validate</text>
+<rect x="298" y="318" width="96" height="62" rx="9" fill="#F0EAFD" stroke="#6E49CB" stroke-width="1.6"/>
+<text x="346.0" y="353.8" font-size="14.5" fill="#2C1A5E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">prepare</text>
+<rect x="410" y="318" width="136" height="62" rx="9" fill="#F0EAFD" stroke="#6E49CB" stroke-width="1.6"/>
+<text x="478.0" y="353.8" font-size="14.5" fill="#2C1A5E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">gateway:apply</text>
+<rect x="562" y="318" width="146" height="62" rx="9" fill="#F0EAFD" stroke="#6E49CB" stroke-width="1.6"/>
+<text x="635.0" y="353.8" font-size="14.5" fill="#2C1A5E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">storage:staging</text>
+<rect x="724" y="318" width="136" height="62" rx="9" fill="#F0EAFD" stroke="#6E49CB" stroke-width="1.6"/>
+<text x="792.0" y="353.8" font-size="14.5" fill="#2C1A5E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">deploy:staging</text>
+<rect x="876" y="318" width="120" height="62" rx="9" fill="#F0EAFD" stroke="#6E49CB" stroke-width="1.6"/>
+<text x="936.0" y="353.8" font-size="14.5" fill="#2C1A5E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">e2e:staging</text>
+<rect x="1030" y="318" width="180" height="62" rx="9" fill="#DFF5E6" stroke="#1A8F4C" stroke-width="1.6"/>
+<text x="1120.0" y="346.0" font-size="14.5" fill="#0C3D20" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">预发布环境</text>
+<text x="1120.0" y="362.9" font-size="11.5" fill="#0C3D20" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">staging.localhost</text>
+<rect x="30" y="480" width="196" height="62" rx="9" fill="#FFF4D6" stroke="#D49A0F" stroke-width="1.6"/>
+<text x="128.0" y="508.0" font-size="14.5" fill="#4A3500" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">release 与 instance.yml</text>
+<text x="128.0" y="524.9" font-size="11.5" fill="#4A3500" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">合并请求</text>
+<rect x="248" y="480" width="150" height="62" rx="9" fill="#FFF4D6" stroke="#D49A0F" stroke-width="1.6"/>
+<text x="323.0" y="508.0" font-size="14.5" fill="#4A3500" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">点击 ▸</text>
+<text x="323.0" y="524.9" font-size="11.5" fill="#4A3500" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">demo:lancer</text>
+<rect x="420" y="480" width="140" height="62" rx="9" fill="#F0EAFD" stroke="#6E49CB" stroke-width="1.6"/>
+<text x="490.0" y="508.0" font-size="14.5" fill="#2C1A5E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">demo:infra</text>
+<text x="490.0" y="524.9" font-size="11.5" fill="#2C1A5E" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">Terraform</text>
+<rect x="582" y="480" width="140" height="62" rx="9" fill="#F0EAFD" stroke="#6E49CB" stroke-width="1.6"/>
+<text x="652.0" y="508.0" font-size="14.5" fill="#2C1A5E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">demo:socle</text>
+<text x="652.0" y="524.9" font-size="11.5" fill="#2C1A5E" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">Ansible</text>
+<rect x="744" y="480" width="150" height="62" rx="9" fill="#F0EAFD" stroke="#6E49CB" stroke-width="1.6"/>
+<text x="819.0" y="508.0" font-size="14.5" fill="#2C1A5E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">demo:deployer</text>
+<text x="819.0" y="524.9" font-size="11.5" fill="#2C1A5E" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">Ansible</text>
+<rect x="1030" y="480" width="180" height="62" rx="9" fill="#DFF5E6" stroke="#1A8F4C" stroke-width="1.6"/>
+<text x="1120.0" y="508.0" font-size="14.5" fill="#0C3D20" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">demo 实验室</text>
+<text x="1120.0" y="524.9" font-size="11.5" fill="#0C3D20" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">demo.localhost</text>
+<rect x="16" y="584" width="1208" height="42" rx="9" fill="#EEF0F3" stroke="#5B6573" stroke-width="1.6"/>
+<text x="620.0" y="609.8" font-size="14.5" fill="#20262E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">对站点的每个请求、对服务器的每个 SSH 连接，都经过网关（app-gateway）</text>
+<text x="280.0" y="74.0" font-size="12.5" fill="#555" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="start" font-style="italic">只需一次提交：直到预发布环境的一切都是自动的。</text>
+</svg>

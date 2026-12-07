@@ -1,0 +1,8 @@
+.docker-config/
+tags.env
+lancer.env
+inventory.ini
+e2e-results/
+.terraform/
+tfplan
+plan.json

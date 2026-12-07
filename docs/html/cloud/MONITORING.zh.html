@@ -1,0 +1,1750 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>监控入门：Prometheus、Blackbox、Alertmanager、Loki、Grafana、Alloy</title>
+<style>
+:root { --fg:#1f2328; --muted:#59636e; --line:#d1d9e0; --soft:#f6f8fa; --accent:#0969da; --quote:#eef6ff; }
+* { box-sizing: border-box; }
+html { scroll-padding-top: 16px; }
+body { margin: 0; color: var(--fg); background: #fff; line-height: 1.75; font-size: 16px;
+  font-family: -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC",
+  "Helvetica Neue", Arial, sans-serif; }
+.layout { display: flex; max-width: 1400px; margin: 0 auto; }
+nav.toc { position: sticky; top: 0; align-self: flex-start; width: 270px; flex: none; max-height: 100vh; overflow: auto;
+  padding: 24px 16px 24px 24px; font-size: 14px; border-right: 1px solid var(--line); }
+nav.toc .home { display: block; margin-bottom: 12px; font-weight: 600; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; }
+nav.toc li { margin: 4px 0; line-height: 1.45; }
+nav.toc a { color: var(--muted); text-decoration: none; }
+nav.toc a:hover { color: var(--accent); }
+main { flex: 1; min-width: 0; padding: 24px 48px 64px; max-width: 1100px; }
+h1, h2, h3, h4 { line-height: 1.35; margin: 1.6em 0 .6em; }
+h1 { font-size: 2em; margin-top: .4em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h2 { font-size: 1.5em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h3 { font-size: 1.25em; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+p, ul, ol, blockquote, pre, .table { margin: 0 0 1em; }
+code { font-family: Consolas, "SFMono-Regular", Menlo, "Microsoft YaHei", monospace; font-size: .88em;
+  background: rgba(175,184,193,.2); padding: .15em .35em; border-radius: 5px; }
+pre { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow: auto;
+  line-height: 1.5; }
+pre code { background: none; padding: 0; font-size: .86em; }
+blockquote { margin-left: 0; padding: 10px 16px; background: var(--quote); border-left: 4px solid var(--accent);
+  border-radius: 0 8px 8px 0; }
+blockquote > :last-child { margin-bottom: 0; }
+.table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .95em; }
+th, td { border: 1px solid var(--line); padding: 6px 12px; vertical-align: top; text-align: left; }
+th { background: var(--soft); font-weight: 600; }
+tr:nth-child(2n) td { background: #fbfcfd; }
+img { max-width: 100%; height: auto; }
+p > img:only-child { display: block; margin: 8px auto; border: 1px solid var(--line); border-radius: 10px; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
+@media (max-width: 900px) { nav.toc { display: none; } main { padding: 16px 20px 48px; } }
+@media print { nav.toc { display: none; } main { max-width: none; padding: 0; } a { color: inherit; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc"><a class="home" href="../index.html">← 全部指南</a>
+<ol>
+<li><a href="#第-1-步--监控回答什么">第 1 步 — 监控回答什么</a></li>
+<li><a href="#第-2-步--六个工具以及谁做什么">第 2 步 — 六个工具，以及谁做什么</a></li>
+<li><a href="#第-3-步--prometheus-里的一个数字指标标签时间序列">第 3 步 — Prometheus 里的一个数字：指标、标签、时间序列</a></li>
+<li><a href="#第-4-步--拉还是推数字怎样到达-prometheus">第 4 步 — 拉还是推：数字怎样到达 Prometheus</a></li>
+<li><a href="#第-5-步--在你的电脑上搭一套小监控">第 5 步 — 在你的电脑上搭一套小监控</a></li>
+<li><a href="#第-6-步--prometheus-和-promql">第 6 步 — Prometheus 和 PromQL</a></li>
+<li><a href="#第-7-步--blackbox站点还在吗">第 7 步 — Blackbox：站点还在吗？</a></li>
+<li><a href="#第-8-步--alloy代理">第 8 步 — Alloy：代理</a></li>
+<li><a href="#第-9-步--loki-和-logql日志">第 9 步 — Loki 和 LogQL：日志</a></li>
+<li><a href="#第-10-步--告警规则和-alertmanager">第 10 步 — 告警规则和 Alertmanager</a></li>
+<li><a href="#第-11-步--grafana一页看全部">第 11 步 — Grafana：一页看全部</a></li>
+<li><a href="#第-12-步--该看什么该对什么告警">第 12 步 — 该看什么，该对什么告警</a></li>
+<li><a href="#第-13-步--实验环境怎样用到这一切">第 13 步 — 实验环境怎样用到这一切</a></li>
+<li><a href="#第-14-步--每个初学者都会犯的错误">第 14 步 — 每个初学者都会犯的错误</a></li>
+<li><a href="#术语">术语</a></li>
+<li><a href="#第-15-步--一页看完全部内容">第 15 步 — 一页看完全部内容</a></li>
+</ol>
+</nav>
+<main>
+<h1 id="监控入门prometheusblackboxalertmanagerlokigrafanaalloy">监控入门：Prometheus、Blackbox、Alertmanager、Loki、Grafana、Alloy</h1>
+<p><a href="../../cloud/MONITORING.md">English</a> · <strong>中文</strong> · 速查表：<a href="MONITORING-CHEATSHEET.zh.html">MONITORING-CHEATSHEET.zh.md</a> · 实验环境自己的监控：<a href="APPLAB.zh.html">虚拟机 <code>applab</code> 入门</a> · 另见：<a href="VSPHERE.zh.html">VMware vSphere 入门</a> · 返回 <a href="CLOUD.zh.html">把实验环境的站点装到 vSphere</a></p>
+<p>一个没人盯着的站点会悄无声息地坏掉：第一个发现的是客户。<strong>监控</strong>就是替你盯着的一组工具：它们保存每台机器的数字、每个程序的日志，
+每隔几秒访问一次每个站点，出问题时通知某个人。本页从零讲解实验环境为此使用的六个工具，写给一个都没用过的人。你会在自己的电脑上，
+一个文件一个文件地搭起一套小监控，看着它工作：数字、日志、一个被探测的站点、一条告警被触发、被静默、被解决。</p>
+<p>你只需要 <strong>Docker Desktop</strong> 和一个编辑器：不需要虚拟机，不需要账号，不需要实验环境。认识了这六个工具之后，
+<a href="APPLAB.zh.html">虚拟机 <code>applab</code> 入门</a>会带你看实验环境真正的监控：同样的六个工具，规模更大。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>步骤</th>
+<th>你学到</th>
+<th>你要做的</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>监控回答的四个问题</td>
+<td>阅读</td>
+</tr>
+<tr>
+<td>2</td>
+<td>六个工具，以及谁做什么</td>
+<td>阅读</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Prometheus 里的一个数字：指标、标签、时间序列</td>
+<td>读一个 <code>/metrics</code> 页面</td>
+</tr>
+<tr>
+<td>4</td>
+<td>拉还是推：数字怎样到达 Prometheus</td>
+<td>阅读</td>
+</tr>
+<tr>
+<td>5</td>
+<td>在你的电脑上搭一套小监控</td>
+<td>写六个文件，启动它</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Prometheus 和 PromQL</td>
+<td>向它提问</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Blackbox：站点还在吗？</td>
+<td>探测一个正常的站点和一个不存在的站点</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Alloy：代理</td>
+<td>看你机器的数字到达</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Loki 和 LogQL：日志</td>
+<td>找出一次探测失败的原因</td>
+</tr>
+<tr>
+<td>10</td>
+<td>告警规则和 Alertmanager</td>
+<td>触发一条告警，静默它，解决它</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Grafana：一页看全部</td>
+<td>登录、探索、做一个面板</td>
+</tr>
+<tr>
+<td>12</td>
+<td>该看什么，该对什么告警</td>
+<td>阅读</td>
+</tr>
+<tr>
+<td>13</td>
+<td>实验环境怎样用到这一切</td>
+<td>阅读</td>
+</tr>
+<tr>
+<td>14</td>
+<td>每个初学者都会犯的错误</td>
+<td>留着以后查</td>
+</tr>
+<tr>
+<td>15</td>
+<td>一页看完全部内容</td>
+<td><a href="MONITORING-CHEATSHEET.zh.html">速查表</a></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>怎么读这一页。</strong> 图是会动的：圆点沿着箭头移动，一遍遍重演整个过程。每张图的底部说明它的颜色代表什么。名为<strong>行号</strong>的表格指向编辑器里显示的行号。
+每一步都以一个<strong>速查</strong>框结束；第 15 步和<a href="MONITORING-CHEATSHEET.zh.html">速查表页面</a>把它们汇总在一起。</p>
+<p><strong>测试了什么。</strong> 第 5 步到第 11 步在一台装了 Docker Desktop 的 Windows 电脑上真实运行过，文件和本页写的完全一样，镜像版本和实验环境相同：
+本页的每段输出都来自这些运行。你的时间、ID 和数字会不一样。</p>
+<hr />
+<h2 id="第-1-步--监控回答什么">第 1 步 — 监控回答什么</h2>
+<p>监控回答四个问题，每个问题有自己的一种数据：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>问题</th>
+<th>数据</th>
+<th>例子</th>
+<th>工具</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>它还在吗？</strong></td>
+<td><strong>探测</strong>：像客户一样访问站点</td>
+<td><code>https://demo.example.com</code> 在 0.07 秒内回答了 <code>200</code></td>
+<td>Blackbox</td>
+</tr>
+<tr>
+<td><strong>它健康吗？</strong></td>
+<td><strong>数字</strong>，一遍又一遍地测量</td>
+<td>内存用了 14 %；磁盘满了 62 %</td>
+<td>Prometheus</td>
+</tr>
+<tr>
+<td><strong>发生了什么？</strong></td>
+<td><strong>日志</strong>：程序打印的那些行</td>
+<td><code>level=ERROR msg=&quot;Probe failed&quot;</code></td>
+<td>Loki</td>
+</tr>
+<tr>
+<td><strong>谁必须知道？</strong></td>
+<td><strong>告警</strong>：一条持续为真太久的规则</td>
+<td><code>SiteDown</code> 持续 1 分钟 → 一条消息</td>
+<td>Alertmanager</td>
+</tr>
+</tbody>
+</table></div>
+<p>数字说明<strong>出了</strong>问题；日志说明<strong>为什么</strong>。探测说明客户看到了什么，不管原因是什么。有了告警，就没人需要一直盯着屏幕：监控替你看着，
+只在需要时才叫人。</p>
+<p>还有一个工具 <strong>Grafana</strong>，把这一切显示在一个网页上；另一个工具 <strong>Alloy</strong> 是<strong>代理</strong>：每台机器上的一个小程序，读取机器的数字和日志，
+再把它们发出去。</p>
+<blockquote>
+<p><strong>速查 — 第 1 步</strong></p>
+<ul>
+<li>❓ <strong>在吗？</strong> 探测 · <strong>健康吗？</strong> 数字 · <strong>发生了什么？</strong> 日志 · <strong>谁必须知道？</strong> 告警</li>
+<li>🔢 数字说明<strong>出了问题</strong>，📜 日志说明<strong>为什么</strong>，🌐 探测说明<strong>客户看到了什么</strong></li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-2-步--六个工具以及谁做什么">第 2 步 — 六个工具，以及谁做什么</h2>
+<p><img src="../../diagrams/mon-01-stack.zh.svg" alt="六个工具：谁读取什么，谁保存什么，谁把它展示出来" loading="lazy" /></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>工具</th>
+<th>出自</th>
+<th>一句话说明它的工作</th>
+<th>保存数据吗？</th>
+<th>端口</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Prometheus</strong></td>
+<td>Prometheus 项目（CNCF）</td>
+<td>保存<strong>数字</strong>，每隔几秒检查一次<strong>告警规则</strong></td>
+<td>是：一个时间序列数据库</td>
+<td>9090</td>
+</tr>
+<tr>
+<td><strong>Blackbox</strong> exporter</td>
+<td>Prometheus 项目</td>
+<td>Prometheus 要求时去<strong>访问</strong>一个站点，用数字回答这次访问的情况</td>
+<td>否</td>
+<td>9115</td>
+</tr>
+<tr>
+<td><strong>Alertmanager</strong></td>
+<td>Prometheus 项目</td>
+<td>接收 Prometheus 的<strong>告警</strong>，分组、静默，再发给人</td>
+<td>只保存它的静默</td>
+<td>9093</td>
+</tr>
+<tr>
+<td><strong>Loki</strong></td>
+<td>Grafana Labs</td>
+<td>保存<strong>日志</strong>，按标签找到日志行</td>
+<td>是</td>
+<td>3100</td>
+</tr>
+<tr>
+<td><strong>Alloy</strong></td>
+<td>Grafana Labs</td>
+<td><strong>代理</strong>：读取机器的数字和容器的日志，<strong>推送</strong>给 Prometheus 和 Loki</td>
+<td>否</td>
+<td>12345</td>
+</tr>
+<tr>
+<td><strong>Grafana</strong></td>
+<td>Grafana Labs</td>
+<td>人打开的那个<strong>网页</strong>：图表、日志和告警并排显示</td>
+<td>只保存它的仪表盘和用户</td>
+<td>3000</td>
+</tr>
+</tbody>
+</table></div>
+<p>从图里记住三件事：</p>
+<ol>
+<li><strong>两个仓库</strong>：Prometheus 存数字，Loki 存日志。其他工具要么从它们读，要么往它们写。</li>
+<li><strong>Grafana 不保存任何数据</strong>：每次你打开一个页面，它都去问 Prometheus、Loki 和 Alertmanager。它把这几个来源叫作<strong>数据源</strong>。</li>
+<li><strong>告警由 Prometheus 决定</strong>（它检查规则），<strong>由 Alertmanager 投递</strong>（它决定通知谁、什么时候通知）。两个程序，两份工作。</li>
+</ol>
+<p>六个工具都是免费开源的；每个都作为一个容器运行。</p>
+<blockquote>
+<p><strong>速查 — 第 2 步</strong></p>
+<ul>
+<li>🗄️ <strong>Prometheus</strong> 数字 + 规则 · <strong>Loki</strong> 日志：两个仓库</li>
+<li>🌐 <strong>Blackbox</strong> 访问站点 · 🕵️ <strong>Alloy</strong> 每台机器上的代理</li>
+<li>🚨 <strong>Alertmanager</strong> 投递告警 · 📊 <strong>Grafana</strong> 显示一切，什么都不保存</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-3-步--prometheus-里的一个数字指标标签时间序列">第 3 步 — Prometheus 里的一个数字：指标、标签、时间序列</h2>
+<p><img src="../../diagrams/mon-08-series.zh.svg" alt="一个指标，多条时间序列：每组标签一条，每条一根线" loading="lazy" /></p>
+<p>Prometheus 监视的每个程序都在一个网页上展示自己的数字，通常在 <code>/metrics</code>，是纯文本。下面是 Prometheus 自己的页面
+<code>http://localhost:9090/metrics</code> 中的四行（你会在第 5 步打开它）：</p>
+<pre><code class="language-text"># HELP prometheus_http_requests_total Counter of HTTP requests.
+# TYPE prometheus_http_requests_total counter
+prometheus_http_requests_total{code=&quot;200&quot;,handler=&quot;/&quot;} 0
+prometheus_http_requests_total{code=&quot;200&quot;,handler=&quot;/-/healthy&quot;} 0
+</code></pre>
+<p>从左往右读一行：</p>
+<pre><code class="language-text">prometheus_http_requests_total   {code=&quot;200&quot;,handler=&quot;/&quot;}   0
+└─ 指标名                         └─ 标签                    └─ 值
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>词</th>
+<th>意思</th>
+<th>这里</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>指标</strong>（metric）</td>
+<td>被测量的东西的名字；按习惯以单位结尾：<code>_seconds</code>、<code>_bytes</code>、<code>_total</code></td>
+<td><code>prometheus_http_requests_total</code></td>
+</tr>
+<tr>
+<td><strong>标签</strong>（label）</td>
+<td>一个 <code>name=&quot;value&quot;</code> 对，说明是<strong>哪一个</strong>：哪个页面、哪个站点、哪台机器</td>
+<td><code>handler=&quot;/&quot;</code></td>
+</tr>
+<tr>
+<td><strong>样本</strong>（sample）</td>
+<td>某一时刻的一个值</td>
+<td><code>0</code>，在 09:40:15</td>
+</tr>
+<tr>
+<td><strong>时间序列</strong>（time series）</td>
+<td>一个指标加上一组确定的标签，每 15 秒测一次：<strong>图上的一条线</strong></td>
+<td>对 <code>/</code> 的、回答为 <code>200</code> 的请求</td>
+</tr>
+</tbody>
+</table></div>
+<p>所以一个指标通常是<strong>很多条</strong>时间序列：每种标签组合一条。<code>prometheus_http_requests_total</code> 对每个页面、每个响应码各有一条。</p>
+<p><strong>三种指标。</strong> <code># TYPE</code> 这一行说明是哪一种：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>类型</th>
+<th>像什么</th>
+<th>例子</th>
+<th>你怎么读它</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>counter</strong>（计数器）</td>
+<td>汽车的里程表：只增不减（程序重启时回到 0）</td>
+<td>处理过的请求、发送的字节、错误</td>
+<td><code>rate(…[5m])</code>：它增长得多快</td>
+</tr>
+<tr>
+<td><strong>gauge</strong>（仪表）</td>
+<td>温度计：可升可降</td>
+<td>空闲内存、温度、<code>probe_success</code></td>
+<td>直接读它的值</td>
+</tr>
+<tr>
+<td><strong>histogram</strong>（直方图）</td>
+<td>很多个计数器，每个大小区间一个</td>
+<td>请求耗时：多少个在 0.1 秒以内，多少个在 0.5 秒以内……</td>
+<td><code>histogram_quantile(…)</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>计数器的原始值几乎从来不是你想要的：&quot;启动以来共 1 042 397 个请求&quot;什么也说明不了；&quot;现在每秒 12 个请求&quot;就说明了很多。这正是
+<code>rate()</code> 给出的（第 6 步）。</p>
+<p><strong>Exporter。</strong> 一个不会说 Prometheus 语言的程序需要一个翻译：<strong>exporter</strong>，它读取这个程序，把它的数字展示在一个 <code>/metrics</code> 页面上。
+Blackbox 就是一个（它把一次访问变成数字）；Alloy 内置了一个读机器的 exporter（<code>prometheus.exporter.unix</code>，单独运行时叫
+<code>node_exporter</code>）。</p>
+<blockquote>
+<p><strong>速查 — 第 3 步</strong></p>
+<ul>
+<li>🔢 <strong>metric{labels} value</strong>：一组标签 = 一条<strong>时间序列</strong> = 图上的一条线</li>
+<li>📈 <strong>counter</strong> 只增不减 → 用 <code>rate()</code> 读 · <strong>gauge</strong> 可升可降 → 直接读值</li>
+<li>🔌 <strong>exporter</strong>：把某个东西变成一个 <code>/metrics</code> 页面</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-4-步--拉还是推数字怎样到达-prometheus">第 4 步 — 拉还是推：数字怎样到达 Prometheus</h2>
+<p><img src="../../diagrams/mon-02-pull-push.zh.svg" alt="数字到达 Prometheus 的两种方式：它去拉，或者代理来推" loading="lazy" /></p>
+<p><strong>拉（scrape，抓取）。</strong> 这是 Prometheus 自己的方式。它每 15 秒读取列表上每个<strong>目标</strong>（target）的 <code>/metrics</code> 页面，把读到的存起来。
+每读一次叫一次 <strong>scrape</strong>。同一类目标组成的列表是一个 <strong>job</strong>：标签 <code>job</code> 和 <code>instance</code>（目标的地址）会加到每个数字上，所以你总能知道
+一个数字从哪里来。</p>
+<p>拉模式附送一样东西：每次抓取之后，Prometheus 写下 <code>up{job=&quot;…&quot;, instance=&quot;…&quot;}</code>，目标回答了是 <strong>1</strong>，没回答是 <strong>0</strong>。
+一个死掉的程序没法说自己死了；<code>up == 0</code> 替它说。</p>
+<p><strong>推（remote write，远程写入）。</strong> 数字旁边的一个代理自己把它们发给 Prometheus：<code>POST /api/v1/write</code>。只有用
+<code>--web.enable-remote-write-receiver</code> 启动时，Prometheus 才接受。当 Prometheus <strong>连不到</strong>这些机器时，推是正确的选择：在防火墙后面、
+在私有网络里，或者只是你不想每台机器都开一个端口。代价是：关机的机器什么都不发，也没有任何东西替它写 <code>up = 0</code>。必须有一条规则发现
+数字<strong>停了</strong>（实验环境的 <code>HostSilent</code>，第 13 步）。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th></th>
+<th>拉</th>
+<th>推</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>谁发起</td>
+<td>Prometheus</td>
+<td>代理</td>
+</tr>
+<tr>
+<td>谁必须连到谁</td>
+<td>Prometheus → 每个目标</td>
+<td>每个代理 → Prometheus</td>
+</tr>
+<tr>
+<td>一台机器关机了</td>
+<td><code>up = 0</code></td>
+<td>一片沉默：要盯住消失的数字</td>
+</tr>
+<tr>
+<td>在本练习中</td>
+<td>Prometheus 自己、Blackbox 的探测</td>
+<td>Alloy 读到的机器数字</td>
+</tr>
+<tr>
+<td>在实验环境中</td>
+<td>站点的 HTTPS 探测</td>
+<td>每台虚拟机，通过它的 Alloy</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p><strong>速查 — 第 4 步</strong></p>
+<ul>
+<li>⬇️ <strong>拉</strong> = <strong>scrape</strong>：Prometheus 读取一个 <strong>job</strong> 里每个<strong>目标</strong>的 <code>/metrics</code> · 附送 <code>up</code>（1 / 0）</li>
+<li>⬆️ <strong>推</strong> = <strong>remote write</strong>：代理 POST 到 <code>/api/v1/write</code> · 需要 <code>--web.enable-remote-write-receiver</code></li>
+<li>🔕 推模式下，关机的机器是<strong>沉默的</strong>：对消失的数字告警</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-5-步--在你的电脑上搭一套小监控">第 5 步 — 在你的电脑上搭一套小监控</h2>
+<p><img src="../../diagrams/mon-09-setup.zh.svg" alt="测试环境：七个容器在同一个网络里，五个端口开在 127.0.0.1 上" loading="lazy" /></p>
+<p>你在一个文件夹里写六个小文件，Docker Compose 启动这六个工具，外加一个被监视的站点。在<strong>你的电脑</strong>上，在 PowerShell 中：</p>
+<pre><code class="language-powershell">mkdir $HOME\monitoring-101
+cd $HOME\monitoring-101
+code .        # 或者用任意编辑器打开这个文件夹
+</code></pre>
+<p>文件夹的名字很重要：Docker Compose 用它给项目命名（<code>monitoring-101</code>），Alloy 用这个名字找到要读日志的容器（第 8 步）。</p>
+<p>创建下面六个文件，每个文件的名字必须和显示的完全一样，再把内容粘进去。每个文件在它对应工具的那一步里讲解。文件里的注释保留英文，
+这样行号和英文版一致。</p>
+<p><strong><code>compose.yml</code></strong>：七个容器。</p>
+<pre><code class="language-yaml"># A small monitoring, to learn on your PC. Every port listens on 127.0.0.1 only.
+services:
+  web:                                  # the &quot;site&quot; we watch: a tiny web server that logs each visit
+    image: node:20-alpine
+    command:
+      - node
+      - -e
+      - |
+        require(&quot;http&quot;).createServer((req, res) =&gt; {
+          console.log(new Date().toISOString(), req.method, req.url, req.headers[&quot;user-agent&quot;]);
+          res.end(&quot;hello&quot;);
+        }).listen(8080);
+
+  prometheus:                           # keeps the numbers, checks the rules
+    image: prom/prometheus:v3.15.1
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --web.enable-remote-write-receiver
+    ports: [&quot;127.0.0.1:9090:9090&quot;]
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./rules.yml:/etc/prometheus/rules.yml:ro
+
+  blackbox:                             # visits a site when Prometheus asks
+    image: prom/blackbox-exporter:v0.29.1
+
+  alertmanager:                         # receives the alerts, groups them
+    image: prom/alertmanager:v0.34.2
+    command: [&quot;--config.file=/etc/alertmanager/alertmanager.yml&quot;]
+    ports: [&quot;127.0.0.1:9093:9093&quot;]
+    volumes:
+      - ./alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+
+  loki:                                 # keeps the logs
+    image: grafana/loki:3.6.19
+    command: [&quot;-config.file=/etc/loki/local-config.yaml&quot;]
+    ports: [&quot;127.0.0.1:3100:3100&quot;]
+
+  alloy:                                # the agent: reads numbers and logs, pushes them
+    image: grafana/alloy:v1.21.3
+    command: [&quot;run&quot;, &quot;--server.http.listen-addr=0.0.0.0:12345&quot;, &quot;/etc/alloy/config.alloy&quot;]
+    ports: [&quot;127.0.0.1:12345:12345&quot;]
+    volumes:
+      - ./config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+
+  grafana:                              # the page you open
+    image: grafana/grafana:13.2.5
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: learn-only
+    ports: [&quot;127.0.0.1:3000:3000&quot;]
+    volumes:
+      - ./grafana.yml:/etc/grafana/provisioning/datasources/grafana.yml:ro
+</code></pre>
+<p><strong><code>prometheus.yml</code></strong>：Prometheus 抓取什么，检查哪些规则，把告警发到哪里。</p>
+<pre><code class="language-yaml">global:
+  scrape_interval: 15s                  # fetch every target every 15 seconds
+  evaluation_interval: 15s              # check the rules every 15 seconds
+
+rule_files: [/etc/prometheus/rules.yml]
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: [&quot;alertmanager:9093&quot;]
+
+scrape_configs:
+  - job_name: prometheus                # Prometheus watches itself
+    static_configs:
+      - targets: [&quot;localhost:9090&quot;]
+
+  - job_name: sites                     # ask blackbox to visit each site
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    static_configs:
+      - targets: [&quot;http://web:8080&quot;, &quot;http://nothing-here:8080&quot;]
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target    # the site becomes ?target=… of the request
+      - source_labels: [__param_target]
+        target_label: instance          # and the label instance of the numbers
+      - target_label: __address__
+        replacement: blackbox:9115      # the request goes to blackbox
+</code></pre>
+<p><strong><code>rules.yml</code></strong>：一条告警规则。</p>
+<pre><code class="language-yaml">groups:
+  - name: sites
+    rules:
+      - alert: SiteDown
+        expr: probe_success == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: &quot;{{ $labels.instance }} does not answer&quot;
+</code></pre>
+<p><strong><code>alertmanager.yml</code></strong>：告警怎样分组，谁来接收。</p>
+<pre><code class="language-yaml">route:
+  receiver: nobody                      # where alerts go: nowhere yet, you read them on the page
+  group_by: [alertname]
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 4h
+
+receivers:
+  - name: nobody
+</code></pre>
+<p><strong><code>config.alloy</code></strong>：代理读什么，发到哪里。</p>
+<pre><code class="language-alloy">// 1. The numbers of the machine: CPU, memory, disk, network
+prometheus.exporter.unix &quot;machine&quot; { }
+
+prometheus.scrape &quot;machine&quot; {
+  targets         = prometheus.exporter.unix.machine.targets
+  scrape_interval = &quot;15s&quot;
+  forward_to      = [prometheus.remote_write.main.receiver]
+}
+
+prometheus.remote_write &quot;main&quot; {
+  external_labels = {host = &quot;my-pc&quot;}
+  endpoint {
+    url = &quot;http://prometheus:9090/api/v1/write&quot;
+  }
+}
+
+// 2. The logs of this project's containers
+discovery.docker &quot;containers&quot; {
+  host = &quot;unix:///var/run/docker.sock&quot;
+  filter {
+    name   = &quot;label&quot;
+    values = [&quot;com.docker.compose.project=monitoring-101&quot;]
+  }
+}
+
+discovery.relabel &quot;containers&quot; {
+  targets = discovery.docker.containers.targets
+  rule {
+    source_labels = [&quot;__meta_docker_container_name&quot;]
+    regex         = &quot;/(.*)&quot;
+    target_label  = &quot;container&quot;
+  }
+}
+
+loki.source.docker &quot;containers&quot; {
+  host       = &quot;unix:///var/run/docker.sock&quot;
+  targets    = discovery.relabel.containers.output
+  labels     = {host = &quot;my-pc&quot;}
+  forward_to = [loki.write.main.receiver]
+}
+
+loki.write &quot;main&quot; {
+  endpoint {
+    url = &quot;http://loki:3100/loki/api/v1/push&quot;
+  }
+}
+</code></pre>
+<p><strong><code>grafana.yml</code></strong>：Grafana 的三个数据源。</p>
+<pre><code class="language-yaml">apiVersion: 1
+datasources:
+  - name: Prometheus
+    type: prometheus
+    url: http://prometheus:9090
+    isDefault: true
+  - name: Loki
+    type: loki
+    url: http://loki:3100
+  - name: Alertmanager
+    type: alertmanager
+    url: http://alertmanager:9093
+    jsonData:
+      implementation: prometheus
+</code></pre>
+<p>全部启动（第一次 Docker 要下载镜像：需要几分钟）：</p>
+<pre><code class="language-powershell">docker compose up -d
+docker compose ps --format &quot;table {{.Service}}\t{{.Status}}\t{{.Ports}}&quot;
+</code></pre>
+<pre><code class="language-text">SERVICE        STATUS          PORTS
+alertmanager   Up 27 seconds   127.0.0.1:9093-&gt;9093/tcp
+alloy          Up 27 seconds   127.0.0.1:12345-&gt;12345/tcp
+blackbox       Up 27 seconds   9115/tcp
+grafana        Up 27 seconds   127.0.0.1:3000-&gt;3000/tcp
+loki           Up 27 seconds   127.0.0.1:3100-&gt;3100/tcp
+prometheus     Up 27 seconds   127.0.0.1:9090-&gt;9090/tcp
+web            Up 27 seconds
+</code></pre>
+<p>每个工具都能回答一个&quot;准备好了吗&quot;的问题（在 PowerShell 里写 <code>curl.exe</code>，不要写 <code>curl</code>）：</p>
+<pre><code class="language-text">&gt; curl.exe -s localhost:9090/-/ready
+Prometheus Server is Ready.
+&gt; curl.exe -s localhost:9093/-/ready
+OK
+&gt; curl.exe -s localhost:12345/-/ready
+Alloy is ready.
+&gt; curl.exe -s localhost:3100/ready
+Ingester not ready: waiting for 15s after being ready
+&gt; curl.exe -s localhost:3000/api/health
+{
+  &quot;database&quot;: &quot;ok&quot;,
+  &quot;version&quot;: &quot;13.2.5&quot;,
+  …
+}
+</code></pre>
+<p>Loki 还要大约 15 秒；再问一次它就回答 <code>ready</code>。Blackbox 在你的电脑上没有端口：只有 Prometheus 在 Docker 的网络里和它说话。</p>
+<p><strong><code>compose.yml</code>，逐行说明。</strong></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行号</th>
+<th>代码</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3–12</td>
+<td><code>web:</code> … <code>node -e …</code></td>
+<td>你监视的站点：十行 Node.js，在 8080 端口回答 <code>hello</code>，每次访问打印一行日志</td>
+</tr>
+<tr>
+<td>15, 25, 28, 35, 40, 48</td>
+<td><code>image: prom/prometheus:v3.15.1</code> …</td>
+<td>版本和实验环境相同；固定版本，从不用 <code>latest</code>，所以重启永远不会换掉程序</td>
+</tr>
+<tr>
+<td>18</td>
+<td><code>--web.enable-remote-write-receiver</code></td>
+<td>允许 Alloy <strong>推送</strong>数字（第 4 步）</td>
+</tr>
+<tr>
+<td>19, 30, 37, 42, 51</td>
+<td><code>ports: [&quot;127.0.0.1:9090:9090&quot;]</code></td>
+<td>页面<strong>只有你的电脑</strong>能访问：<code>127.0.0.1</code>，不是整个网络</td>
+</tr>
+<tr>
+<td>21–22, 32, 44, 53</td>
+<td><code>./prometheus.yml:/etc/prometheus/prometheus.yml:ro</code></td>
+<td>每个工具从这个文件夹读自己的文件，只读（<code>:ro</code>）</td>
+</tr>
+<tr>
+<td>36</td>
+<td><code>-config.file=/etc/loki/local-config.yaml</code></td>
+<td>Loki 的镜像自带一个单机用的文件；实验环境自己写了一个（<code>loki.yml</code>）</td>
+</tr>
+<tr>
+<td>45</td>
+<td><code>/var/run/docker.sock:…:ro</code></td>
+<td>Alloy 向 Docker 要容器列表和它们的日志</td>
+</tr>
+<tr>
+<td>50</td>
+<td><code>GF_SECURITY_ADMIN_PASSWORD: learn-only</code></td>
+<td>Grafana 用户 <code>admin</code> 的密码：在你的电脑上没问题，在服务器上<strong>绝对不行</strong>（实验环境从一个被屏蔽的 CI/CD 变量取得它）</td>
+</tr>
+</tbody>
+</table></div>
+<p>在 Docker 的网络里，容器<strong>按服务名</strong>互相访问：<code>prometheus:9090</code>、<code>blackbox:9115</code>、<code>loki:3100</code>、<code>web:8080</code>。所以文件里写的是
+<code>alertmanager:9093</code>，而不是 IP 地址。</p>
+<blockquote>
+<p><strong>速查 — 第 5 步</strong></p>
+<ul>
+<li>📁 一个文件夹 <code>monitoring-101</code>，六个文件：<code>compose.yml</code> · <code>prometheus.yml</code> · <code>rules.yml</code> · <code>alertmanager.yml</code> · <code>config.alloy</code> · <code>grafana.yml</code></li>
+<li>▶️ <strong><code>docker compose up -d</code></strong>，然后 <code>docker compose ps</code></li>
+<li>✅ 准备好了吗？<code>:9090/-/ready</code> · <code>:9093/-/ready</code> · <code>:12345/-/ready</code> · <code>:3100/ready</code> · <code>:3000/api/health</code></li>
+<li>🔒 端口只开在 <code>127.0.0.1</code>；容器之间按<strong>服务名</strong>通信</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-6-步--prometheus-和-promql">第 6 步 — Prometheus 和 PromQL</h2>
+<p><img src="../../diagrams/mon-10-promql.zh.svg" alt="一个 PromQL 查询，从里往外读" loading="lazy" /></p>
+<p><strong><code>prometheus.yml</code>，逐行说明。</strong></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行号</th>
+<th>代码</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2</td>
+<td><code>scrape_interval: 15s</code></td>
+<td>每个目标每 15 秒抓取一次：每条线每 15 秒一个点</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>evaluation_interval: 15s</code></td>
+<td>每条告警规则每 15 秒检查一次</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>rule_files:</code></td>
+<td>告警规则文件（第 10 步）</td>
+</tr>
+<tr>
+<td>7–10</td>
+<td><code>alerting:</code> … <code>alertmanager:9093</code></td>
+<td>触发的告警发到哪里</td>
+</tr>
+<tr>
+<td>13–15</td>
+<td><code>job_name: prometheus</code> … <code>localhost:9090</code></td>
+<td>Prometheus 抓取它自己的 <code>/metrics</code>：一个只有一个目标的 job</td>
+</tr>
+<tr>
+<td>17–29</td>
+<td><code>job_name: sites</code> …</td>
+<td>探测，在第 7 步讲解</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>看看它的目标。</strong> 打开 <a href="http://localhost:9090" target="_blank" rel="noopener">http://localhost:9090</a>，选择 <strong>Status › Target health</strong>。两个 job，三个目标，全是 <code>UP</code>：<code>prometheus</code>（一个）
+和 <code>sites</code>（两个）。Alloy 不在那里：Prometheus 不抓取它，是 Alloy 自己推送。而且 <code>UP</code> 的意思是&quot;抓取成功了&quot;，不是&quot;站点正常&quot;：
+<code>http://nothing-here:8080</code> 也是 <code>UP</code>，因为 Blackbox 回答了；站点有没有回答，要看数字（第 7 步）。</p>
+<p><strong>提问。</strong> <strong>Query</strong> 页面只有一个输入框。用 <strong>PromQL</strong>（Prometheus 的查询语言）写一个问题，按 <strong>Execute</strong>，看 <strong>Table</strong>（现在的值）
+或 <strong>Graph</strong>（最近一小时）。下面的回答来自测试运行：</p>
+<pre><code class="language-text">up
+up{instance=&quot;localhost:9090&quot;, job=&quot;prometheus&quot;}                         1
+up{instance=&quot;http://web:8080&quot;, job=&quot;sites&quot;}                             1
+up{instance=&quot;http://nothing-here:8080&quot;, job=&quot;sites&quot;}                    1
+up{host=&quot;my-pc&quot;, instance=&quot;f7c8af9671a4&quot;, job=&quot;integrations/unix&quot;}      1
+</code></pre>
+<p>只写一个名字，得到这个指标的<strong>所有</strong>时间序列。花括号里的标签只保留其中一部分：</p>
+<pre><code class="language-text">probe_success{job=&quot;sites&quot;}
+probe_success{instance=&quot;http://web:8080&quot;, job=&quot;sites&quot;}                  1
+probe_success{instance=&quot;http://nothing-here:8080&quot;, job=&quot;sites&quot;}         0
+</code></pre>
+<p>你每天都会用到的六种写法：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>PromQL</th>
+<th>意思</th>
+<th>测试中的回答</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>up</code></td>
+<td>指标 <code>up</code> 的每一条序列</td>
+<td>四条序列，全是 <code>1</code></td>
+</tr>
+<tr>
+<td><code>probe_success{instance=&quot;http://web:8080&quot;}</code></td>
+<td>只要带这个标签的序列（<code>!=</code>、正则 <code>=~</code>、<code>!~</code> 也可以）</td>
+<td><code>1</code></td>
+</tr>
+<tr>
+<td><code>probe_success == 0</code></td>
+<td>只要值为 0 的序列：<strong>每条告警的基础</strong></td>
+<td><code>nothing-here</code>，<code>0</code></td>
+</tr>
+<tr>
+<td><code>rate(prometheus_http_requests_total{handler=&quot;/-/ready&quot;}[5m])</code></td>
+<td>一个<strong>计数器</strong>每秒增长多少，按最近 5 分钟平均</td>
+<td><code>0.0035</code>（你问过几次）</td>
+</tr>
+<tr>
+<td><code>sum by (job) (up)</code></td>
+<td>把序列加起来，<code>job</code> 的每个值一个结果</td>
+<td><code>prometheus 1</code> · <code>sites 2</code> · <code>integrations/unix 1</code></td>
+</tr>
+<tr>
+<td><code>round(100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes))</code></td>
+<td>两个标签相同的指标之间做算术：已用内存，单位 %</td>
+<td><code>14</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><code>[5m]</code> 要的是<strong>最近 5 分钟</strong>的所有点，而不是最后一个点：这叫一个<strong>区间</strong>（range）。<code>rate()</code>、<code>max_over_time()</code>、<code>avg_over_time()</code>
+这样的函数接收一个区间，每条序列返回一个值。</p>
+<blockquote>
+<p><strong>速查 — 第 6 步</strong></p>
+<ul>
+<li>🧭 <strong>Status › Target health</strong>：每个目标，<code>UP</code> 或 <code>DOWN</code>，以及它最近的错误</li>
+<li>🔎 <strong>Query</strong> 页面：<code>metric</code> · <code>metric{label=&quot;v&quot;}</code> · <code>=~&quot;regex&quot;</code> · <code>metric == 0</code></li>
+<li>📈 计数器：<strong><code>rate(x[5m])</code></strong> · 合计：<strong><code>sum by (label) (x)</code></strong> · 百分比：<code>100 * a / b</code></li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-7-步--blackbox站点还在吗">第 7 步 — Blackbox：站点还在吗？</h2>
+<p><img src="../../diagrams/mon-03-probe.zh.svg" alt="一次探测：Prometheus 请 Blackbox 像访客一样去访问网站" loading="lazy" /></p>
+<p>Prometheus 自己没法访问一个站点：它只会读 <code>/metrics</code> 页面。<strong>Blackbox</strong> 补上了这个缺口：Prometheus 去读
+<code>http://blackbox:9115/probe?module=http_2xx&amp;target=http://web:8080</code>，Blackbox 当场访问 <code>http://web:8080</code>，再用数字回答这次访问的情况。
+叫&quot;黑盒&quot;是因为它<strong>从外面</strong>看站点，就像一个客户，对里面运行着什么一无所知。</p>
+<p><strong><code>prometheus.yml</code> 里的 job <code>sites</code>，逐行说明。</strong></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行号</th>
+<th>代码</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>18</td>
+<td><code>metrics_path: /probe</code></td>
+<td>读 <code>/probe</code>，不是 <code>/metrics</code></td>
+</tr>
+<tr>
+<td>19–20</td>
+<td><code>params: module: [http_2xx]</code></td>
+<td>加上 <code>?module=http_2xx</code>：访问的方式；<code>http_2xx</code> = 一个必须回答 2xx 的 <code>GET</code>。它随 Blackbox 的镜像自带，还有 <code>tcp_connect</code>、<code>icmp</code> 等几个</td>
+</tr>
+<tr>
+<td>22</td>
+<td><code>targets: [&quot;http://web:8080&quot;, &quot;http://nothing-here:8080&quot;]</code></td>
+<td>站点；第二个<strong>不存在</strong>，是故意的</td>
+</tr>
+<tr>
+<td>24–25</td>
+<td><code>__address__</code> → <code>__param_target</code></td>
+<td>站点的地址变成请求里的 <code>?target=…</code></td>
+</tr>
+<tr>
+<td>26–27</td>
+<td><code>__param_target</code> → <code>instance</code></td>
+<td>……也变成它的数字的标签 <code>instance</code>，所以每个站点有自己的线</td>
+</tr>
+<tr>
+<td>28–29</td>
+<td><code>__address__</code> = <code>blackbox:9115</code></td>
+<td>请求本身发给 Blackbox</td>
+</tr>
+</tbody>
+</table></div>
+<p>这三条 <strong>relabel</strong>（重写标签）规则在每个使用 Blackbox 的 Prometheus 里都一样；原样照抄即可。</p>
+<p>测试运行中得到的结果：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>PromQL</th>
+<th><code>http://web:8080</code></th>
+<th><code>http://nothing-here:8080</code></th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>probe_success</code></td>
+<td><code>1</code></td>
+<td><code>0</code></td>
+<td>按模块对&quot;成功&quot;的定义，这次访问成功了</td>
+</tr>
+<tr>
+<td><code>probe_http_status_code</code></td>
+<td><code>200</code></td>
+<td><code>0</code></td>
+<td>HTTP 的回答；0 = 完全没有回答</td>
+</tr>
+<tr>
+<td><code>probe_duration_seconds</code></td>
+<td><code>0.07</code></td>
+<td><code>7.6</code></td>
+<td>这次访问花了多久，失败的也算</td>
+</tr>
+</tbody>
+</table></div>
+<p>对 HTTPS 站点，Blackbox 还给出 <code>probe_ssl_earliest_cert_expiry</code>：站点证书的过期日期。实验环境在过期前 14 天告警（第 13 步）。</p>
+<p>站点看得到这些访问。它的日志，每 15 秒一行：</p>
+<pre><code class="language-text">&gt; docker compose logs --no-log-prefix web --tail 3
+2026-12-04T09:40:33.642Z GET / Blackbox-Exporter/0.29.1
+2026-12-04T09:40:48.643Z GET / Blackbox-Exporter/0.29.1
+2026-12-04T09:41:03.642Z GET / Blackbox-Exporter/0.29.1
+</code></pre>
+<blockquote>
+<p><strong>速查 — 第 7 步</strong></p>
+<ul>
+<li>🌐 Prometheus → <code>blackbox:9115/probe?module=…&amp;target=…</code> → Blackbox 去访问 → 数字返回</li>
+<li>🔁 <strong>三条 relabel 规则</strong>：target → <code>__param_target</code> → <code>instance</code>；地址 → <code>blackbox:9115</code></li>
+<li>✅ <strong><code>probe_success</code></strong> 1/0 · <code>probe_http_status_code</code> · <code>probe_duration_seconds</code> · <code>probe_ssl_earliest_cert_expiry</code></li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-8-步--alloy代理">第 8 步 — Alloy：代理</h2>
+<p><img src="../../diagrams/mon-05-alloy-pipes.zh.svg" alt="把 Alloy 的文件读成两条管道：读取、打标签、推送" loading="lazy" /></p>
+<p><strong>Alloy</strong> 运行在它监视的东西旁边（在实验环境里，每台虚拟机一个）。它读取、打标签、转发。它的文件由<strong>组件</strong>（component）组成：
+带类型和名字的块，<code>prometheus.scrape &quot;machine&quot; { … }</code>，每个只做一件事。一个组件用 <strong><code>forward_to</code></strong> 或者直接引用名字
+（<code>discovery.docker.containers.targets</code>）把输出交给下一个：把这个文件当成一串管道来读。</p>
+<p><strong><code>config.alloy</code>，逐行说明。</strong></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行号</th>
+<th>代码</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2</td>
+<td><code>prometheus.exporter.unix &quot;machine&quot; { }</code></td>
+<td>内置的机器 exporter：CPU、内存、磁盘、网络（Alloy 里的 <code>node_exporter</code>）</td>
+</tr>
+<tr>
+<td>4–8</td>
+<td><code>prometheus.scrape &quot;machine&quot;</code></td>
+<td>每 15 秒抓取这个 exporter，<code>forward_to</code> 下一个块</td>
+</tr>
+<tr>
+<td>10–15</td>
+<td><code>prometheus.remote_write &quot;main&quot;</code></td>
+<td>把数字<strong>推送</strong>给 Prometheus，并给它们全部加上标签 <code>host=&quot;my-pc&quot;</code></td>
+</tr>
+<tr>
+<td>18–24</td>
+<td><code>discovery.docker &quot;containers&quot;</code></td>
+<td>向 Docker 要容器列表，<strong>只要</strong>项目 <code>monitoring-101</code> 的</td>
+</tr>
+<tr>
+<td>26–33</td>
+<td><code>discovery.relabel &quot;containers&quot;</code></td>
+<td>Docker 把容器叫作 <code>/monitoring-101-web-1</code>；去掉 <code>/</code>，存为标签 <code>container</code></td>
+</tr>
+<tr>
+<td>35–40</td>
+<td><code>loki.source.docker &quot;containers&quot;</code></td>
+<td>通过 Docker 读这些容器的日志，加上 <code>host=&quot;my-pc&quot;</code></td>
+</tr>
+<tr>
+<td>42–46</td>
+<td><code>loki.write &quot;main&quot;</code></td>
+<td>把日志行<strong>推送</strong>给 Loki</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>看它的管道。</strong> 打开 <a href="http://localhost:12345" target="_blank" rel="noopener">http://localhost:12345</a>：Alloy 的页面列出每个组件，健康的是绿色，<strong>Graph</strong> 画出它们怎样连接。出错的组件是红色，
+错误就显示在那里；数字或日志缺失时，这是第一个要看的地方。</p>
+<p><strong>看你机器的数字。</strong> 在 Prometheus 的 <strong>Query</strong> 页面：</p>
+<pre><code class="language-text">round(100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes))
+{host=&quot;my-pc&quot;, instance=&quot;f7c8af9671a4&quot;, job=&quot;integrations/unix&quot;}     14
+</code></pre>
+<p>每个 <code>node_…</code> 指标都来自 Alloy。在 Docker Desktop 上，&quot;这台机器&quot;是 Docker Desktop 运行的那台小 Linux 虚拟机，而不是 Windows 本身；
+在真正的服务器上就是服务器。实验环境把宿主机的 <code>/proc</code>、<code>/sys</code> 和 <code>/</code> 交给 Alloy，让它读的是虚拟机而不是它自己的容器
+（<a href="APPLAB.zh.html#%E7%AC%AC-6-%E6%AD%A5--alloy%E6%AF%8F%E5%8F%B0%E8%99%9A%E6%8B%9F%E6%9C%BA%E7%9A%84%E4%BB%A3%E7%90%86"><code>applab</code>，第 6 步</a>）。</p>
+<blockquote>
+<p><strong>速查 — 第 8 步</strong></p>
+<ul>
+<li>🕵️ Alloy = 用 <strong><code>forward_to</code></strong> 连起来的<strong>组件</strong>：读取 → 打标签 → 推送</li>
+<li>🔢 <code>prometheus.exporter.unix</code> → <code>prometheus.scrape</code> → <code>prometheus.remote_write</code></li>
+<li>📜 <code>discovery.docker</code> → <code>discovery.relabel</code> → <code>loki.source.docker</code> → <code>loki.write</code></li>
+<li>🩺 它的页面 <code>:12345</code>：每个组件都是绿色吗？<strong>Graph</strong> 显示管道</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-9-步--loki-和-logql日志">第 9 步 — Loki 和 LogQL：日志</h2>
+<p><img src="../../diagrams/mon-06-logql.zh.svg" alt="一个 LogQL 查询：先用标签挑出流，再过滤文字" loading="lazy" /></p>
+<p><strong>Loki</strong> 保存日志行，并按<strong>标签</strong>找到它们，而不是按其中的文字。每一行带着几个标签到达（这里是 <code>container</code> 和 <code>host</code>，来自 Alloy）；
+Loki 只给标签建索引，文字本身压缩保存。这就是 Loki 便宜的原因，也是它的查询总是<strong>从标签开始</strong>的原因。</p>
+<p>问 Loki 它认识哪些标签，以及标签的取值：</p>
+<pre><code class="language-text">&gt; curl.exe -s localhost:3100/loki/api/v1/labels
+{&quot;status&quot;:&quot;success&quot;,&quot;data&quot;:[&quot;container&quot;,&quot;host&quot;,&quot;service_name&quot;]}
+&gt; curl.exe -s localhost:3100/loki/api/v1/label/container/values
+{&quot;status&quot;:&quot;success&quot;,&quot;data&quot;:[&quot;monitoring-101-alertmanager-1&quot;,&quot;monitoring-101-alloy-1&quot;,&quot;monitoring-101-blackbox-1&quot;,&quot;monitoring-101-grafana-1&quot;,&quot;monitoring-101-loki-1&quot;,&quot;monitoring-101-prometheus-1&quot;,&quot;monitoring-101-web-1&quot;]}
+</code></pre>
+<p>正是这个项目的七个容器，也只有它们：<code>config.alloy</code> 的过滤条件把你的其他容器排除在外。<code>service_name</code> 是 Loki 自己加的。</p>
+<p><strong>LogQL</strong> 是 Loki 的查询语言，故意设计得像 PromQL：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>LogQL</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>{container=&quot;monitoring-101-web-1&quot;}</code></td>
+<td>这个容器的每一行：<strong>选择器，总是写在最前面</strong>，放在花括号里</td>
+</tr>
+<tr>
+<td><code>{host=&quot;my-pc&quot;} |= &quot;error&quot;</code></td>
+<td><strong>包含</strong> <code>error</code> 的行（<code>!=</code> 不包含，<code>|~</code> 匹配正则，<code>!~</code> 不匹配正则）</td>
+</tr>
+<tr>
+<td><code>{container=&quot;monitoring-101-blackbox-1&quot;} |= &quot;nothing-here&quot;</code></td>
+<td>为什么对那个不存在的站点的探测失败了</td>
+</tr>
+<tr>
+<td><code>sum by (container) (count_over_time({host=&quot;my-pc&quot;}[5m]))</code></td>
+<td>最近 5 分钟<strong>每个容器的行数</strong>：把日志变成数字</td>
+</tr>
+</tbody>
+</table></div>
+<p>你会在 Grafana 里读日志（第 11 步）；下面是第三个查询在测试运行中的回答：</p>
+<pre><code class="language-text">time=2026-12-04T09:52:34.185Z level=ERROR source=handler.go:140 msg=&quot;Probe failed&quot; module=http_2xx target=http://nothing-here:8080 duration_seconds=8.002651
+time=2026-12-04T09:52:34.185Z level=ERROR source=http.go:408 msg=&quot;Error resolving address&quot; module=http_2xx target=http://nothing-here:8080 err=&quot;lookup nothing-here on 127.0.0.11:53: server misbehaving&quot;
+</code></pre>
+<p>就是这样：数字说明探测<strong>失败了</strong>（<code>probe_success 0</code>）；日志说明<strong>为什么</strong>：名字 <code>nothing-here</code> 解析不了。数字和日志配合使用，正如
+第 1 步所说。</p>
+<p><strong>标签：要少，取值也要少。</strong> <code>host</code>、<code>container</code>、<code>job</code>、<code>env</code> 是好标签。用户 ID、IP 地址或请求 ID <strong>不是</strong>：每个新值都会产生一个新的
+流（stream），Loki（和 Prometheus 一样）在几百万个流下会变慢。这类值请用 <code>|=</code> 在文字里搜索。</p>
+<blockquote>
+<p><strong>速查 — 第 9 步</strong></p>
+<ul>
+<li>📜 Loki <strong>只索引标签</strong>：查询从 <code>{label=&quot;value&quot;}</code> 开始</li>
+<li>🔎 然后过滤文字：<code>|= &quot;x&quot;</code> · <code>!= &quot;x&quot;</code> · <code>|~ &quot;regex&quot;</code></li>
+<li>🔢 <code>count_over_time({…}[5m])</code>：日志 → 数字</li>
+<li>🏷️ 标签的<strong>取值要少</strong>；绝不把 ID、IP 或用户放进标签</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-10-步--告警规则和-alertmanager">第 10 步 — 告警规则和 Alertmanager</h2>
+<p><img src="../../diagrams/mon-04-alert-life.zh.svg" alt="一条告警的一生：从一条规则到一条消息" loading="lazy" /></p>
+<p><strong><code>rules.yml</code>，逐行说明。</strong></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行号</th>
+<th>代码</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1–3</td>
+<td><code>groups:</code> <code>name: sites</code> <code>rules:</code></td>
+<td>规则按命名的组存放；一个组作为整体被检查</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>alert: SiteDown</code></td>
+<td>告警的名字：标签 <code>alertname</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>expr: probe_success == 0</code></td>
+<td>一个 PromQL 查询：<strong>它返回的每条序列就是一条告警</strong></td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>for: 1m</code></td>
+<td>查询必须连续 1 分钟返回这条序列，告警才<strong>触发</strong>（firing）；在此之前它是<strong>待定</strong>（pending）</td>
+</tr>
+<tr>
+<td>7–8</td>
+<td><code>labels: severity: critical</code></td>
+<td>加在告警上的标签；Alertmanager 可以按它们路由</td>
+</tr>
+<tr>
+<td>9–10</td>
+<td><code>annotations: summary:</code></td>
+<td>消息的文字；<code>{{ $labels.instance }}</code> 会被替换成序列的标签值</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong><code>alertmanager.yml</code>，逐行说明。</strong></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行号</th>
+<th>代码</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2</td>
+<td><code>receiver: nobody</code></td>
+<td>谁接收告警：这里没人；你在它的页面上看</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>group_by: [alertname]</code></td>
+<td>名字相同的告警一起走，放在<strong>一条</strong>消息里：十个站点挂了 = 一条列出十个站点的消息，而不是十条消息</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>group_wait: 10s</code></td>
+<td>一个组的第一条告警到达后等 10 秒，以防还有别的跟着来</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>group_interval: 1m</code></td>
+<td>已经发出过的组，要等 1 分钟才通知组里的新告警</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>repeat_interval: 4h</code></td>
+<td>一直在触发的告警，每 4 小时再发一次</td>
+</tr>
+<tr>
+<td>8–9</td>
+<td><code>receivers: - name: nobody</code></td>
+<td>一个没有地址的接收者；真正的接收者会加上 <code>email_configs:</code>、<code>slack_configs:</code>、<code>webhook_configs:</code>……</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>一条告警马上就触发了。</strong> <code>http://nothing-here:8080</code> 从一开始就失败。在 <a href="http://localhost:9090/alerts" target="_blank" rel="noopener">http://localhost:9090/alerts</a>：组 <code>sites</code>，规则 <code>SiteDown</code>，
+<strong>FIRING (1)</strong>。用 Alertmanager 自己的工具 <code>amtool</code> 问它，这个工具就在它的容器里：</p>
+<pre><code class="language-powershell">docker compose exec alertmanager amtool alert query --alertmanager.url=http://localhost:9093
+</code></pre>
+<pre><code class="language-text">Alertname  Starts At                Summary                                   State
+SiteDown   2026-12-04 09:40:04 UTC  http://nothing-here:8080 does not answer  active
+</code></pre>
+<p><strong>把真正的站点弄坏。</strong> 停掉它，看着告警走过它的一生：</p>
+<pre><code class="language-powershell">docker compose stop web
+</code></pre>
+<p>三十秒后，Prometheus 的 <strong>Alerts</strong> 页面显示 <code>http://web:8080</code> 为 <strong>pending</strong>；一分钟后变成 <strong>firing</strong>。Alertmanager 现在有两条告警，
+在<strong>同一个</strong>组里，因为它们都叫 <code>SiteDown</code>：</p>
+<pre><code class="language-text">Alertname  Starts At                Summary                                   State
+SiteDown   2026-12-04 09:40:04 UTC  http://nothing-here:8080 does not answer  active
+SiteDown   2026-12-04 09:47:19 UTC  http://web:8080 does not answer           active
+</code></pre>
+<p><strong>把你已经知道的那条静默掉。</strong> <code>nothing-here</code> 永远不会回答；一个<strong>静默</strong>（silence）让它安静两小时。在 <a href="http://localhost:9093" target="_blank" rel="noopener">http://localhost:9093</a> 点
+<strong>New Silence</strong>，匹配条件写 <code>instance=&quot;http://nothing-here:8080&quot;</code>，填上时长和说明；或者在 PowerShell 中：</p>
+<pre><code class="language-powershell">docker compose exec alertmanager amtool silence add instance=http://nothing-here:8080 --duration=2h --author=me --comment=&quot;this site does not exist&quot; --alertmanager.url=http://localhost:9093
+</code></pre>
+<pre><code class="language-text">2205bc7b-064b-44db-8545-2048568a0369
+</code></pre>
+<p>被静默的告警从列表里消失了（在页面上勾选 <strong>Silenced</strong> 可以再看到它）；Prometheus 仍然看到它在触发：静默让消息安静，问题还在。</p>
+<pre><code class="language-text">Alertname  Starts At                Summary                          State
+SiteDown   2026-12-04 09:47:19 UTC  http://web:8080 does not answer  active
+</code></pre>
+<p><strong>修好它。</strong> 重新启动站点：</p>
+<pre><code class="language-powershell">docker compose start web
+</code></pre>
+<p>下一次探测时 <code>probe_success</code> 回到 1，规则对这个站点不再返回任何东西，告警就<strong>解决</strong>（resolved）了：它离开 Prometheus 的页面和
+Alertmanager 的列表。真正的接收者如果设置了 <code>send_resolved: true</code>，还会收到一条&quot;已解决&quot;的消息。</p>
+<blockquote>
+<p><strong>速查 — 第 10 步</strong></p>
+<ul>
+<li>📏 规则 = <strong><code>expr</code></strong>（PromQL；返回的每条序列 = 一条告警）+ <strong><code>for:</code></strong> + labels + annotations</li>
+<li>🔄 <strong>inactive → pending → firing → resolved</strong>；Prometheus 页面 <strong>Alerts</strong></li>
+<li>📦 Alertmanager：<strong><code>group_by</code></strong> · <code>group_wait</code> · <code>group_interval</code> · <code>repeat_interval</code> · <strong>receivers</strong></li>
+<li>🔇 <strong>静默</strong>：<code>:9093</code> › New Silence，或者 <code>amtool silence add label=value --duration=2h --comment=…</code></li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-11-步--grafana一页看全部">第 11 步 — Grafana：一页看全部</h2>
+<p><img src="../../diagrams/mon-11-grafana.zh.svg" alt="Grafana 什么都不保存：它读取三个数据源，然后画出来" loading="lazy" /></p>
+<p><strong><code>grafana.yml</code>，逐行说明。</strong> 放在 <code>/etc/grafana/provisioning/datasources/</code> 里的文件会在 Grafana 启动时创建数据源：不用点任何东西，
+每台机器上都一样。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行号</th>
+<th>代码</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3–6</td>
+<td><code>name: Prometheus</code> … <code>isDefault: true</code></td>
+<td>面板没指定数据源时用的那个</td>
+</tr>
+<tr>
+<td>7–9</td>
+<td><code>name: Loki</code> …</td>
+<td>日志</td>
+</tr>
+<tr>
+<td>10–14</td>
+<td><code>name: Alertmanager</code> … <code>implementation: prometheus</code></td>
+<td>告警和静默；<code>implementation: prometheus</code> = Prometheus 项目的 Alertmanager</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>登录。</strong> 打开 <a href="http://localhost:3000" target="_blank" rel="noopener">http://localhost:3000</a>，用户 <code>admin</code>，密码 <code>learn-only</code>（<code>compose.yml</code> 第 50 行）。然后
+<strong>☰ › Connections › Data sources</strong> 列出这三个数据源，<code>Prometheus</code> 标着 <code>default</code>。</p>
+<p><strong>Explore：不用搭任何东西就能提问。</strong> <strong>☰ › Explore</strong>，在左上角选一个数据源，把查询编辑器从 <strong>Builder</strong> 切到 <strong>Code</strong>，输入一个查询，
+用右上角的蓝色按钮运行（或者按 <strong>Shift+Enter</strong>）：</p>
+<ul>
+<li>Prometheus：<code>probe_success</code>：随时间变化的两条线，一条在 1，一条在 0；还有 <code>web</code> 被停掉时的那个缺口。</li>
+<li>Loki：<code>{container=&quot;monitoring-101-web-1&quot;}</code>：Blackbox 的访问，最新的在最上面；中间的空档就是停掉的那段时间。</li>
+<li>Loki：<code>{container=&quot;monitoring-101-blackbox-1&quot;} |= &quot;nothing-here&quot;</code>：失败的原因，和第 9 步一样。</li>
+</ul>
+<p><strong>做一个你自己的仪表盘。</strong> <strong>仪表盘</strong>（dashboard）是一页<strong>面板</strong>（panel）；一个面板就是一个查询用一种方式画出来。</p>
+<ol>
+<li><strong>☰ › Dashboards</strong>，<strong>New › New dashboard</strong>（或者 <a href="http://localhost:3000/dashboard/new" target="_blank" rel="noopener">http://localhost:3000/dashboard/new</a>）。</li>
+<li>在右侧的 <strong>Add</strong> 窗格里点 <strong>Panel</strong>，再在新面板上点 <strong>Configure visualization</strong>。</li>
+<li>数据源选 <strong>Prometheus</strong>；把 <strong>Builder</strong> 切到 <strong>Code</strong>；输入 <code>probe_success</code>；点 <strong>Run queries</strong>。</li>
+<li>在右侧选择 <strong>Time series</strong>（或者 <strong>Stat</strong>，每个站点一个大数字），给面板起个标题：<code>Sites up</code>。</li>
+<li><strong>Save</strong>，仪表盘命名为 <code>My first dashboard</code>。</li>
+</ol>
+<p>再加一个面板 <code>round(100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes))</code>，第三个面板用 <strong>Logs</strong> 可视化显示
+<code>{host=&quot;my-pc&quot;}</code>，就是一个小而完整的页面：在不在、健不健康、发生了什么。</p>
+<p><strong>仪表盘即代码。</strong> 仪表盘就是 JSON：在编辑模式下，仪表盘右侧的 <strong>{ }</strong> 按钮（<strong>Edit as code</strong>）会显示它。实验环境从不在服务器上用鼠标
+拼出它的仪表盘：它把 JSON 放在 git 里，由一个 provisioning 文件在启动时加载，就像这里的 <code>grafana.yml</code> 加载数据源一样
+（<a href="APPLAB.zh.html#%E7%AC%AC-10-%E6%AD%A5--grafana%E4%BD%A0%E6%89%93%E5%BC%80%E7%9A%84%E9%82%A3%E4%B8%AA%E9%A1%B5%E9%9D%A2"><code>applab</code>，第 10 步</a>）。</p>
+<blockquote>
+<p><strong>速查 — 第 11 步</strong></p>
+<ul>
+<li>🔌 <strong>数据源</strong>来自 provisioning 文件：<code>/etc/grafana/provisioning/datasources/*.yml</code></li>
+<li>🧪 <strong>Explore</strong>：一个查询，不需要仪表盘 · 切换 <strong>Builder → Code</strong></li>
+<li>📊 <strong>仪表盘</strong> = 面板；面板 = 查询 + 可视化（<strong>Time series</strong>、<strong>Stat</strong>、<strong>Logs</strong>）</li>
+<li>💾 仪表盘以 <strong>JSON 放在 git 里</strong>，由 provisioning 加载</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-12-步--该看什么该对什么告警">第 12 步 — 该看什么，该对什么告警</h2>
+<p><img src="../../diagrams/mon-12-watch.zh.svg" alt="画成图还是发告警？由两个问题决定" loading="lazy" /></p>
+<p><strong>先看症状。</strong> 客户能感受到四件事，也就是 Google SRE 书中的&quot;四个黄金信号&quot;：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>信号</th>
+<th>问题</th>
+<th>典型的 PromQL</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>延迟</strong>（latency）</td>
+<td>一个回答要多久？</td>
+<td><code>histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[5m]))</code></td>
+</tr>
+<tr>
+<td><strong>流量</strong>（traffic）</td>
+<td>每秒多少请求？</td>
+<td><code>sum(rate(http_requests_total[5m]))</code></td>
+</tr>
+<tr>
+<td><strong>错误</strong>（errors）</td>
+<td>其中多少失败了？</td>
+<td><code>sum(rate(http_requests_total{code=~&quot;5..&quot;}[5m]))</code></td>
+</tr>
+<tr>
+<td><strong>饱和度</strong>（saturation）</td>
+<td>机器有多满？</td>
+<td>已用内存、磁盘和 CPU，单位 %</td>
+</tr>
+</tbody>
+</table></div>
+<p>对一个你改不了的站点，从外部探测（Blackbox）是盯住前三个信号最便宜的办法。</p>
+<p><strong>只对需要人马上处理的事告警。</strong> 每条告警都必须对这两个问题回答&quot;是&quot;：&quot;对客户来说，是不是有东西坏了或者快要坏了？一个人能不能做点什么？&quot;
+如果不是，那它是一张图，不是一条告警。一个每天收到二十条无用告警的团队，不会再去读第二十一条，而那条恰恰是真的。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>好的告警</th>
+<th>为什么</th>
+<th>坏的告警</th>
+<th>为什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>站点挂了 2 分钟</td>
+<td>客户看得到</td>
+<td>CPU 到 90 % 持续 10 秒</td>
+<td>一次构建就会这样；没人受影响</td>
+</tr>
+<tr>
+<td>磁盘超过 85 % 持续 10 分钟</td>
+<td>它会满；还有时间处理</td>
+<td>日志里出现一行错误</td>
+<td>错误总会发生；要对<strong>速率</strong>告警</td>
+</tr>
+<tr>
+<td>证书 14 天后过期</td>
+<td>有时间从容续期</td>
+<td>证书 1 小时后过期</td>
+<td>太晚了，没用</td>
+</tr>
+<tr>
+<td>一台虚拟机 5 分钟没有数字</td>
+<td>虚拟机或它的代理没了</td>
+<td>任何没有 <code>for:</code> 的规则</td>
+<td>一秒钟的异常就把人叫醒</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>数据只保留有用的时长。</strong> 除非另行设置（<code>--storage.tsdb.retention.time</code>），Prometheus 保留 15 天；实验环境保留 30 天的数字和 14 天的
+日志，并设置了大小上限，磁盘永远不会被写满。</p>
+<blockquote>
+<p><strong>速查 — 第 12 步</strong></p>
+<ul>
+<li>🎯 盯住 <strong>延迟 · 流量 · 错误 · 饱和度</strong>；先做外部探测</li>
+<li>🚨 只在<strong>有人必须马上处理</strong>时告警；永远带 <code>for:</code>；对<strong>速率</strong>告警，而不是对一行日志</li>
+<li>🗓️ 设置<strong>保留期</strong>，既按时间<strong>也</strong>按大小</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-13-步--实验环境怎样用到这一切">第 13 步 — 实验环境怎样用到这一切</h2>
+<p><img src="../../diagrams/mon-07-lab.zh.svg" alt="同样的六个工具：在你的电脑上，和在实验环境里" loading="lazy" /></p>
+<p>实验环境在虚拟机 <code>applab</code> 上运行同样的六个工具，版本也相同。变的是规模：很多台虚拟机、HTTPS 站点、真正的规则。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>在本练习中</th>
+<th>在实验环境中</th>
+<th>在哪里读</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>一个 Compose 项目</td>
+<td><code>applab</code> 上的 <code>compose/ops/compose.yml</code>（<code>/opt/ops</code>），由作业 <code>ops:apply</code> 复制过去</td>
+<td><a href="APPLAB.zh.html#%E7%AC%AC-4-%E6%AD%A5--%E7%9B%91%E6%8E%A7%E5%9C%A8%E4%BD%A0%E7%9A%84%E7%94%B5%E8%84%91%E4%B8%8A"><code>applab</code>，第 4 步和第 12 步</a></td>
+</tr>
+<tr>
+<td>Alloy 在同一个项目里，推送到 <code>prometheus:9090</code></td>
+<td><strong>每台虚拟机上</strong>一个 Alloy，通过私有网络推送到 <code>applab</code> 的 9090 和 3100 端口</td>
+<td><a href="APPLAB.zh.html#%E7%AC%AC-6-%E6%AD%A5--alloy%E6%AF%8F%E5%8F%B0%E8%99%9A%E6%8B%9F%E6%9C%BA%E7%9A%84%E4%BB%A3%E7%90%86"><code>applab</code>，第 6 步</a></td>
+</tr>
+<tr>
+<td>标签 <code>host=&quot;my-pc&quot;</code></td>
+<td><code>host=&quot;app-staging&quot;</code>、<code>host=&quot;app-demo&quot;</code>……：每台虚拟机一个</td>
+<td></td>
+</tr>
+<tr>
+<td>模块 <code>http_2xx</code>，两个固定的目标</td>
+<td>模块 <code>https_2xx</code>（必须 HTTPS，检查证书）；列表 <code>targets/sites.json</code> 由 <code>site.env</code> 和 <code>clients/</code> 生成</td>
+<td><a href="APPLAB.zh.html#%E7%AC%AC-8-%E6%AD%A5--blackbox%E7%AB%99%E7%82%B9%E7%9A%84-https-%E6%8E%A2%E6%B5%8B"><code>applab</code>，第 8 步</a></td>
+</tr>
+<tr>
+<td>一条规则 <code>SiteDown</code></td>
+<td><code>SiteDown</code>、<code>CertificateExpiresSoon</code>、<code>HostSilent</code>、<code>DiskAlmostFull</code>、<code>MemoryAlmostFull</code>，以及关于备份和副本数的规则</td>
+<td><a href="APPLAB.zh.html#%E7%AC%AC-9-%E6%AD%A5--%E5%91%8A%E8%AD%A6%E8%A7%84%E5%88%99%E5%92%8C-alertmanager"><code>applab</code>，第 9 步</a></td>
+</tr>
+<tr>
+<td><code>up == 0</code> 可以用</td>
+<td>虚拟机是<strong>推送</strong>的，所以没有 <code>up</code>：<code>HostSilent</code> 找的是最近 24 小时见过、但现在沉默的虚拟机</td>
+<td></td>
+</tr>
+<tr>
+<td>Loki 自带的文件</td>
+<td><code>loki.yml</code>：保留 14 天，然后删除</td>
+<td><a href="APPLAB.zh.html#%E7%AC%AC-7-%E6%AD%A5--loki%E6%97%A5%E5%BF%97"><code>applab</code>，第 7 步</a></td>
+</tr>
+<tr>
+<td>接收者 <code>nobody</code></td>
+<td>目前也是 <code>nobody</code>：加上邮件或聊天时，它的密钥放在 <code>applab</code> 上，绝不放进 git</td>
+<td></td>
+</tr>
+<tr>
+<td>Grafana 在 <code>127.0.0.1:3000</code>，密码写在文件里</td>
+<td>Grafana 在网关后面，地址 <code>https://grafana.example.com</code>，密码来自一个被屏蔽的 CI/CD 变量；有一个现成的仪表盘 <strong>App Lab: sites and VMs</strong></td>
+<td><a href="APPLAB.zh.html#%E7%AC%AC-10-%E6%AD%A5--grafana%E4%BD%A0%E6%89%93%E5%BC%80%E7%9A%84%E9%82%A3%E4%B8%AA%E9%A1%B5%E9%9D%A2"><code>applab</code>，第 10 步</a></td>
+</tr>
+<tr>
+<td>每个端口都在 <code>127.0.0.1</code></td>
+<td>9090 和 3100 只对私有网络开放；3000 对网关开放；9093 在 <code>127.0.0.1</code>，通过 SSH 隧道访问</td>
+<td><a href="APPLAB.zh.html#%E7%AC%AC-11-%E6%AD%A5--applab-%E7%9A%84%E9%97%A8%E4%BB%A5%E5%8F%8A%E8%A6%81%E4%BF%9D%E6%8A%A4%E4%BB%80%E4%B9%88"><code>applab</code>，第 11 步</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>读完本页后，<a href="APPLAB.zh.html">虚拟机 <code>applab</code> 入门</a>就很好读了：它逐行讲解实验环境自己的文件，你会认出其中的每一个块。</p>
+<blockquote>
+<p><strong>速查 — 第 13 步</strong></p>
+<ul>
+<li>🏠 同样的六个工具、同样的版本，在 <strong><code>applab</code></strong> 上；<strong>每台虚拟机一个 Alloy</strong>，推送</li>
+<li>🔒 HTTPS 探测（<code>https_2xx</code>），用 <code>HostSilent</code> 代替 <code>up</code>，密钥绝不进 git</li>
+<li>📖 下一篇：<a href="APPLAB.zh.html">虚拟机 <code>applab</code> 入门</a></li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-14-步--每个初学者都会犯的错误">第 14 步 — 每个初学者都会犯的错误</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>错误</th>
+<th>会发生什么</th>
+<th>正确做法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>直接读<strong>计数器</strong>的值</td>
+<td>一条只会往上爬的线；什么也说明不了</td>
+<td><code>rate(x[5m])</code></td>
+</tr>
+<tr>
+<td>告警没有 <strong><code>for:</code></strong></td>
+<td>慢一秒就触发；大家学会了无视告警</td>
+<td>至少 <code>for: 1m</code>；warning 级别更长</td>
+</tr>
+<tr>
+<td>把 ID、IP 或用户当作<strong>标签</strong></td>
+<td>几百万条序列；Prometheus 或 Loki 变慢，然后内存耗尽</td>
+<td>标签取值要少；用 <code>|=</code> 搜文字</td>
+</tr>
+<tr>
+<td>把 <strong>Target health</strong> 里的 <code>UP</code> 当成&quot;站点正常&quot;</td>
+<td>探测回答了，站点仍然可能挂着</td>
+<td>看 <code>probe_success</code></td>
+</tr>
+<tr>
+<td>LogQL 查询<strong>没有选择器</strong></td>
+<td>被拒绝：Loki 要求先写 <code>{…}</code></td>
+<td><code>{container=&quot;…&quot;} |= &quot;x&quot;</code></td>
+</tr>
+<tr>
+<td>对<strong>推送</strong>的机器用 <code>up == 0</code></td>
+<td>永远不会为真：沉默的机器什么都没写下</td>
+<td>对<strong>停掉的</strong>数字告警（<code>HostSilent</code>）</td>
+</tr>
+<tr>
+<td>接收者的密码或 webhook <strong>放进 git</strong></td>
+<td>任何能读仓库的人都拿到了密钥</td>
+<td>放在服务器上的文件里，或者一个被屏蔽的 CI/CD 变量</td>
+</tr>
+<tr>
+<td>Grafana 或 Prometheus <strong>对互联网开放</strong></td>
+<td>任何人都能读你的数字；Prometheus 没有登录</td>
+<td><code>127.0.0.1</code>、私有网络、带 HTTPS 和登录的网关</td>
+</tr>
+<tr>
+<td>什么都告警</td>
+<td>一天二十条消息；真正的那条被漏掉</td>
+<td>对客户能感受到的症状告警；其余的画成图</td>
+</tr>
+<tr>
+<td>没设置保留期</td>
+<td>磁盘写满，监控和它监视的机器一起倒下</td>
+<td><code>retention.time</code> <strong>和</strong> <code>retention.size</code></td>
+</tr>
+<tr>
+<td>在 PowerShell 里用 <code>curl</code></td>
+<td>那是 <code>Invoke-WebRequest</code>，选项不一样</td>
+<td><code>curl.exe</code></td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="术语">术语</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>词</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>指标</strong>（metric）</td>
+<td>被测量的东西的名字：<code>probe_success</code></td>
+</tr>
+<tr>
+<td><strong>标签</strong>（label）</td>
+<td>说明是哪一个的 <code>name=&quot;value&quot;</code>：<code>instance=&quot;http://web:8080&quot;</code></td>
+</tr>
+<tr>
+<td><strong>时间序列</strong>（time series）</td>
+<td>一个指标 + 一组标签：图上的一条线</td>
+</tr>
+<tr>
+<td><strong>样本</strong>（sample）</td>
+<td>某一时刻的一个值</td>
+</tr>
+<tr>
+<td><strong>counter</strong> / <strong>gauge</strong> / <strong>histogram</strong></td>
+<td>只增不减 / 可升可降 / 按大小区间计数</td>
+</tr>
+<tr>
+<td><strong>target</strong> / <strong>job</strong> / <strong>instance</strong></td>
+<td>一个要抓取的 <code>/metrics</code> 页面 / 同一类目标的列表 / 目标的地址，作为标签</td>
+</tr>
+<tr>
+<td><strong>scrape</strong>（抓取）</td>
+<td>Prometheus 读取一个目标的 <code>/metrics</code>（拉）</td>
+</tr>
+<tr>
+<td><strong>remote write</strong>（远程写入）</td>
+<td>代理把数字发给 Prometheus（推）</td>
+</tr>
+<tr>
+<td><strong>exporter</strong></td>
+<td>把某个东西变成一个 <code>/metrics</code> 页面的程序</td>
+</tr>
+<tr>
+<td><strong>探测</strong>（probe）</td>
+<td>Blackbox 对一个站点的一次访问，变成数字</td>
+</tr>
+<tr>
+<td><strong>模块</strong>（module）</td>
+<td>Blackbox 里的一种探测：<code>http_2xx</code>、<code>https_2xx</code>、<code>tcp_connect</code>……</td>
+</tr>
+<tr>
+<td><strong>relabel</strong></td>
+<td>存储前重写标签：探测用的那三条规则</td>
+</tr>
+<tr>
+<td><strong>PromQL</strong> / <strong>LogQL</strong></td>
+<td>Prometheus / Loki 的查询语言</td>
+</tr>
+<tr>
+<td><strong>区间</strong>（range）</td>
+<td><code>[5m]</code>：最近 5 分钟的点</td>
+</tr>
+<tr>
+<td><strong>告警规则</strong>（alert rule）</td>
+<td>一个 PromQL <code>expr</code> + <code>for:</code>；它返回的每条序列就是一条告警</td>
+</tr>
+<tr>
+<td><strong>pending</strong> / <strong>firing</strong> / <strong>resolved</strong></td>
+<td>为真但还不够久 / 在整个 <code>for:</code> 期间为真 / 不再为真</td>
+</tr>
+<tr>
+<td><strong>接收者</strong>（receiver）</td>
+<td>Alertmanager 发送的目的地：邮件、聊天、webhook……</td>
+</tr>
+<tr>
+<td><strong>分组</strong>（grouping）</td>
+<td>几条告警放进一条消息（<code>group_by</code>）</td>
+</tr>
+<tr>
+<td><strong>静默</strong>（silence）</td>
+<td>在一段时间内让匹配的告警不再通知</td>
+</tr>
+<tr>
+<td><strong>流</strong>（stream）</td>
+<td>在 Loki 中：带着同一组确定标签的所有行</td>
+</tr>
+<tr>
+<td><strong>组件</strong>（component）</td>
+<td>Alloy 文件里的一个块：一件工作，用 <code>forward_to</code> 连接</td>
+</tr>
+<tr>
+<td><strong>数据源</strong>（data source）</td>
+<td>Grafana 读取数据的地方</td>
+</tr>
+<tr>
+<td><strong>仪表盘</strong> / <strong>面板</strong></td>
+<td>Grafana 的一页 / 页上画出的一个查询</td>
+</tr>
+<tr>
+<td><strong>provisioning</strong></td>
+<td>在启动时创建 Grafana 数据源和仪表盘的文件</td>
+</tr>
+<tr>
+<td><strong>保留期</strong>（retention）</td>
+<td>数据保存多久</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="第-15-步--一页看完全部内容">第 15 步 — 一页看完全部内容</h2>
+<p><img src="../../diagrams/mon-01-stack.zh.svg" alt="六个工具：谁读取什么，谁保存什么，谁把它展示出来" loading="lazy" /></p>
+<p><strong>本练习的页面。</strong></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>页面</th>
+<th>地址</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Prometheus</td>
+<td><a href="http://localhost:9090" target="_blank" rel="noopener">http://localhost:9090</a></td>
+<td><strong>Query</strong> · <strong>Alerts</strong> · <strong>Status › Target health</strong></td>
+</tr>
+<tr>
+<td>Alertmanager</td>
+<td><a href="http://localhost:9093" target="_blank" rel="noopener">http://localhost:9093</a></td>
+<td>告警、<strong>New Silence</strong>、<strong>Silences</strong></td>
+</tr>
+<tr>
+<td>Alloy</td>
+<td><a href="http://localhost:12345" target="_blank" rel="noopener">http://localhost:12345</a></td>
+<td>组件、<strong>Graph</strong></td>
+</tr>
+<tr>
+<td>Loki</td>
+<td><a href="http://localhost:3100/ready" target="_blank" rel="noopener">http://localhost:3100/ready</a></td>
+<td>没有页面：在 Grafana 里读</td>
+</tr>
+<tr>
+<td>Grafana</td>
+<td><a href="http://localhost:3000" target="_blank" rel="noopener">http://localhost:3000</a></td>
+<td><code>admin</code> / <code>learn-only</code>：<strong>Explore</strong>、<strong>Dashboards</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>PromQL。</strong></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>查询</th>
+<th>得到</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>up == 0</code></td>
+<td>抓取时没有回答的目标</td>
+</tr>
+<tr>
+<td><code>probe_success == 0</code></td>
+<td>探测失败的站点</td>
+</tr>
+<tr>
+<td><code>rate(x_total[5m])</code></td>
+<td>计数器每秒的增长</td>
+</tr>
+<tr>
+<td><code>sum by (job) (x)</code></td>
+<td><code>job</code> 每个取值的合计</td>
+</tr>
+<tr>
+<td><code>100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)</code></td>
+<td>已用内存，%</td>
+</tr>
+<tr>
+<td><code>(probe_ssl_earliest_cert_expiry - time()) / 86400</code></td>
+<td>证书还有几天过期</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>LogQL。</strong></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>查询</th>
+<th>得到</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>{container=&quot;c&quot;}</code></td>
+<td>一个容器的每一行</td>
+</tr>
+<tr>
+<td><code>{host=&quot;h&quot;} |= &quot;error&quot;</code></td>
+<td>包含 <code>error</code> 的行</td>
+</tr>
+<tr>
+<td><code>{host=&quot;h&quot;} |~ &quot;(?i)timeout|refused&quot;</code></td>
+<td>匹配一个正则的行，不分大小写</td>
+</tr>
+<tr>
+<td><code>sum by (container) (count_over_time({host=&quot;h&quot;}[5m]))</code></td>
+<td>最近 5 分钟每个容器的行数</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>命令，在文件夹 <code>monitoring-101</code> 中。</strong></p>
+<pre><code class="language-powershell">docker compose up -d                       # 启动，或者应用改过的 compose.yml
+docker compose ps                          # 什么在运行
+docker compose logs -f prometheus          # 一个工具自己的日志：它不正常时从这里开始
+docker compose restart prometheus          # 重新读取 prometheus.yml 和 rules.yml
+docker compose exec alertmanager amtool alert query --alertmanager.url=http://localhost:9093
+docker compose exec alertmanager amtool silence query --alertmanager.url=http://localhost:9093
+docker compose stop web; docker compose start web    # 弄坏站点，再修好它
+docker compose down -v                     # 停止并删除一切，包括数据
+</code></pre>
+<p><strong>出问题时。</strong></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>症状</th>
+<th>先做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Target health 里一个目标是 <code>DOWN</code></td>
+<td>读它的 <strong>Error</strong> 列：一个名字、一个端口、一个路径</td>
+</tr>
+<tr>
+<td>没有 <code>node_…</code> 数字</td>
+<td><a href="http://localhost:12345" target="_blank" rel="noopener">http://localhost:12345</a>：有红色的组件吗？它的错误会说明原因</td>
+</tr>
+<tr>
+<td>Loki 里没有日志</td>
+<td>文件夹名不是 <code>monitoring-101</code>（<code>config.alloy</code> 的过滤条件），或者容器还什么都没打印</td>
+</tr>
+<tr>
+<td>Loki 说 <code>Ingester not ready</code></td>
+<td>等 15 秒</td>
+</tr>
+<tr>
+<td>告警一直不触发</td>
+<td>Prometheus <strong>Alerts</strong>：它是 pending 吗？<code>for:</code> 还没到；<code>expr</code> 在 <strong>Query</strong> 里有返回结果吗？</td>
+</tr>
+<tr>
+<td>告警触发了，却没有消息</td>
+<td>Alertmanager：它被静默了吗？用的是哪个 <code>receiver</code>？</td>
+</tr>
+<tr>
+<td>改了 <code>prometheus.yml</code> 没有效果</td>
+<td><code>docker compose restart prometheus</code>，再用 <code>docker compose logs prometheus</code> 查语法错误</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>六条规则。</strong></p>
+<ol>
+<li>🌐 每个站点都要有<strong>外部探测</strong>：那就是客户看到的。</li>
+<li>📈 <strong>对计数器用 <code>rate()</code></strong>，绝不看它的原始值。</li>
+<li>⏱️ <strong>每条告警都有 <code>for:</code></strong>，并且需要一个人去处理。</li>
+<li>🏷️ <strong>标签的取值要少</strong>：绝不放 ID、IP、用户。</li>
+<li>🔒 <strong>什么都不对互联网开放</strong>，git 里没有密钥。</li>
+<li>📄 <strong>一切都写在文件里</strong>：规则、数据源、仪表盘；服务器只读取它们。</li>
+</ol>
+<p><strong>清理。</strong> 做完之后：</p>
+<pre><code class="language-powershell">docker compose down -v
+</code></pre>
+<p>容器和数据都没了；你的六个文件还在，随时可以再 <code>docker compose up -d</code>。</p>
+<p>这一切放在一页可打印的纸上：<strong><a href="MONITORING-CHEATSHEET.zh.html">监控速查表</a></strong>（<a href="../../cloud/MONITORING-CHEATSHEET.md">English</a>）。</p>
+<p>下一篇：<a href="APPLAB.zh.html">虚拟机 <code>applab</code> 入门</a>，实验环境真正的监控，一个文件一个文件地讲。</p>
+
+<footer>由 <code>docs/cloud/MONITORING.zh.md</code> 生成。请修改 Markdown 文件，然后重新运行 <code>python docs/html/build_html.py</code>。</footer>
+</main>
+</div>
+</body>
+</html>

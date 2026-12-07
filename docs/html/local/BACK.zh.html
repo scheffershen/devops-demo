@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>back 仓库：导览</title>
+<style>
+:root { --fg:#1f2328; --muted:#59636e; --line:#d1d9e0; --soft:#f6f8fa; --accent:#0969da; --quote:#eef6ff; }
+* { box-sizing: border-box; }
+html { scroll-padding-top: 16px; }
+body { margin: 0; color: var(--fg); background: #fff; line-height: 1.75; font-size: 16px;
+  font-family: -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC",
+  "Helvetica Neue", Arial, sans-serif; }
+.layout { display: flex; max-width: 1400px; margin: 0 auto; }
+nav.toc { position: sticky; top: 0; align-self: flex-start; width: 270px; flex: none; max-height: 100vh; overflow: auto;
+  padding: 24px 16px 24px 24px; font-size: 14px; border-right: 1px solid var(--line); }
+nav.toc .home { display: block; margin-bottom: 12px; font-weight: 600; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; }
+nav.toc li { margin: 4px 0; line-height: 1.45; }
+nav.toc a { color: var(--muted); text-decoration: none; }
+nav.toc a:hover { color: var(--accent); }
+main { flex: 1; min-width: 0; padding: 24px 48px 64px; max-width: 1100px; }
+h1, h2, h3, h4 { line-height: 1.35; margin: 1.6em 0 .6em; }
+h1 { font-size: 2em; margin-top: .4em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h2 { font-size: 1.5em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h3 { font-size: 1.25em; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+p, ul, ol, blockquote, pre, .table { margin: 0 0 1em; }
+code { font-family: Consolas, "SFMono-Regular", Menlo, "Microsoft YaHei", monospace; font-size: .88em;
+  background: rgba(175,184,193,.2); padding: .15em .35em; border-radius: 5px; }
+pre { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow: auto;
+  line-height: 1.5; }
+pre code { background: none; padding: 0; font-size: .86em; }
+blockquote { margin-left: 0; padding: 10px 16px; background: var(--quote); border-left: 4px solid var(--accent);
+  border-radius: 0 8px 8px 0; }
+blockquote > :last-child { margin-bottom: 0; }
+.table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .95em; }
+th, td { border: 1px solid var(--line); padding: 6px 12px; vertical-align: top; text-align: left; }
+th { background: var(--soft); font-weight: 600; }
+tr:nth-child(2n) td { background: #fbfcfd; }
+img { max-width: 100%; height: auto; }
+p > img:only-child { display: block; margin: 8px auto; border: 1px solid var(--line); border-radius: 10px; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
+@media (max-width: 900px) { nav.toc { display: none; } main { padding: 16px 20px 48px; } }
+@media print { nav.toc { display: none; } main { max-width: none; padding: 0; } a { color: inherit; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc"><a class="home" href="../index.html">← 全部指南</a>
+<ol>
+<li><a href="#第-1-步--back-做什么">第 1 步 — back 做什么</a></li>
+<li><a href="#第-2-步--地图">第 2 步 — 地图</a></li>
+<li><a href="#第-3-步--一个请求从头到尾publicindexphp">第 3 步 — 一个请求，从头到尾：public/index.php</a></li>
+<li><a href="#第-4-步--apisrcappphp">第 4 步 — API：src/app.php</a></li>
+<li><a href="#第-5-步--数据库dbphpstorephpmigrations">第 5 步 — 数据库：db.php、Store.php、migrations/</a></li>
+<li><a href="#第-6-步--存储srcs3clientphp">第 6 步 — 存储：src/S3Client.php</a></li>
+<li><a href="#第-7-步--三个层次的测试">第 7 步 — 三个层次的测试</a></li>
+<li><a href="#第-8-步--镜像dockerfile">第 8 步 — 镜像：Dockerfile</a></li>
+<li><a href="#第-9-步--从一次推送到预发布环境流水线和-staging-bumpsh">第 9 步 — 从一次推送到预发布环境：流水线和 staging-bump.sh</a></li>
+<li><a href="#第-10-步--日常任务">第 10 步 — 日常任务</a></li>
+<li><a href="#第-11-步--自己动手试试">第 11 步 — 自己动手试试</a></li>
+<li><a href="#第-12-步--术语">第 12 步 — 术语</a></li>
+<li><a href="#第-13-步--每个初学者都会犯的错误">第 13 步 — 每个初学者都会犯的错误</a></li>
+<li><a href="#在真实项目中">在真实项目中</a></li>
+</ol>
+</nav>
+<main>
+<h1 id="back-仓库导览">back 仓库：导览</h1>
+<p><a href="../../local/BACK.md">English</a> · <strong>中文</strong> · 返回<a href="TUTORIAL.zh.html">教程</a></p>
+<p><code>repos/back</code>（项目 <code>app-lab/back</code>）是实验环境的 <strong>API</strong>：一个用 JSON 回应 HTTP 请求的小程序。它掌管数据：MySQL 中的记录和 S3 存储桶中的文件。它用 <strong>PHP 8.3</strong> 编写，没有框架，也不需要安装任何软件包：16 个文件，大约 1300 行。本指南是这个仓库的地图：每个文件做什么，一个请求如何穿过代码，数据如何保持一致，如何测试，以及一次修改如何到达预发布环境。你不需要任何 PHP 基础。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>文件或文件夹</th>
+<th>存放什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public/index.php</code></td>
+<td>入口：把一个 HTTP 请求变成对 <code>handle()</code> 的一次调用，再把它的回答变回 HTTP</td>
+</tr>
+<tr>
+<td><code>src/app.php</code></td>
+<td>整个 API：路由、检查、决定</td>
+</tr>
+<tr>
+<td><code>src/Store.php</code>、<code>src/db.php</code></td>
+<td>对 MySQL 说的每一句话，以及如何连接</td>
+</tr>
+<tr>
+<td><code>src/S3Client.php</code></td>
+<td>对 S3 存储桶说的每一句话</td>
+</tr>
+<tr>
+<td><code>migrations/</code></td>
+<td>数据库结构，每次修改一个 SQL 文件</td>
+</tr>
+<tr>
+<td><code>bin/migrate.php</code></td>
+<td>执行待执行的迁移</td>
+</tr>
+<tr>
+<td><code>bin/smoke.php</code></td>
+<td>对一个正在运行的 back 走一遍文档 API</td>
+</tr>
+<tr>
+<td><code>tests/run.php</code></td>
+<td>单元测试</td>
+</tr>
+<tr>
+<td><code>Dockerfile</code>、<code>docker/ci.env</code></td>
+<td>镜像，以及流水线中测试它时用的假值</td>
+</tr>
+<tr>
+<td><code>.gitlab-ci.yml</code>、<code>scripts/staging-bump.sh</code></td>
+<td>流水线（<a href="GITLAB-CI.zh.html">流水线指南</a>第 4 步）以及它通往 deploy 仓库的桥</td>
+</tr>
+<tr>
+<td><code>README.md</code>、<code>README-zh.md</code></td>
+<td>一页纸的总结：路由、设置、迁移、检查</td>
+</tr>
+</tbody>
+</table></div>
+<p><img src="../../diagrams/back-01-request.zh.svg" alt="一个请求在 back 中走过的路" loading="lazy" /></p>
+<p><strong>怎么读这份指南。</strong> 流程图使用教程的配色（蓝色：back/front，灰色：入口，紫色：决定，绿色：数据，红色：失败）。截图展示 back 的工作在 GitLab 和网站上的样子：上方有一行 <strong>📍 路径</strong>，图片的深色横条里画着同样的路径，带编号的红框标出要点击的地方。GitLab 界面是英文的，所以路径保持英文。每一步都以一个<strong>速查</strong>框结束；第 12 步和第 13 步汇总全部内容。每条命令都不需要安装 PHP：由一个容器来运行。</p>
+<hr />
+<h2 id="第-1-步--back-做什么">第 1 步 — back 做什么</h2>
+<p>浏览器从不和 back 通信。它和 front 通信，front 再通过这组容器的私有网络，在 <code>http://back/api/v1/</code> 询问 back。back 的回答是 <strong>JSON</strong>，下载除外，下载时回答的就是文件本身。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>路由</th>
+<th>它回答什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /api/v1/health</code></td>
+<td><code>{&quot;status&quot;:&quot;ok&quot;,&quot;version&quot;:&quot;sha-…&quot;}</code>：进程在响应</td>
+</tr>
+<tr>
+<td><code>GET /api/v1/health?db=1&amp;storage=1</code></td>
+<td>同上，另外还说明它是否能访问它的数据库和存储桶。不能则返回 <code>503</code></td>
+</tr>
+<tr>
+<td><code>GET /api/v1/hello</code></td>
+<td>一条消息、环境、品牌名、版本、数据库的状态</td>
+</tr>
+<tr>
+<td><code>POST /api/v1/visits</code></td>
+<td>记录一次访问，返回总数</td>
+</tr>
+<tr>
+<td><code>GET /api/v1/documents</code></td>
+<td>文档列表，最新的在前</td>
+</tr>
+<tr>
+<td><code>POST /api/v1/documents</code></td>
+<td>创建一个文档：一个标题和一个文件（一个表单，<code>multipart/form-data</code>）</td>
+</tr>
+<tr>
+<td><code>GET /api/v1/documents/&lt;id&gt;</code></td>
+<td>一个文档</td>
+</tr>
+<tr>
+<td><code>POST</code> 或 <code>PUT /api/v1/documents/&lt;id&gt;</code></td>
+<td>修改它的标题、文件，或两者</td>
+</tr>
+<tr>
+<td><code>DELETE /api/v1/documents/&lt;id&gt;</code></td>
+<td>删除它，连同文件</td>
+</tr>
+<tr>
+<td><code>GET /api/v1/documents/&lt;id&gt;/file</code></td>
+<td>下载它的文件</td>
+</tr>
+</tbody>
+</table></div>
+<p>错误总是同一个形式：<code>{&quot;status&quot;:&quot;error&quot;,&quot;code&quot;:&quot;title_required&quot;,&quot;message&quot;:&quot;The title is required&quot;}</code>。<code>code</code> 是稳定的，给程序读；front 把它变成一句话。<code>message</code> 是给人看的。</p>
+<p>访客看到的是 front 的页面；页面上的每个操作（上传、列出、下载、改名、删除）都是对上面某条路由的一次调用。</p>
+<p>📍 <strong>https://staging.localhost/documents</strong></p>
+<p><img src="../../img/25-documents.png" alt="预发布环境的文档页面：每个操作都是对 back 的一次调用" loading="lazy" /></p>
+<blockquote>
+<p><strong>速查 — 第 1 步</strong></p>
+<ul>
+<li>🔌 <strong>谁调用它</strong>：front，地址 <code>http://back/api/v1/</code>；从来不是浏览器</li>
+<li>📦 <strong>回答</strong>：JSON，下载时是文件本身</li>
+<li>⚠️ <strong>错误：</strong><code>{status, code, message}</code>；程序读 <code>code</code></li>
+<li>✅ <strong>记住：</strong><code>/health?db=1&amp;storage=1</code> 说明 back 是否能访问它的数据</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-2-步--地图">第 2 步 — 地图</h2>
+<pre><code>repos/back/
+├── public/index.php            入口：HTTP 进，HTTP 出
+├── src/
+│   ├── app.php                 API：handle() 和文档相关的函数
+│   ├── Store.php               所有 SQL 查询
+│   ├── db.php                  根据 DATABASE_URL 打开 MySQL 连接
+│   └── S3Client.php            一个手写的小型 S3 客户端
+├── migrations/
+│   ├── 001_create_visits.sql
+│   └── 002_create_documents.sql
+├── bin/
+│   ├── migrate.php             执行待执行的迁移
+│   └── smoke.php               对一个正在运行的 back 走一遍文档 API
+├── tests/run.php               单元测试（没有数据库，没有存储）
+├── docker/ci.env               image:build 测试用的假值
+├── scripts/staging-bump.sh     把新标签写进 deploy 仓库
+├── Dockerfile
+├── .gitlab-ci.yml
+├── .gitattributes              LF 换行符
+└── README.md、README-zh.md
+</code></pre>
+<p>代码按<strong>它和谁通信</strong>来划分：<code>index.php</code> 说 HTTP，<code>app.php</code> 做决定，<code>Store.php</code> 和 MySQL 通信，<code>S3Client.php</code> 和存储桶通信。正是这种划分让单元测试成为可能（第 7 步）。</p>
+<blockquote>
+<p><strong>速查 — 第 2 步</strong></p>
+<ul>
+<li>🧭 <strong>src/</strong>：应用本身 · <strong>bin/</strong>：给部署用的命令 · <strong>tests/</strong>：测试</li>
+<li>✅ <strong>记住</strong>：和谁通信，就一个文件：HTTP、MySQL、S3</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-3-步--一个请求从头到尾publicindexphp">第 3 步 — 一个请求，从头到尾：<code>public/index.php</code></h2>
+<p><code>php -S</code>（PHP 内置的 web 服务器，由 Dockerfile 启动）把每个请求都交给 <code>public/index.php</code>。这个文件做四件事：</p>
+<pre><code class="language-php">$env = getenv();
+$connect = ($env['DATABASE_URL'] ?? '') !== '' ? static fn (): Store =&gt; new Store(db_connect($env)) : null;
+$s3 = S3Client::fromEnv($env);
+$storage = $s3 !== null ? static fn (): S3Client =&gt; $s3 : null;
+</code></pre>
+<ol>
+<li><strong>读取环境变量。</strong> <code>getenv()</code> 返回环境变量：<code>DATABASE_URL</code>、<code>S3_*</code>、<code>APP_ENV</code>、<code>APP_VERSION</code>……一个镜像就是这样为预发布环境和每个实验室服务的：代码里没有任何关于某个环境的东西。</li>
+<li><strong>准备好连接，但先不打开。</strong> <code>static fn (): Store =&gt; …</code> 是一个<strong>留到以后再用的小函数</strong>：只有需要数据库的路由才会去连接它。<code>/health</code> 从不等待 MySQL。如果 <code>DATABASE_URL</code> 为空，<code>$connect</code> 就是 <code>null</code>，API 会说 <code>not_configured</code>，而不是出错。</li>
+<li><strong>读取请求。</strong> 表单字段来自 <code>$_POST</code>，JSON 内容会被解码，上传的文件来自 <code>$_FILES['file']</code>。有一个特殊情况 <code>too_large</code>：当请求体超过 PHP 的 <code>post_max_size</code> 时，PHP 会把它<strong>整个丢掉</strong>，API 只会看到标题缺失。脚本识别出这种情况，这样回答才能是“文件太大”。</li>
+<li><strong>调用 <code>handle()</code> 并发送它的回答。</strong> 一般是 JSON。对于下载，响应头让它<strong>永远是一次下载</strong>（<code>Content-Disposition: attachment</code>），并阻止浏览器猜测类型（<code>X-Content-Type-Options: nosniff</code>）：上传的文件绝不能作为本网站的页面运行。</li>
+</ol>
+<blockquote>
+<p><strong>速查 — 第 3 步</strong></p>
+<ul>
+<li>🌍 <strong>环境变量变，代码不变：</strong><code>getenv()</code> → 一个镜像用于所有环境</li>
+<li>💤 <strong>连接留到以后</strong>：只有需要数据库的路由才会打开它</li>
+<li>📏 <strong>too_large</strong>：PHP 会把超大的请求体整个丢掉；脚本能识别出来</li>
+<li>✅ <strong>记住</strong>：下载总是 <code>attachment</code> + <code>nosniff</code></li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-4-步--apisrcappphp">第 4 步 — API：<code>src/app.php</code></h2>
+<pre><code class="language-php">function handle(string $method, string $path, array $query, array $env, ?callable $connect = null,
+                ?callable $storage = null, array $request = []): array
+</code></pre>
+<p><code>handle()</code> 通过<strong>参数</strong>拿到它需要的一切，并返回 <code>[HTTP 状态码, 内容]</code>。它不读取任何全局变量，自己也不打开任何连接。所以测试可以直接调用它，并传入假的对象（第 7 步）。</p>
+<p>它依次把路径和每条路由比较；<code>/api/v1/documents…</code> 交给 <code>handle_documents()</code>，后者用一个 <code>match</code> 从六个动作中选一个（列表、创建、读取、更新、删除、下载），然后执行它。</p>
+<h3 id="在存任何东西之前的检查">在存任何东西之前的检查</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>检查</th>
+<th>规则</th>
+<th>错误代码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>标题</td>
+<td>创建时必填，去掉首尾空格后 1 到 200 个字符</td>
+<td><code>title_required</code>、<code>title_too_long</code></td>
+</tr>
+<tr>
+<td>有没有文件</td>
+<td>创建时必填，更新时可选</td>
+<td><code>file_required</code></td>
+</tr>
+<tr>
+<td>大小</td>
+<td>1 字节到 5 MB（<code>MAX_FILE_BYTES</code>）</td>
+<td><code>file_empty</code>、<code>file_too_large</code></td>
+</tr>
+<tr>
+<td>类型</td>
+<td>PNG、JPEG、GIF、PDF 或纯文本（<code>ALLOWED_TYPES</code>），用 <code>finfo</code> <strong>从文件内容中读取</strong></td>
+<td><code>type_not_allowed</code></td>
+</tr>
+<tr>
+<td>文件名</td>
+<td>去掉路径和控制字符，最多 255 个字符</td>
+<td>（清理，从不拒绝）</td>
+</tr>
+</tbody>
+</table></div>
+<p>类型从不取自文件名，也不取自浏览器的说法：一个其实是脚本的 <code>.png</code> 会被拒绝。</p>
+<p><img src="../../diagrams/back-04-checks.zh.svg" alt="上传时的检查，在存入任何东西之前" loading="lazy" /></p>
+<h3 id="操作的顺序">操作的顺序</h3>
+<p><img src="../../diagrams/back-02-upload-order.zh.svg" alt="上传一个文档：先存文件，再写记录" loading="lazy" /></p>
+<p>一个文档存在于两个地方：它在 MySQL 中的记录，和它在存储桶中的文件。两者无法在同一步中修改，所以代码选择了一种顺序，让失败时留下的总是<strong>可以读取</strong>的东西：</p>
+<ul>
+<li><strong>创建</strong>：先存文件，使用一个新的随机键（<code>documents/</code> 加 32 个十六进制字符），再写记录。如果记录写入失败，就把文件再删掉：记录永远不会指向一个不存在的文件。</li>
+<li><strong>替换文件</strong>：新文件使用一个<strong>新的</strong>键，然后把记录切换过去，再删除旧文件。在切换之前，文档仍然有它的旧文件。</li>
+<li><strong>删除</strong>：先删文件，再删记录。如果存储桶拒绝，记录会保留，用户可以再试一次。</li>
+</ul>
+<p><img src="../../diagrams/back-05-replace-delete.zh.svg" alt="替换和删除：始终留下可读内容的顺序" loading="lazy" /></p>
+<h3 id="api-从不显示的东西">API 从不显示的东西</h3>
+<ul>
+<li><code>public_document()</code> 构建 API 为一个文档返回的内容：id、标题、文件名、类型、大小、日期。<strong>存储键</strong>被排除在外：没有人能猜到某个键，也不能绕过 API 去取文件。</li>
+<li><code>database_report()</code> 回答 <code>{&quot;status&quot;:&quot;error&quot;}</code>，但不带错误的文字：驱动程序的错误信息可能包含主机名、用户名或数据库名。</li>
+</ul>
+<blockquote>
+<p><strong>速查 — 第 4 步</strong></p>
+<ul>
+<li>🧪 <strong>handle()</strong>：参数进，<code>[状态码, 内容]</code> 出；没有隐藏的东西，所以可以测试</li>
+<li>🔍 <strong>类型</strong>：从内容中读取（<code>finfo</code>），从不看文件名</li>
+<li>🔁 <strong>顺序</strong>：先文件，后记录；替换 = 新键、切换、删除旧的</li>
+<li>✅ <strong>记住</strong>：存储键和数据库的错误信息从不离开 back</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-5-步--数据库dbphpstorephpmigrations">第 5 步 — 数据库：<code>db.php</code>、<code>Store.php</code>、<code>migrations/</code></h2>
+<h3 id="连接">连接</h3>
+<p><code>src/db.php</code> 把 <code>DATABASE_URL</code>（例如 <code>mysql://app_staging:secret@mysql:3306/app_staging</code>）变成一个连接，超时时间为 3 秒。如果地址格式不对，它会说明正确的格式应该是什么样子。</p>
+<h3 id="查询">查询</h3>
+<p><code>src/Store.php</code> 存放 back 的<strong>每一条</strong> SQL 查询，每条一个方法：<code>visits()</code>、<code>addDocument()</code>、<code>updateDocument()</code>……值从不直接写进 SQL 文本：</p>
+<pre><code class="language-php">$statement = $this-&gt;pdo-&gt;prepare('SELECT * FROM documents WHERE id = ?');
+$statement-&gt;execute([$id]);
+</code></pre>
+<p><code>?</code> 由数据库驱动程序填入，和 SQL 分开发送。这就是<strong>预处理语句（prepared statement）</strong>：无论用户输入什么样的标题，它都永远不会变成 SQL。（相反的错误有个名字：SQL 注入。）</p>
+<h3 id="修改数据库结构迁移">修改数据库结构：迁移</h3>
+<p><strong>迁移</strong>（migration）是一个修改数据库结构的 SQL 文件。它们按文件名的顺序执行：</p>
+<pre><code>migrations/001_create_visits.sql
+migrations/002_create_documents.sql
+</code></pre>
+<p><code>bin/migrate.php</code>：</p>
+<ol>
+<li>等待数据库，最多 90 秒（它可能还在启动）。</li>
+<li>读取表 <code>schema_migrations</code>，其中列出了已经执行过的迁移。</li>
+<li>按顺序执行每个缺少的文件，并记录下来。</li>
+<li><code>php bin/migrate.php --pending</code> 只打印缺少几个，什么都不改变。实验室的部署用它来决定是否要先备份（<a href="DEPLOY.zh.html">deploy 仓库指南</a>第 6 步）。</li>
+</ol>
+<p>退出码：<code>0</code> 完成，<code>1</code> 某个迁移失败，<code>2</code> 没有数据库。只要不是 <code>0</code>，部署就会停下。</p>
+<p><strong>规则：迁移一旦合并，就永远不要修改。</strong> 这个表记住的是文件<strong>名</strong>：修改过的 <code>002</code> 在它之前执行过的每个地方都会被当作已执行而跳过，于是各个数据库就不一致了。要再次修改数据库结构，就新增 <code>003_….sql</code>。</p>
+<p><img src="../../diagrams/back-06-migrations.zh.svg" alt="bin/migrate.php：每个文件执行一次，按名字顺序" loading="lazy" /></p>
+<blockquote>
+<p><strong>速查 — 第 5 步</strong></p>
+<ul>
+<li>🔗 <strong>DATABASE_URL：</strong><code>mysql://用户:密码@主机:3306/数据库名</code></li>
+<li>🛡️ <strong>预处理语句</strong>：SQL 中用 <code>?</code>，值分开发送 → 没有 SQL 注入</li>
+<li>🪜 <strong>迁移</strong>：按文件名顺序执行，记录在 <code>schema_migrations</code> 中</li>
+<li>✅ <strong>记住</strong>：绝不修改已合并的迁移；新增下一个编号</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-6-步--存储srcs3clientphp">第 6 步 — 存储：<code>src/S3Client.php</code></h2>
+<p>back 用一个手写的、160 行的客户端和存储桶通信，而不是用一个几千行的库。它做四件事：<code>put</code>（存一个文件）、<code>get</code>（读取它）、<code>delete</code>，以及 <code>ping</code>（这把密钥能访问它的存储桶吗？）。</p>
+<ul>
+<li><code>S3Client::fromEnv()</code> 读取四个变量：<code>S3_ENDPOINT</code>（例如 <code>http://s3:9000</code>）、<code>S3_BUCKET</code>、<code>S3_ACCESS_KEY</code>、<code>S3_SECRET_KEY</code>。缺少任何一个，就没有客户端，API 会说 <code>no_storage</code>。</li>
+<li>每个请求都经过<strong>签名</strong>：用密钥、日期和请求内容算出的一个值（AWS <strong>Signature V4</strong>），这样存储就知道是谁在问，也知道请求在途中没有被修改。密钥本身从不发送。</li>
+<li>这个客户端可以和<strong>任何兼容 S3 的存储</strong>通信：实验环境中是 MinIO，真实项目中是云服务商。</li>
+<li>它的错误信息从不包含地址或密钥。API 把它们变成 <code>502 storage_unavailable</code>。</li>
+</ul>
+<p><img src="../../diagrams/back-07-signature.zh.svg" alt="签名的 S3 请求：密钥本身从不传输" loading="lazy" /></p>
+<p>每个环境都有自己的存储桶和自己的密钥，而这把密钥只能打开这一个存储桶（<a href="DEPLOY.zh.html">deploy 仓库指南</a>第 7 步）。</p>
+<blockquote>
+<p><strong>速查 — 第 6 步</strong></p>
+<ul>
+<li>🪣 <strong>四个动作</strong>：put · get · delete · ping</li>
+<li>✍️ <strong>签名的请求</strong>：Signature V4；密钥从不在网络上传输</li>
+<li>✅ <strong>记住</strong>：没有 <code>S3_*</code> 变量 → <code>no_storage</code>，而不是崩溃</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-7-步--三个层次的测试">第 7 步 — 三个层次的测试</h2>
+<p><img src="../../diagrams/back-03-three-levels.zh.svg" alt="三个层次的检查，从快到真实" loading="lazy" /></p>
+<ol>
+<li><strong><code>tests/run.php</code>：单元测试</strong>（作业 <code>test:unit</code>）。一个没有任何依赖的小运行器：每项检查打印 <code>ok</code> 或 <code>FAIL</code>，只要有一个 <code>FAIL</code>，退出码就是 1。数据库被换成 <code>FakeStore</code>，一个放在内存中的替身，还可以让它故意失败（<code>failOnAdd</code>）；存储也被换成了一个替身。所以测试可以检查第 4 步中的<strong>失败路径</strong>：如果文件已经存好、记录却写不进去，会发生什么？55 项检查，大约一秒。</li>
+<li><strong><code>bin/smoke.php</code>：构建好的镜像</strong>（作业 <code>image:build</code>）。作业把镜像和一个临时的 MySQL、一个临时的 MinIO 一起启动，执行两次迁移（第二次必须发现无事可做），然后 <code>smoke.php</code> 走一遍文档 API：创建、列表、读取、下载、改标题、替换文件、删除。它不会留下任何东西。</li>
+<li><strong>预发布环境</strong>（deploy 流水线）。<code>deploy:staging</code> 检查 back 能访问它真实的数据库和存储桶；<code>e2e:staging</code> 像访客一样经过网关上传一个文档。</li>
+</ol>
+<p>每一层都能发现前一层看不到的问题。单元测试发现不了镜像中缺少的 PHP 扩展；冒烟测试发现不了预发布环境中错误的密码。</p>
+<p>GitLab 中的第 2 层：<code>image:build</code> 的日志，包含迁移、健康检查和推送。</p>
+<p>📍 <strong>App Lab › back › Build › Jobs › image:build</strong></p>
+<p><img src="../../img/05-back-job-image-build.png" alt="image:build 的日志：检查的第 2 层" loading="lazy" /></p>
+<blockquote>
+<p><strong>速查 — 第 7 步</strong></p>
+<ul>
+<li>⚡ <strong>tests/run.php</strong>：替身，大约一秒，每条规则和每条失败路径</li>
+<li>🧪 <strong>smoke.php</strong>：真实的镜像、真实的 MySQL 和 MinIO、整个 API</li>
+<li>🌐 <strong>预发布环境</strong>：真实的环境，从外部检查</li>
+<li>✅ <strong>记住</strong>：每次修改 <code>app.php</code>，都在 <code>tests/run.php</code> 中加一项检查</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-8-步--镜像dockerfile">第 8 步 — 镜像：<code>Dockerfile</code></h2>
+<pre><code class="language-dockerfile">FROM php:8.3-cli-alpine
+RUN docker-php-ext-install pdo_mysql
+ARG APP_VERSION=dev
+ENV APP_VERSION=${APP_VERSION}
+WORKDIR /app
+COPY public public
+COPY src src
+COPY bin bin
+COPY migrations migrations
+ENV PHP_CLI_SERVER_WORKERS=4
+EXPOSE 80
+HEALTHCHECK --interval=10s --timeout=3s --retries=5 CMD wget -qO- http://127.0.0.1/api/v1/health || exit 1
+CMD [&quot;php&quot;, &quot;-d&quot;, &quot;upload_max_filesize=6M&quot;, &quot;-d&quot;, &quot;post_max_size=7M&quot;, &quot;-d&quot;, &quot;display_errors=0&quot;, &quot;-d&quot;, &quot;log_errors=1&quot;, &quot;-S&quot;, &quot;0.0.0.0:80&quot;, &quot;public/index.php&quot;]
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FROM php:8.3-cli-alpine</code></td>
+<td>从官方的 PHP 8.3 镜像开始，精简的 Alpine 版</td>
+</tr>
+<tr>
+<td><code>RUN docker-php-ext-install pdo_mysql</code></td>
+<td>加上 MySQL 驱动</td>
+</tr>
+<tr>
+<td><code>ARG</code> / <code>ENV APP_VERSION</code></td>
+<td>版本号，在构建时给出（<code>sha-…</code>）；<code>/health</code> 会报告它。这是<strong>唯一</strong>写进镜像的东西</td>
+</tr>
+<tr>
+<td><code>COPY …</code></td>
+<td>只复制四个文件夹：<code>tests/</code>、<code>scripts/</code> 和 <code>docker/</code> 留在镜像之外</td>
+</tr>
+<tr>
+<td><code>PHP_CLI_SERVER_WORKERS=4</code></td>
+<td>同时处理四个请求：一次很长的上传不会阻塞 <code>/health</code></td>
+</tr>
+<tr>
+<td><code>HEALTHCHECK</code></td>
+<td>Docker 每 10 秒请求一次 <code>/health</code>，把容器标记为 <code>healthy</code> 或不健康</td>
+</tr>
+<tr>
+<td><code>CMD … -d upload_max_filesize=6M -d post_max_size=7M</code></td>
+<td>PHP 自己的限制，略高于 API 的 5 MB，这样回答“太大”的是 API</td>
+</tr>
+<tr>
+<td><code>-d display_errors=0 -d log_errors=1</code></td>
+<td>PHP 的警告写进日志，绝不会出现在回答中</td>
+</tr>
+</tbody>
+</table></div>
+<p>同一个镜像还会运行 <code>php bin/migrate.php</code> 和 <code>php bin/smoke.php</code>：部署使用的就是镜像本身，所以执行的迁移永远是正在部署的那个版本的迁移。</p>
+<p><code>docker/ci.env</code> 存放的是 <code>image:build</code> 中临时 MySQL 和 MinIO 用的<strong>假值</strong>（<code>ci-password</code>、<code>ci-secret-key</code>……）。它们不是密钥：那些容器只存在几分钟，而且在一个私有网络上。</p>
+<p>检查通过之后，镜像以标签 <code>sha-&lt;提交&gt;</code> 推送，每个提交一个：</p>
+<p>📍 <strong>App Lab › back › Deploy › Container registry › back</strong></p>
+<p><img src="../../img/06-registry.png" alt="back 的镜像仓库：每次构建过的提交一个标签" loading="lazy" /></p>
+<blockquote>
+<p><strong>速查 — 第 8 步</strong></p>
+<ul>
+<li>🏷️ <strong>写进镜像的</strong>：只有版本号；其他一切都来自环境变量</li>
+<li>🚪 <strong>留在外面的：</strong><code>tests/</code>、<code>scripts/</code>、<code>docker/</code></li>
+<li>📏 <strong>限制</strong>：PHP 6–7 MB，API 5 MB → 回答“太大”的是 API</li>
+<li>✅ <strong>记住</strong>：同一个镜像负责服务、迁移和自我测试</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-9-步--从一次推送到预发布环境流水线和-staging-bumpsh">第 9 步 — 从一次推送到预发布环境：流水线和 <code>staging-bump.sh</code></h2>
+<p><a href="GITLAB-CI.zh.html">流水线指南</a>第 4 步逐行讲解了流水线：<code>lint</code> → <code>test:unit</code> → <code>image:build</code> → <code>staging:bump</code>，<code>暂存区：提交</code> 最后一个只在 <code>dev</code> 上运行。</p>
+<p>📍 <strong>App Lab › back › Build › Pipelines › #20</strong></p>
+<p><img src="../../img/04-back-pipeline.png" alt="back 在 dev 上的一条流水线：四个阶段" loading="lazy" /></p>
+<p><code>scripts/staging-bump.sh</code> 是通往 deploy 仓库的桥。它：</p>
+<ol>
+<li>使用令牌 <code>DEPLOY_REPO_TOKEN</code>，通过 GitLab API 读取 deploy 仓库中的 <code>staging.yml</code>。</li>
+<li>把 <code>back:</code> 这一行换成新的标签。如果这一行已经是对的，它就停下：无事可做。</li>
+<li>把文件写回去，作为一次提交 <code>例行任务（预发布环境）: </code>  <code>chore(staging): back sha-… (auto, pipeline …)</code>，同时把它读到的那个提交的 id（<code>last_commit_id</code>）交给 GitLab。如果 front 的流水线在这之间提交过，GitLab 会<strong>拒绝</strong>，而不是覆盖 front 的那一行，脚本就从新的文件重新开始，最多 3 次。</li>
+</ol>
+<p>最后这一点叫作<strong>乐观锁（optimistic lock）</strong>：不等待，不加锁，如果别人更快，就拒绝。</p>
+<p><img src="../../diagrams/back-08-optimistic-lock.zh.svg" alt="staging-bump.sh：乐观锁" loading="lazy" /></p>
+<p>这样的提交在 deploy 仓库中的样子（这里是为 front 写的一次提交；back 的提交以同样的方式修改 <code>back:</code> 那一行）：</p>
+<p>📍 <strong>App Lab › deploy › Code › Commits › 4683e69f</strong></p>
+<p><img src="../../img/08-bump-commit.png" alt="一次 bump 提交：staging.yml 中的一行" loading="lazy" /></p>
+<blockquote>
+<p><strong>速查 — 第 9 步</strong></p>
+<ul>
+<li>🚦 <strong>流水线</strong>：lint → test:unit → image:build → staging:bump（只在 dev 上）</li>
+<li>🌉 <strong>staging-bump.sh</strong>：读取 <code>staging.yml</code>，替换 <code>back:</code>，通过 API 提交</li>
+<li>🔒 <strong>last_commit_id</strong>：如果 front 先提交了，就拒绝并重试（3 次）</li>
+<li>✅ <strong>记住</strong>：back 从不部署；它只是把自己的标签写进 deploy 仓库</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-10-步--日常任务">第 10 步 — 日常任务</h2>
+<h3 id="修改一个回答">修改一个回答</h3>
+<ol>
+<li>修改 <code>src/app.php</code> 中的代码，例如 <code>/api/v1/hello</code> 的消息。</li>
+<li>在 <code>tests/run.php</code> 中修改或新增期望这个结果的检查。</li>
+<li>运行测试（第 11 步练习 1），提交，推送到 <code>dev</code>。</li>
+<li>用 <code>python status.py --wait</code> 跟踪：镜像被构建，预发布环境被更新。</li>
+</ol>
+<h3 id="修改数据库">修改数据库</h3>
+<ol>
+<li>新增 <code>migrations/003_&lt;做什么&gt;.sql</code>。绝不修改 <code>001</code> 或 <code>002</code>。</li>
+<li>在 <code>Store.php</code> 和 <code>app.php</code> 中使用新的列；加上测试。</li>
+<li>推送到 <code>dev</code>。<code>image:build</code> 在一个临时 MySQL 上执行迁移；<code>deploy:staging</code> 在预发布环境的数据库上执行。当这个发布版本到达某个实验室时，它的部署会在迁移前先备份数据库。</li>
+</ol>
+<h3 id="接受一种新的文件类型">接受一种新的文件类型</h3>
+<p>把它的类型（按 <code>finfo</code> 的叫法，例如 <code>image/webp</code>）加到 <code>src/app.php</code> 的 <code>ALLOWED_TYPES</code> 中，在 <code>tests/run.php</code> 中加一项检查，并修改 <code>type_not_allowed</code> 错误的那句话。</p>
+<h3 id="在你的电脑上运行-back">在你的电脑上运行 back</h3>
+<p>见练习 2：一条 <code>docker run</code> 命令，不需要安装 PHP。</p>
+<blockquote>
+<p><strong>速查 — 第 10 步</strong></p>
+<ul>
+<li>✏️ <strong>修改代码：</strong><code>app.php</code> + <code>tests/run.php</code> → 测试 → 推送到 <code>dev</code></li>
+<li>🗄️ <strong>修改数据库结构</strong>：新增一个 <code>migrations/00N_….sql</code>，绝不修改旧的</li>
+<li>✅ <strong>记住</strong>：每次修改都会先自动到达预发布环境</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-11-步--自己动手试试">第 11 步 — 自己动手试试</h2>
+<p>在 <code>repos/back</code> 中的 PowerShell 里运行。</p>
+<ol>
+<li><strong>运行单元测试</strong>，在一个 PHP 容器中：<pre><code class="language-powershell">docker run --rm -v &quot;${PWD}:/app&quot; -w /app php:8.3-cli-alpine php tests/run.php
+</code></pre>
+有 55 行以 <code>ok</code> 开头。修改某项检查期望的消息，再运行一次，看它显示 <code>FAIL</code> 并以退出码 1 结束，然后用 <code>git checkout tests/run.php</code> 撤销。</li>
+<li><strong>从源代码运行 back</strong>，地址 http://127.0.0.1:8000 ：<pre><code class="language-powershell">docker run -d --rm --name back-try -v &quot;${PWD}:/app&quot; -w /app -p 127.0.0.1:8000:8000 php:8.3-cli-alpine php -S 0.0.0.0:8000 public/index.php
+</code></pre>
+打开 http://127.0.0.1:8000/api/v1/health （<code>{&quot;status&quot;:&quot;ok&quot;,&quot;version&quot;:&quot;dev&quot;}</code>）和 http://127.0.0.1:8000/api/v1/hello （<code>&quot;database&quot;:{&quot;status&quot;:&quot;not_configured&quot;}</code>）。然后 http://127.0.0.1:8000/api/v1/documents 会回答 <code>503</code>，代码是 <code>no_database</code>：没有配置数据库，back 如实说明，而不是崩溃。用 <code>docker stop back-try</code> 停止它。</li>
+<li><strong>询问预发布环境的 back</strong>，在它的容器里：<pre><code class="language-powershell">docker exec app-staging-back-1 wget -qO- http://127.0.0.1/api/v1/hello
+</code></pre>
+你会看到 <code>&quot;environment&quot;:&quot;staging&quot;</code>、版本号，以及 <code>&quot;migrations&quot;:2</code>：两个迁移都已执行。</li>
+<li><strong>阅读最近一个镜像的冒烟测试</strong>：在 <code>devops-lab</code> 中运行 <code>python status.py --log back image:build 200 | Select-String &quot;ok |FAIL&quot;</code>。</li>
+<li><strong>阅读一个文件的历史</strong>：<code>git log --oneline -- src/app.php</code>。</li>
+</ol>
+<hr />
+<h2 id="第-12-步--术语">第 12 步 — 术语</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>术语</th>
+<th>含义</th>
+<th>在这个仓库中</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>API</td>
+<td>回答其他程序请求的程序</td>
+<td><code>/api/v1/…</code></td>
+</tr>
+<tr>
+<td>路由（route）</td>
+<td>API 回答的一个地址 + 一个方法</td>
+<td><code>GET /api/v1/documents</code></td>
+</tr>
+<tr>
+<td>JSON</td>
+<td>回答所用的文本格式</td>
+<td><code>{&quot;status&quot;:&quot;ok&quot;}</code></td>
+</tr>
+<tr>
+<td>环境变量</td>
+<td>程序启动时交给它的设置</td>
+<td><code>DATABASE_URL</code>、<code>S3_BUCKET</code></td>
+</tr>
+<tr>
+<td>预处理语句</td>
+<td>带 <code>?</code> 的 SQL，值分开发送</td>
+<td><code>Store.php</code></td>
+</tr>
+<tr>
+<td>迁移（migration）</td>
+<td>修改数据库结构的一个 SQL 文件，只执行一次</td>
+<td><code>migrations/002_…</code></td>
+</tr>
+<tr>
+<td>对象存储 / 存储桶 / 键</td>
+<td>文件存放的地方；装文件的容器；一个文件的名字</td>
+<td>MinIO、<code>app-staging-media</code>、<code>documents/…</code></td>
+</tr>
+<tr>
+<td>Signature V4</td>
+<td>S3 请求证明自己是谁发出的方式</td>
+<td><code>S3Client::authorization()</code></td>
+</tr>
+<tr>
+<td>替身（fake）</td>
+<td>测试中代替数据库或存储的对象</td>
+<td><code>FakeStore</code></td>
+</tr>
+<tr>
+<td>冒烟测试（smoke test）</td>
+<td>对正在运行的程序的主要功能快速走一遍</td>
+<td><code>bin/smoke.php</code></td>
+</tr>
+<tr>
+<td>乐观锁</td>
+<td>只有在你读取之后没人改过时才写入</td>
+<td><code>last_commit_id</code></td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="第-13-步--每个初学者都会犯的错误">第 13 步 — 每个初学者都会犯的错误</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>现象</th>
+<th>原因</th>
+<th>解决办法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>php: command not found</code>（或无法识别）</td>
+<td>电脑上没有安装 PHP</td>
+<td>使用第 11 步中的容器命令</td>
+</tr>
+<tr>
+<td>一个小修改之后 <code>test:unit</code> 失败</td>
+<td>某项检查仍然期望旧的行为</td>
+<td>在同一次提交中更新 <code>tests/run.php</code> 中的检查</td>
+</tr>
+<tr>
+<td>在你的电脑上得到 <code>503 no_database</code></td>
+<td>没有 <code>DATABASE_URL</code>：back 单独运行时这是正常的</td>
+<td>只有预发布环境、实验室和<a href="DEV.zh.html">开发环境</a>有数据库</td>
+</tr>
+<tr>
+<td>一个改了名字的文件得到 <code>415 type_not_allowed</code></td>
+<td>类型从内容中读取，而不是从名字</td>
+<td>发送一个真正的 PNG、JPEG、GIF、PDF 或文本文件</td>
+</tr>
+<tr>
+<td><code>413 file_too_large</code></td>
+<td>超过 5 MB</td>
+<td>换一个小一点的文件，或者同时修改 <code>MAX_FILE_BYTES</code> 和 Dockerfile 中的限制</td>
+</tr>
+<tr>
+<td><code>DATABASE_URL must look like mysql://…</code></td>
+<td>地址格式不对</td>
+<td>检查协议、主机和数据库名</td>
+</tr>
+<tr>
+<td>一次数据库结构修改在预发布环境中生效，在实验室中却没有</td>
+<td>修改了一个已合并的迁移：实验室已经用这个名字执行过它</td>
+<td>撤销这次修改；把改动放进一个新的迁移</td>
+</tr>
+<tr>
+<td><code>deploy:staging</code> 中出现 <code>migration 003_… failed</code></td>
+<td>SQL 写错了</td>
+<td>在合并<strong>之前</strong>修改同一个文件；在此期间预发布环境保持它的版本</td>
+</tr>
+<tr>
+<td><code>staging:bump</code> 以 <code>HTTP 401</code> 失败</td>
+<td><code>DEPLOY_REPO_TOKEN</code> 过期或错误</td>
+<td><a href="BOOTSTRAP.zh.html">搭建 GitLab</a>第 14 步</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="在真实项目中">在真实项目中</h2>
+<p>真实的 back 更大，并且依靠工具：用框架处理路由，用官方 SDK 访问存储，用 PHPUnit 做测试，在流水线中做静态分析，用一个迁移库。这个仓库中的思路可以原样带过去：一个镜像用于所有环境，设置来自环境变量，检查基于内容，先存文件再写记录，预处理语句，永不修改的迁移，以及从快到真实的三个层次的测试。</p>
+
+<footer>由 <code>docs/local/BACK.zh.md</code> 生成。请修改 Markdown 文件，然后重新运行 <code>python docs/html/build_html.py</code>。</footer>
+</main>
+</div>
+</body>
+</html>

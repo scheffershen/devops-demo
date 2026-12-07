@@ -1,0 +1,49 @@
+# Overlay for compose/prod/compose.yml. All published test ports use ephemeral loopback bindings.
+services:
+  front:
+    ports: !reset []
+  mysql:
+    image: mysql:8.4.13
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      MYSQL_DATABASE: drill
+      MYSQL_USER: drill
+      MYSQL_PASSWORD: disposable
+    networks: [db]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
+      interval: 2s
+      timeout: 2s
+      retries: 45
+  gateway:
+    image: haproxy:3.0-alpine
+    volumes:
+      - ${DRILL_DIR}/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    ports: ["127.0.0.1::8080"]
+    networks: [internal]
+    depends_on: [front]
+  prometheus:
+    image: prom/prometheus:v3.15.1
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--web.enable-remote-write-receiver"]
+    volumes:
+      - ${DRILL_FIXTURES}/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ${DRILL_RULES}:/etc/prometheus/rules:ro
+    ports: ["127.0.0.1::9090"]
+    networks: [internal]
+  alloy:
+    image: grafana/alloy:v1.21.3
+    command: ["run", "/etc/alloy/config.alloy"]
+    environment:
+      AGENT_HOST: drill-site
+      PROMETHEUS_URL: http://prometheus:9090/api/v1/write
+      LOKI_URL: http://127.0.0.1:3100/loki/api/v1/push
+    volumes:
+      - ${DRILL_ALLOY}:/etc/alloy/config.alloy:ro
+      - ${DRILL_DIR}/metrics:/var/lib/app-metrics:ro
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+    networks: [internal]
+networks:
+  db:
+    name: ${DRILL_PROJECT}-db
+    external: false

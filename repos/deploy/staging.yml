@@ -1,0 +1,5 @@
+# Pair of versions deployed on staging (https://staging.localhost, through the gateway).
+# Written by the `staging:bump` jobs of back and front (commits by the pipeline bot). Never `latest`.
+# On every change of this file on main, the pipeline deploys this pair, then runs the smoke tests.
+front: sha-bf51cf88
+back: sha-0c65f275

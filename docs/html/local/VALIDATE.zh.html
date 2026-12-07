@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>部署之前先检查：一步一步看 validate.sh</title>
+<style>
+:root { --fg:#1f2328; --muted:#59636e; --line:#d1d9e0; --soft:#f6f8fa; --accent:#0969da; --quote:#eef6ff; }
+* { box-sizing: border-box; }
+html { scroll-padding-top: 16px; }
+body { margin: 0; color: var(--fg); background: #fff; line-height: 1.75; font-size: 16px;
+  font-family: -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC",
+  "Helvetica Neue", Arial, sans-serif; }
+.layout { display: flex; max-width: 1400px; margin: 0 auto; }
+nav.toc { position: sticky; top: 0; align-self: flex-start; width: 270px; flex: none; max-height: 100vh; overflow: auto;
+  padding: 24px 16px 24px 24px; font-size: 14px; border-right: 1px solid var(--line); }
+nav.toc .home { display: block; margin-bottom: 12px; font-weight: 600; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; }
+nav.toc li { margin: 4px 0; line-height: 1.45; }
+nav.toc a { color: var(--muted); text-decoration: none; }
+nav.toc a:hover { color: var(--accent); }
+main { flex: 1; min-width: 0; padding: 24px 48px 64px; max-width: 1100px; }
+h1, h2, h3, h4 { line-height: 1.35; margin: 1.6em 0 .6em; }
+h1 { font-size: 2em; margin-top: .4em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h2 { font-size: 1.5em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h3 { font-size: 1.25em; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+p, ul, ol, blockquote, pre, .table { margin: 0 0 1em; }
+code { font-family: Consolas, "SFMono-Regular", Menlo, "Microsoft YaHei", monospace; font-size: .88em;
+  background: rgba(175,184,193,.2); padding: .15em .35em; border-radius: 5px; }
+pre { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow: auto;
+  line-height: 1.5; }
+pre code { background: none; padding: 0; font-size: .86em; }
+blockquote { margin-left: 0; padding: 10px 16px; background: var(--quote); border-left: 4px solid var(--accent);
+  border-radius: 0 8px 8px 0; }
+blockquote > :last-child { margin-bottom: 0; }
+.table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .95em; }
+th, td { border: 1px solid var(--line); padding: 6px 12px; vertical-align: top; text-align: left; }
+th { background: var(--soft); font-weight: 600; }
+tr:nth-child(2n) td { background: #fbfcfd; }
+img { max-width: 100%; height: auto; }
+p > img:only-child { display: block; margin: 8px auto; border: 1px solid var(--line); border-radius: 10px; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
+@media (max-width: 900px) { nav.toc { display: none; } main { padding: 16px 20px 48px; } }
+@media print { nav.toc { display: none; } main { max-width: none; padding: 0; } a { color: inherit; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc"><a class="home" href="../index.html">← 全部指南</a>
+<ol>
+<li><a href="#第-1-步--为什么部署之前要检查">第 1 步 — 为什么部署之前要检查？</a></li>
+<li><a href="#第-2-步--它读取什么需要什么">第 2 步 — 它读取什么，需要什么</a></li>
+<li><a href="#第-3-步--在你的电脑上运行它">第 3 步 — 在你的电脑上运行它</a></li>
+<li><a href="#第-4-步--检查-1-和-2固定的标签">第 4 步 — 检查 1 和 2：固定的标签</a></li>
+<li><a href="#第-5-步--检查-3每个实验室的文件">第 5 步 — 检查 3：每个实验室的文件</a></li>
+<li><a href="#第-6-步--什么都不能用两次">第 6 步 — 什么都不能用两次</a></li>
+<li><a href="#第-7-步--检查-4-和-5compose-文件">第 7 步 — 检查 4 和 5：Compose 文件</a></li>
+<li><a href="#第-8-步--检查-6网关的配置">第 8 步 — 检查 6：网关的配置</a></li>
+<li><a href="#第-9-步--读懂结果">第 9 步 — 读懂结果</a></li>
+<li><a href="#第-10-步--在流水线中">第 10 步 — 在流水线中</a></li>
+<li><a href="#第-11-步--阅读代码">第 11 步 — 阅读代码</a></li>
+<li><a href="#第-12-步--动手试试">第 12 步 — 动手试试</a></li>
+<li><a href="#第-13-步--命令速查表">第 13 步 — 命令速查表</a></li>
+<li><a href="#第-14-步--术语">第 14 步 — 术语</a></li>
+<li><a href="#第-15-步--每个初学者都会犯的错误">第 15 步 — 每个初学者都会犯的错误</a></li>
+<li><a href="#在真实项目中">在真实项目中</a></li>
+</ol>
+</nav>
+<main>
+<h1 id="部署之前先检查一步一步看-validatesh">部署之前先检查：一步一步看 <code>validate.sh</code></h1>
+<p><a href="../../local/VALIDATE.md">English</a> · <strong>中文</strong> · 返回<a href="TUTORIAL.zh.html">教程</a></p>
+<p>deploy 仓库中的文件决定了什么在哪里运行：哪些版本上预发布环境，有哪些实验室，网关如何为访客选路。其中任何一个文件里的一个笔误，都可能让部署在真实服务器上进行到一半就失败。<code>validate.sh</code> 会读取所有这些文件，并在任何东西被部署<strong>之前</strong>检查它们，大约 5 秒，不碰任何服务器，也不需要任何秘密。本指南解释它的六项检查，真实地运行它，并故意弄坏仓库的一个副本，让你看到每一条错误信息。你不需要任何 shell 基础。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>方式</th>
+<th>命令或操作</th>
+<th>它做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>在你的电脑上</td>
+<td><code>docker run … sh scripts/validate.sh</code>（第 3 步）</td>
+<td>在你提交之前检查你的文件</td>
+</tr>
+<tr>
+<td>推送一个分支或打开一个合并请求</td>
+<td><code>git push</code></td>
+<td>一条只有 <code>validate</code> 一个作业的流水线</td>
+</tr>
+<tr>
+<td>推送到 <code>main</code></td>
+<td><code>git push</code>（或合并）</td>
+<td>先运行 <code>validate</code>；只有它是绿色时部署才开始</td>
+</tr>
+</tbody>
+</table></div>
+<p><img src="../../diagrams/validate-01-six-checks.zh.svg" alt="validate.sh：六项检查，按顺序进行，不碰任何服务器" loading="lazy" /></p>
+<p><strong>怎么读这份指南。</strong> 流程图使用教程的配色（黄色：你，紫色：检查和流水线，灰色：网关，绿色：成功，红色：错误）。每一步都以一个<strong>速查</strong>框结束；第 13 步汇总所有命令。脚本是 <code>repos/deploy/scripts/validate.sh</code>；<a href="DEPLOY.zh.html">deploy 仓库</a>指南解释了它检查的那些文件。</p>
+<hr />
+<h2 id="第-1-步--为什么部署之前要检查">第 1 步 — 为什么部署之前要检查？</h2>
+<p>假设 <code>staging.yml</code> 写着 <code>front: sha-ce78123</code>（少了一个字符）。如果没有检查，流水线会开始部署，向镜像仓库要一个不存在的镜像，然后在中途失败，预发布环境只更新了一半。有了 <code>validate</code>，同样的错误会让流水线在它的<strong>第一个</strong>作业就变红，那时什么都还没动。</p>
+<p>这个思路有一个名字：<strong>快速失败</strong>（fail fast）。便宜的检查先运行，每次修改都运行；又慢又有风险的工作（服务器、数据库、部署）只在它们之后运行。这就像在把一封信印一千份之前先做拼写检查。</p>
+<p><code>validate.sh</code> 只能检查文件<strong>写了什么</strong>，而不能检查服务器会不会同意：它不知道一个镜像是否真的存在于镜像仓库中，也不知道某个端口在你的电脑上是否空闲。这些会在之后由真正干活的作业发现。</p>
+<blockquote>
+<p><strong>速查 — 第 1 步</strong></p>
+<ul>
+<li>🚦 <strong>快速失败：</strong> 便宜的检查在前，服务器在后</li>
+<li>📄 <strong>检查文件：</strong> 检查它们写了什么，而不是服务器会做什么</li>
+<li>✅ <strong>记住：</strong> <code>validate</code> 变红意味着什么都没被动过</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-2-步--它读取什么需要什么">第 2 步 — 它读取什么，需要什么</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>文件</th>
+<th>检查什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>staging.yml</code></td>
+<td>预发布环境上那一对版本的两个标签（检查 1）</td>
+</tr>
+<tr>
+<td><code>releases/*.yml</code></td>
+<td>每个发布版本的标签（检查 2）</td>
+</tr>
+<tr>
+<td><code>clients/&lt;lab&gt;/instance.yml</code></td>
+<td>每个实验室的设置（检查 3）</td>
+</tr>
+<tr>
+<td><code>.gitlab-ci.yml</code></td>
+<td>每个实验室都有它的作业（检查 3）</td>
+</tr>
+<tr>
+<td><code>compose/staging/compose.yml</code>、<code>compose/prod/compose.yml</code></td>
+<td>没有 <code>latest</code>，并且是有效的 Compose 文件（检查 4 和 5）</td>
+</tr>
+<tr>
+<td><code>scripts/gateway-render.sh</code></td>
+<td>它写出的网关配置（检查 6）</td>
+</tr>
+</tbody>
+</table></div>
+<p>它只需要一个小型 Linux 的工具：<code>sh</code>、<code>grep</code>、<code>sed</code>，再加上 <code>docker</code>（向 Docker Compose 和 HAProxy 征求意见）和 <code>openssl</code>（用于检查 6）。它<strong>不需要任何秘密</strong>：没有密码、密钥或令牌。这就是为什么它可以在任何分支和任何合并请求上运行，即使提交者没有部署权限。</p>
+<p>它还使用 <code>scripts/lib.sh</code> 中的两个辅助函数：<code>yaml_get 文件 键</code> 读取一行 <code>key: value</code>，<code>title 文本</code> 打印一个醒目的步骤标题，比如 <code>===== clients =====</code>。</p>
+<blockquote>
+<p><strong>速查 — 第 2 步</strong></p>
+<ul>
+<li>📄 <strong>读取：</strong> staging.yml、releases/、clients/、compose/、gateway-render.sh、.gitlab-ci.yml</li>
+<li>🧰 <strong>需要：</strong> sh、grep、sed、docker、openssl</li>
+<li>🔓 <strong>不需要秘密：</strong> 在每个分支上都安全</li>
+<li>✅ <strong>记住：</strong> 辅助函数来自 <code>scripts/lib.sh</code></li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-3-步--在你的电脑上运行它">第 3 步 — 在你的电脑上运行它</h2>
+<p>在 PowerShell 中，进入 <code>repos/deploy</code>：</p>
+<pre><code class="language-powershell">docker run --rm -v &quot;${PWD}:/repo&quot; -w /repo -v /var/run/docker.sock:/var/run/docker.sock docker:29.9.3-cli sh -c &quot;apk add --no-cache openssl &gt;/dev/null &amp;&amp; sh scripts/validate.sh&quot;
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>部分</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>docker run --rm</code></td>
+<td>启动一个一次性容器，结束时删除</td>
+</tr>
+<tr>
+<td><code>-v &quot;${PWD}:/repo&quot; -w /repo</code></td>
+<td>把当前文件夹以 <code>/repo</code> 的名字给它看，并从那里开始</td>
+</tr>
+<tr>
+<td><code>-v /var/run/docker.sock:…</code></td>
+<td>让它能和你的 Docker 对话，以运行 Compose 和 HAProxy</td>
+</tr>
+<tr>
+<td><code>docker:29.9.3-cli</code></td>
+<td>和流水线作业相同的镜像：同样的工具，同样的结果</td>
+</tr>
+<tr>
+<td><code>apk add --no-cache openssl</code></td>
+<td>加上 <code>openssl</code>，就像作业在运行脚本之前做的那样</td>
+</tr>
+<tr>
+<td><code>sh scripts/validate.sh</code></td>
+<td>脚本本身</td>
+</tr>
+</tbody>
+</table></div>
+<p>为什么用容器而不是 Git Bash？流水线正是在这个镜像中运行脚本的，所以这里是绿色，那里的作业也会是绿色。在 Git Bash 中，检查 6 也会出问题：Windows 上的 <code>openssl</code> 看不懂 <code>/tmp/…</code> 这样的路径。</p>
+<p>在仓库当前状态下的真实输出：</p>
+<pre><code>===== staging.yml =====
+front: sha-ce78123c
+back: sha-d07c2d11
+
+===== releases =====
+releases/1.0.0.yml ok
+releases/1.1.0.yml ok
+
+===== clients =====
+demo ok (release 1.1.0)
+
+===== no 'latest' in compose files =====
+ok
+
+===== docker compose config =====
+compose/staging ok
+compose/prod ok
+
+===== gateway configuration =====
+backend no-site
+backend staging
+backend lab-demo
+listen ssh-demo
+
+Everything is valid.
+</code></pre>
+<p>每个 <code>=====</code> 标题就是一项检查。最后一行 <code>Everything is valid.</code>（一切有效），以及退出码 <code>0</code>（PowerShell 把它放在 <code>$LASTEXITCODE</code> 中），就是流水线所看的东西。</p>
+<blockquote>
+<p><strong>速查 — 第 3 步</strong></p>
+<ul>
+<li>🐳 <strong>运行：</strong> 在 <code>repos/deploy</code> 中执行那行 <code>docker run … docker:29.9.3-cli … validate.sh</code></li>
+<li>🧪 <strong>和作业相同的镜像：</strong> 相同的结果</li>
+<li>✅ <strong>记住：</strong> <code>Everything is valid.</code> + 退出码 0 = 绿色</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-4-步--检查-1-和-2固定的标签">第 4 步 — 检查 1 和 2：固定的标签</h2>
+<p><code>staging.yml</code> 和 <code>releases/*.yml</code> 中的每个镜像标签都必须是以下两种形式之一：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>形式</th>
+<th>例子</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sha-</code> + 8 个十六进制字符</td>
+<td><code>sha-ce78123c</code></td>
+<td>由那个提交构建的镜像</td>
+</tr>
+<tr>
+<td><code>vX.Y.Z</code></td>
+<td><code>v1.1.0</code></td>
+<td>一个已发布的版本</td>
+</tr>
+</tbody>
+</table></div>
+<p>其他任何形式都会被拒绝，尤其是 <strong><code>latest</code></strong>。<code>latest</code> 是一个会移动的标签：今天它指向一个镜像，明天指向另一个。部署 <code>latest</code> 无法重复，无法回滚，也没有人能说清楚正在运行的是什么。固定的标签永远指同一个镜像。</p>
+<p>下面是 <code>staging.yml</code> 中写 <code>front: latest</code> 时发生的事（仓库的一个被弄坏的副本，真实输出）：</p>
+<pre><code>===== staging.yml =====
+front: latest
+ERROR: staging.yml: front: 'latest' is not sha-&lt;8 hex&gt; or vX.Y.Z (never latest)
+back: sha-d07c2d11
+</code></pre>
+<blockquote>
+<p><strong>速查 — 第 4 步</strong></p>
+<ul>
+<li>🏷️ <strong>允许：</strong> <code>sha-xxxxxxxx</code> 或 <code>vX.Y.Z</code></li>
+<li>🚫 <strong>绝不：</strong> 会移动的 <code>latest</code></li>
+<li>✅ <strong>记住：</strong> 固定的标签可以重复部署，也可以回滚</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-5-步--检查-3每个实验室的文件">第 5 步 — 检查 3：每个实验室的文件</h2>
+<p>对 <code>clients/</code> 下的每个文件夹，脚本读取 <code>instance.yml</code> 并检查：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>规则</th>
+<th>为什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>键 <code>name</code>、<code>release</code>、<code>vm_template</code>、<code>ssh_port</code>、<code>host</code>、<code>bucket</code> 都存在</td>
+<td>每个部署作业都要读取它们</td>
+</tr>
+<tr>
+<td><code>releases/&lt;release&gt;.yml</code> 存在</td>
+<td>否则实验室会部署一个没有人记录过的版本</td>
+</tr>
+<tr>
+<td><code>host</code> 是一个主机名：小写字母、数字、短横线、点</td>
+<td>网关和证书需要一个真正的名字</td>
+</tr>
+<tr>
+<td><code>ssh_port</code> 是 1024 到 65535 之间的数字</td>
+<td>更小的端口保留给系统</td>
+</tr>
+<tr>
+<td><code>bucket</code> 是有效的 S3 名称：3 到 63 个小写字母、数字、点、短横线</td>
+<td>MinIO 拒绝其他名称</td>
+</tr>
+<tr>
+<td><code>1 &lt;= replicas &lt;= max_replicas &lt;= 8</code>（两者都可选，默认为 1）</td>
+<td>网关每个站点只有 8 个位置</td>
+</tr>
+<tr>
+<td><code>.gitlab-ci.yml</code> 中包含 <code>lab: &lt;lab&gt;</code></td>
+<td>没有它，实验室就没有部署按钮</td>
+</tr>
+<tr>
+<td>主机名、端口和存储桶没有被其他任何东西使用</td>
+<td>第 6 步</td>
+</tr>
+</tbody>
+</table></div>
+<p>一个被弄坏的副本，在 <code>clients/demo/instance.yml</code> 中有四个错误（<code>release: 1.2.0</code>、<code>host: Demo.Localhost</code>、<code>ssh_port: 8404</code>、<code>replicas: 9</code>），真实输出：</p>
+<pre><code>===== clients =====
+ERROR: demo: release '1.2.0' has no file releases/1.2.0.yml
+ERROR: demo: host 'Demo.Localhost' is not a host name (lower case letters, digits, dashes, dots)
+ERROR: demo: ssh_port 8404 is already used on the gateway
+ERROR: demo: replicas '9' and max_replicas '4' must be numbers with 1 &lt;= replicas &lt;= max_replicas &lt;= 8
+demo: 4 error(s)
+</code></pre>
+<p>有两点要注意：</p>
+<ul>
+<li><strong>四个错误一次全部报告。</strong> 脚本不会在第一个错误处停下：它把错误计数然后继续，所以你可以一次全部改好。</li>
+<li><strong>最后一行总结这个实验室：</strong> <code>demo: 4 error(s)</code>（4 个错误）。没有错误的实验室则以 <code>demo ok (release 1.1.0)</code> 结尾，发布文件也一样（<code>releases/1.1.0.yml ok</code>）。</li>
+</ul>
+<blockquote>
+<p><strong>速查 — 第 5 步</strong></p>
+<ul>
+<li>📋 <strong>必需的键：</strong> name、release、vm_template、ssh_port、host、bucket</li>
+<li>🔢 <strong>范围：</strong> 端口 1024–65535 · replicas 1 到 8</li>
+<li>🧾 <strong>发布文件和 CI 的 include</strong> 必须存在</li>
+<li>✅ <strong>记住：</strong> 每个实验室都以 <code>&lt;lab&gt; ok</code> 或 <code>&lt;lab&gt;: N error(s)</code> 结尾</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-6-步--什么都不能用两次">第 6 步 — 什么都不能用两次</h2>
+<p><img src="../../diagrams/validate-03-already-used.zh.svg" alt="三张“已被占用”的清单：实验室不能重复使用其中的值" loading="lazy" /></p>
+<p>两个同名的站点，或者两个在同一个网关端口后面的实验室，会互相遮挡。所以脚本维护三张“已被占用”的清单，并在检查完每个实验室之后把它的值加进去：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>清单</th>
+<th>一开始就有</th>
+<th>为什么是这些</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>主机名</td>
+<td><code>staging.localhost</code></td>
+<td>预发布环境的站点</td>
+</tr>
+<tr>
+<td>网关端口</td>
+<td><code>80</code>、<code>443</code>、<code>8404</code></td>
+<td>网关的网页端口和它的状态页面</td>
+</tr>
+<tr>
+<td>存储桶</td>
+<td><code>app-staging-media</code></td>
+<td>预发布环境的存储桶</td>
+</tr>
+</tbody>
+</table></div>
+<p>这就是第 5 步中 <code>ssh_port: 8404</code> 被拒绝的原因：状态页面已经在用它了。</p>
+<p>添加实验室时的一个经典错误，是复制一个已有的文件夹却忘了修改它。一个被弄坏的副本，<code>clients/demo2</code> 是从 <code>clients/demo</code> 复制来的，真实输出：</p>
+<pre><code>===== clients =====
+demo ok (release 1.1.0)
+ERROR: demo2: host 'demo.localhost' is already used by another site
+ERROR: demo2: ssh_port 2222 is already used on the gateway
+ERROR: demo2: bucket 'app-demo-media' is already used by another environment
+demo2: 4 error(s)
+ERROR: demo2: no include of ci/labo.yml with 'lab: demo2' in .gitlab-ci.yml
+</code></pre>
+<p>（第四行 <code>ERROR</code> 出现在总结之后，只是因为两个输出流在屏幕上混在了一起：见第 9 步。）</p>
+<p>四个错误，每个对应一件要做的事：一个新的主机名，一个新的端口，一个新的存储桶，以及 <code>.gitlab-ci.yml</code> 中这个实验室的那一行（<a href="DEPLOY.zh.html">deploy 仓库</a>列出了添加实验室的每一步）。</p>
+<blockquote>
+<p><strong>速查 — 第 6 步</strong></p>
+<ul>
+<li>📒 <strong>三张清单：</strong> 主机名、网关端口、存储桶</li>
+<li>🚫 <strong>一开始就被占用：</strong> staging.localhost · 80、443、8404 · app-staging-media</li>
+<li>✅ <strong>记住：</strong> 复制来的实验室文件夹需要新的主机名、端口和存储桶</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-7-步--检查-4-和-5compose-文件">第 7 步 — 检查 4 和 5：Compose 文件</h2>
+<p><strong>检查 4</strong> 在 <code>compose/</code> 中搜索任何 <code>image: …:latest</code>，原因同第 4 步。</p>
+<p><strong>检查 5</strong> 请 Docker Compose 本身判断每个文件是否有效：</p>
+<pre><code>docker compose -f compose/staging/compose.yml config -q
+</code></pre>
+<p><code>config</code> 读取文件，填入变量并检查它的结构；<code>-q</code>（quiet，安静）在一切正常时什么都不打印。真正的值（密码、标签）只在部署期间才存在，所以脚本给出<strong>假的</strong>值，比如 <code>BACK_TAG=sha-00000000</code> 和 <code>DB_PASSWORD=x</code>：足以检查结构，而不需要任何秘密。</p>
+<p>一个被弄坏的副本，<code>compose/prod/compose.yml</code> 中有一个镜像固定为 <code>latest</code>，<code>compose/staging/compose.yml</code> 中 <code>back:</code> 前面用了一个<strong>制表符</strong>（Tab）而不是空格，真实输出：</p>
+<pre><code>===== no 'latest' in compose files =====
+compose/prod/compose.yml:12:    image: busybox:latest
+
+ERROR: an image is pinned to latest
+===== docker compose config =====
+yaml: line 8: found character that cannot start any token
+ERROR: compose/staging/compose.yml is invalid
+compose/prod ok
+</code></pre>
+<p><code>found character that cannot start any token</code>（发现了一个不能作为任何记号开头的字符）是 YAML 说“这里有个制表符”的方式：YAML 只允许用空格缩进。去第 8 行找。</p>
+<blockquote>
+<p><strong>速查 — 第 7 步</strong></p>
+<ul>
+<li>🔍 <strong>检查 4：</strong> <code>compose/</code> 中没有 <code>image: …:latest</code></li>
+<li>🐳 <strong>检查 5：</strong> 用假的值运行 <code>docker compose config -q</code></li>
+<li>✅ <strong>记住：</strong> “cannot start any token” = YAML 中有制表符</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-8-步--检查-6网关的配置">第 8 步 — 检查 6：网关的配置</h2>
+<p>网关的配置并不存放在仓库中：<code>scripts/gateway-render.sh</code> 根据实验室的文件把它<strong>写出来</strong>（<a href="GATEWAY-RENDER.zh.html">写出网关的配置</a>）。检查 6 确保 HAProxy 会接受它写出的东西：</p>
+<ol>
+<li>把配置写到一个临时文件中。</li>
+<li>用 <code>openssl</code> 生成一个一次性证书（如果证书文件不存在，HAProxy 会拒绝读取配置；真正的证书永远不离开网关）。</li>
+<li>启动网关自己的镜像 <code>haproxy:3.0-alpine</code>，运行 <code>haproxy -c</code>（c 表示 check，检查）：它读取配置然后停止，不启动任何东西。</li>
+<li>如果 HAProxy 满意，就打印它找到的路由（<code>backend …</code>、<code>listen …</code>）。</li>
+</ol>
+<p>文件是通过 HAProxy 容器的输入传过去的，而不是通过共享文件夹：这个容器是由你的 Docker 在作业容器旁边启动的，看不到作业的文件夹。</p>
+<p><strong>只有当检查 1 到 5 什么都没发现时，检查 6 才会运行</strong>，否则它会打印 <code>skipped: fix the errors above first</code>（跳过：先修正上面的错误）：一个坏掉的实验室文件会生成坏掉的配置，而 HAProxy 的信息只会重复第一个错误。</p>
+<p>一个被弄坏的副本，<code>scripts/gateway-render.sh</code> 中有一个笔误（<code>balance roundrbin</code>），真实输出：</p>
+<pre><code>===== gateway configuration =====
+[NOTICE]   (1) : haproxy version is 3.0.31-f286fee
+[ALERT]    (1) : config : parsing [/tmp/haproxy.cfg:61] : balance only supports 'roundrobin', 'static-rr', 'leastconn', … options.
+[ALERT]    (1) : config : parsing [/tmp/haproxy.cfg:68] : balance only supports 'roundrobin', 'static-rr', 'leastconn', … options.
+[ALERT]    (1) : config : Error(s) found in configuration file : /tmp/haproxy.cfg
+[ALERT]    (1) : config : Fatal errors found in configuration.
+ERROR: HAProxy refuses the configuration written by scripts/gateway-render.sh
+</code></pre>
+<p>行号（61、68）是<strong>写出来的</strong>配置的行号，而不是 <code>gateway-render.sh</code> 的行号。要看那个文件，把它打印出来：</p>
+<pre><code class="language-powershell">docker run --rm -v &quot;${PWD}:/repo&quot; -w /repo docker:29.9.3-cli sh scripts/gateway-render.sh
+</code></pre>
+<p>第 61 行是路由 <code>staging</code> 中的 <code>balance</code>，第 68 行是 <code>lab-demo</code> 中同样的那一行：模板中的一个笔误，坏了两条路由。</p>
+<blockquote>
+<p><strong>速查 — 第 8 步</strong></p>
+<ul>
+<li>🧩 用 gateway-render.sh <strong>写出</strong>，然后在网关的镜像中运行 <strong><code>haproxy -c</code></strong></li>
+<li>🔐 <strong>一次性证书：</strong> 真正的证书留在网关上</li>
+<li>⏭️ 检查 1–5 有错误时<strong>跳过</strong></li>
+<li>✅ <strong>记住：</strong> HAProxy 的行号指向写出来的文件</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-9-步--读懂结果">第 9 步 — 读懂结果</h2>
+<p>最后，脚本要么打印 <code>Everything is valid.</code> 并以退出码 <strong>0</strong> 结束，要么打印 <code>N error(s).</code> 并以退出码 <strong>1</strong> 结束。GitLab 只根据这个数字把作业标为绿色或红色。</p>
+<p><code>ERROR</code> 行进入错误输出流（<code>stderr</code>），其他行进入正常输出流（<code>stdout</code>）。终端会显示两者，但不一定按它们被写出的顺序。在一次被弄坏的运行中，计数提前出现了：</p>
+<pre><code>===== docker compose config =====
+compose/staging ok
+5 error(s).
+compose/prod ok
+</code></pre>
+<p>这没有问题：计数仍然是脚本做的最后一件事。当顺序看起来奇怪时，自己数一数 <code>ERROR</code> 行。</p>
+<blockquote>
+<p><strong>速查 — 第 9 步</strong></p>
+<ul>
+<li>✅ <strong>0：</strong> <code>Everything is valid.</code> · ❌ <strong>1：</strong> <code>N error(s).</code></li>
+<li>🔀 <strong>两个输出流：</strong> ERROR 行可能不按顺序出现</li>
+<li>✅ <strong>记住：</strong> 退出码决定绿色还是红色</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-10-步--在流水线中">第 10 步 — 在流水线中</h2>
+<p><img src="../../diagrams/validate-02-where-it-runs.zh.svg" alt="validate.sh 在哪里运行" loading="lazy" /></p>
+<p>这个作业在 <code>repos/deploy/.gitlab-ci.yml</code> 中：</p>
+<pre><code class="language-yaml">validate:
+  stage: validate
+  tags: [staging-runner]
+  before_script:
+    - apk add --no-cache openssl &gt;/dev/null
+  script:
+    - sh scripts/validate.sh
+</code></pre>
+<p>它没有 <code>rules:</code>，所以它在 deploy 仓库的<strong>每一条</strong>流水线中运行：</p>
+<ul>
+<li><strong>一个分支或一个合并请求：</strong> 其他作业只在 <code>main</code> 上运行，所以流水线只有 <code>validate</code>。合并请求上会出现一个红色或绿色的标记。</li>
+<li><strong><code>main</code>：</strong> <code>validate</code> 是第一个阶段。如果它是红色，<code>prepare</code>、<code>gateway:apply</code>、部署和测试都不会开始。</li>
+</ul>
+<p>要在终端中读它的日志（见<a href="STATUS.zh.html">在终端里查看流水线</a>）：</p>
+<pre><code class="language-powershell">python status.py --log deploy validate
+</code></pre>
+<p><strong>红色的 <code>validate</code> 会阻止合并。</strong> deploy 项目打开了 GitLab 的设置 <strong>Pipelines must succeed</strong>（流水线必须成功，位于 <strong>Settings ▸ Merge requests ▸ Merge checks</strong>），而且 <code>bootstrap.py</code> 每次运行都会再把它打开一次。没有它，GitLab 只会显示红色标记，却仍然提供 <strong>Merge</strong> 按钮。</p>
+<p>真实的测试：一个在 <code>staging.yml</code> 中写了 <code>front: latest</code> 的合并请求。它的流水线只运行了 <code>validate</code>，以 <code>1 error(s).</code> 失败；随后 GitLab 拒绝合并它。通过 GitLab 的 API 请求合并时，回答是 <code>405 Method Not Allowed</code>，合并请求的状态是 <code>ci_must_pass</code>：它的流水线必须先通过。唯一的出路是修正文件并再次推送，这会启动一条新的流水线。</p>
+<blockquote>
+<p><strong>速查 — 第 10 步</strong></p>
+<ul>
+<li>🌿 <strong>分支 / 合并请求：</strong> 只有 <code>validate</code> 的流水线</li>
+<li>🚀 <strong>main：</strong> <code>validate</code> 在最前面；它变红会让后面的一切都停下</li>
+<li>🔒 <strong>真正阻止合并：</strong> Settings ▸ Merge requests ▸ Pipelines must succeed（已打开，由 <code>bootstrap.py</code> 设置）</li>
+<li>✅ <strong>记住：</strong> <code>python status.py --log deploy validate</code></li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-11-步--阅读代码">第 11 步 — 阅读代码</h2>
+<p>最开始几行定下了游戏规则：</p>
+<pre><code class="language-sh">set -eu
+. scripts/lib.sh
+
+errors=0
+fail() { echo &quot;ERROR: $1&quot; &gt;&amp;2; errors=$((errors + 1)); }
+tag_ok() { printf '%s' &quot;$1&quot; | grep -Eq '^(sha-[0-9a-f]{8}|v[0-9]+\.[0-9]+\.[0-9]+)$'; }
+</code></pre>
+<ul>
+<li><code>set -eu</code>：遇到意外的失败（<code>-e</code>）或不存在的变量（<code>-u</code>）就停止。检查本身从不让脚本停下：它们调用 <code>fail</code>。</li>
+<li><code>fail</code> 把 <code>ERROR: …</code> 打印到错误输出流，并让 <code>errors</code> 加 1。一个小辅助函数 <code>result</code> 比较一个实验室或发布文件检查前后的计数器，然后打印 <code>&lt;名字&gt; ok</code> 或 <code>&lt;名字&gt;: N error(s)</code>。</li>
+<li><code>tag_ok</code> 用一个<strong>正则表达式</strong>（描述文本模式的写法）回答是或否：<code>sha-</code> 加上恰好 8 个 <code>0-9a-f</code> 中的字符，或者 <code>v</code>、数字、点、数字、点、数字。</li>
+</ul>
+<p>第 6 步的“已被占用”清单只是用空格隔开每个值的普通文本，用一个 <code>case</code> 在里面查找这个值：</p>
+<pre><code class="language-sh">case &quot;$seen_hosts&quot; in *&quot; $host &quot;*) fail &quot;$lab: host '$host' is already used by another site&quot; ;; esac
+seen_hosts=&quot;$seen_hosts$host &quot;
+</code></pre>
+<p>而结尾把计数器变成退出码：</p>
+<pre><code class="language-sh">if [ &quot;$errors&quot; -gt 0 ]; then
+  echo &quot;$errors error(s).&quot; &gt;&amp;2
+  exit 1
+fi
+</code></pre>
+<blockquote>
+<p><strong>速查 — 第 11 步</strong></p>
+<ul>
+<li>🛑 <strong>set -eu：</strong> 遇到意外就停 · <strong>fail：</strong> 计数然后继续</li>
+<li>🔤 <strong>正则表达式：</strong> 标签、主机名、存储桶的形状</li>
+<li>✅ <strong>记住：</strong> 计数器变成退出码</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-12-步--动手试试">第 12 步 — 动手试试</h2>
+<p>弄坏一个文件，运行检查，然后用 git 撤销。在 PowerShell 中，进入 <code>repos/deploy</code>：</p>
+<ol>
+<li><strong>会移动的标签。</strong> 在 <code>staging.yml</code> 中，把 <code>front:</code> 这一行改成 <code>front: latest</code>。运行第 3 步的命令：一行 <code>ERROR</code>，检查 6 被跳过。撤销：<code>git restore staging.yml</code>。</li>
+<li><strong>副本太多。</strong> 在 <code>clients/demo/instance.yml</code> 中设置 <code>max_replicas: 12</code>。哪条规则失败了？用 <code>git restore clients/demo/instance.yml</code> 撤销。</li>
+<li><strong>一个制表符。</strong> 在 <code>compose/prod/compose.yml</code> 中，把某个键前面的两个空格换成一个制表符。读一读 YAML 的信息和行号。用 <code>git restore compose/prod/compose.yml</code> 撤销。</li>
+<li><strong>复制来的实验室。</strong> 把 <code>clients/demo</code> 复制成 <code>clients/demo2</code>（<code>Copy-Item -Recurse clients/demo clients/demo2</code>）。数一数错误，并说出每个错误要求你改什么。撤销：<code>Remove-Item -Recurse clients/demo2</code>。</li>
+</ol>
+<p>最后总是运行 <code>git status</code>：它应该显示什么都没改。</p>
+<hr />
+<h2 id="第-13-步--命令速查表">第 13 步 — 命令速查表</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>我想要……</th>
+<th>命令（PowerShell，在 <code>repos/deploy</code> 中）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>运行所有检查</td>
+<td><code>docker run --rm -v &quot;${PWD}:/repo&quot; -w /repo -v /var/run/docker.sock:/var/run/docker.sock docker:29.9.3-cli sh -c &quot;apk add --no-cache openssl &gt;/dev/null &amp;&amp; sh scripts/validate.sh&quot;</code></td>
+</tr>
+<tr>
+<td>看它是否通过</td>
+<td><code>$LASTEXITCODE</code>（0 = 绿色）</td>
+</tr>
+<tr>
+<td>查看它检查的网关配置</td>
+<td><code>docker run --rm -v &quot;${PWD}:/repo&quot; -w /repo docker:29.9.3-cli sh scripts/gateway-render.sh</code></td>
+</tr>
+<tr>
+<td>读流水线中作业的日志</td>
+<td><code>python status.py --log deploy validate</code>（在 <code>devops-lab</code> 中）</td>
+</tr>
+<tr>
+<td>撤销测试时的修改</td>
+<td><code>git restore &lt;文件&gt;</code></td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="第-14-步--术语">第 14 步 — 术语</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>术语</th>
+<th>含义</th>
+<th>在实验环境中</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>验证（validation）</td>
+<td>在使用文件之前先检查它们</td>
+<td><code>validate.sh</code></td>
+</tr>
+<tr>
+<td>快速失败（fail fast）</td>
+<td>先运行便宜的检查，让错误尽早停下</td>
+<td>第一个阶段</td>
+</tr>
+<tr>
+<td>固定的标签（pinned tag）</td>
+<td>永远指同一个镜像的镜像名</td>
+<td><code>sha-ce78123c</code>、<code>v1.1.0</code></td>
+</tr>
+<tr>
+<td><code>latest</code></td>
+<td>在镜像之间移动的标签</td>
+<td>到处都被拒绝</td>
+</tr>
+<tr>
+<td>正则表达式（regular expression）</td>
+<td>描述文本形状的模式</td>
+<td><code>tag_ok</code>、<code>host_ok</code></td>
+</tr>
+<tr>
+<td>退出码（exit code）</td>
+<td>程序结束时给出的数字：0 = 成功</td>
+<td>有错误后 <code>exit 1</code></td>
+</tr>
+<tr>
+<td>stdout / stderr</td>
+<td>正常输出流和错误输出流</td>
+<td><code>ERROR</code> 行进入 stderr</td>
+</tr>
+<tr>
+<td>空跑检查（dry check）</td>
+<td>让一个工具只读文件而不执行</td>
+<td><code>compose config -q</code>、<code>haproxy -c</code></td>
+</tr>
+<tr>
+<td>合并检查（merge check）</td>
+<td>合并请求在合并之前必须通过的规则</td>
+<td>“Pipelines must succeed”</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="第-15-步--每个初学者都会犯的错误">第 15 步 — 每个初学者都会犯的错误</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>症状</th>
+<th>原因</th>
+<th>解决办法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>'latest' is not sha-&lt;8 hex&gt; or vX.Y.Z (never latest)</code></td>
+<td>一个会移动的标签</td>
+<td>使用镜像的 <code>sha-…</code> 标签</td>
+</tr>
+<tr>
+<td><code>release '1.2.0' has no file releases/1.2.0.yml</code></td>
+<td>实验室指定了一个不存在的发布版本</td>
+<td>在同一个提交中创建发布文件</td>
+</tr>
+<tr>
+<td><code>host 'Demo.Localhost' is not a host name</code></td>
+<td>名字中有大写字母、空格或 <code>_</code></td>
+<td>只用小写字母、数字、短横线和点</td>
+</tr>
+<tr>
+<td><code>ssh_port 8404 is already used on the gateway</code></td>
+<td>这个端口属于状态页面，或者另一个实验室</td>
+<td>在 1024 到 65535 之间选一个空闲的端口</td>
+</tr>
+<tr>
+<td><code>… is already used by another site / environment</code></td>
+<td>复制了实验室文件夹却没有修改</td>
+<td>新的主机名、端口和存储桶</td>
+</tr>
+<tr>
+<td><code>no include of ci/labo.yml with 'lab: &lt;lab&gt;'</code></td>
+<td>实验室没有它的作业</td>
+<td>在 <code>.gitlab-ci.yml</code> 中加上它的阶段和 include</td>
+</tr>
+<tr>
+<td><code>yaml: line 8: found character that cannot start any token</code></td>
+<td>YAML 文件中有制表符</td>
+<td>只用空格</td>
+</tr>
+<tr>
+<td><code>HAProxy refuses the configuration written by scripts/gateway-render.sh</code></td>
+<td>模板中有错误</td>
+<td>读 <code>[ALERT]</code> 行；把写出的文件打印出来（第 8 步）</td>
+</tr>
+<tr>
+<td><code>skipped: fix the errors above first</code></td>
+<td>前面的检查失败了</td>
+<td>修正它们；下次就会运行检查 6</td>
+</tr>
+<tr>
+<td>在 Git Bash 中运行时出现关于 <code>/tmp</code> 或 <code>openssl</code> 的错误</td>
+<td>Windows 程序看不懂 Linux 路径</td>
+<td>使用第 3 步的 <code>docker run</code> 命令</td>
+</tr>
+<tr>
+<td>合并请求无法合并</td>
+<td><code>validate</code> 是红色的，而且“Pipelines must succeed”已打开</td>
+<td>修正文件并再次推送：会运行一条新的流水线</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="在真实项目中">在真实项目中</h2>
+<p>每个严肃的仓库都有一个像这样的第一个作业，而且里面通常有好几个工具：检查 YAML 文件的 <strong>yamllint</strong>，检查 shell 脚本的 <strong>shellcheck</strong>，检查 Terraform 的 <code>terraform validate</code> 和 <code>terraform fmt -check</code>，像这里一样的 <code>docker compose config</code> 和 <code>haproxy -c</code>，或者检查 Kubernetes 文件的 <code>helm lint</code> 和结构校验。团队会用 Conftest 之类的工具加上<strong>策略检查</strong>（“镜像必须有固定的标签”、“不允许公开的存储桶”），并且在推送之前就在开发者的电脑上用 <strong>pre-commit 钩子</strong>运行最快的检查。主分支是<strong>受保护的</strong>：没有人直接推送到它，而一个发往 <code>gitlab.example.com</code> 上某个仓库 <code>main</code> 的合并请求，要等它的流水线变绿才能合并。原则和本指南一样：在任何服务器读取一个文件之前，先让机器把它读一遍。</p>
+
+<footer>由 <code>docs/local/VALIDATE.zh.md</code> 生成。请修改 Markdown 文件，然后重新运行 <code>python docs/html/build_html.py</code>。</footer>
+</main>
+</div>
+</body>
+</html>

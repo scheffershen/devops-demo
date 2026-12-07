@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 -44 1000 464" width="1000" height="464" role="img" aria-label="每个 GitLab 页面都有同样的四个部分">
+<title>每个 GitLab 页面都有同样的四个部分</title>
+<defs>
+<marker id="arrow-default" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4B5563"/></marker>
+<marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D0342C"/></marker>
+<marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1A8F4C"/></marker>
+<marker id="arrow-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6E49CB"/></marker>
+</defs>
+<rect x="0" y="-44" width="1000" height="464" fill="#FFFFFF"/>
+<style>@media (prefers-reduced-motion: reduce){.dot{display:none}}</style>
+<text x="500.0" y="-13.0" font-size="21" fill="#20262E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">每个 GitLab 页面都有同样的四个部分</text>
+<style>@media (prefers-reduced-motion: no-preference) {.tour-stop { animation: focus 5s linear infinite; animation-delay: var(--delay) }@keyframes focus { 0%, 20.000%, 100% { stroke-width: 1.6 } 4.000%, 16.000% { stroke-width: 5 } } }</style>
+<rect x="20" y="20" width="960" height="50" rx="9" fill="#EEF0F3" stroke="#5B6573" stroke-width="1.6" class="tour-stop" style="--delay:0s"/>
+<text x="500.0" y="49.8" font-size="14.5" fill="#20262E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">1  顶栏：搜索 · + · 你的计数 · Admin · 你的头像</text>
+<rect x="20" y="86" width="230" height="300" rx="9" fill="#EEF0F3" stroke="#5B6573" stroke-width="1.6" class="tour-stop" style="--delay:1s"/>
+<text x="135.0" y="202.0" font-size="14.5" fill="#20262E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">2  左侧菜单</text>
+<text x="135.0" y="218.9" font-size="11.5" fill="#20262E" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">Pinned</text>
+<text x="135.0" y="234.4" font-size="11.5" fill="#20262E" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">Manage · Plan</text>
+<text x="135.0" y="249.9" font-size="11.5" fill="#20262E" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">Code · Build</text>
+<text x="135.0" y="265.5" font-size="11.5" fill="#20262E" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">Deploy · Operate</text>
+<text x="135.0" y="281.0" font-size="11.5" fill="#20262E" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">Settings</text>
+<rect x="270" y="86" width="710" height="44" rx="9" fill="#E8F5EE" stroke="#2E8B57" stroke-width="1.6" class="tour-stop" style="--delay:2s"/>
+<text x="625.0" y="112.8" font-size="14.5" fill="#103B24" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">3  面包屑：App Lab / front / Pipelines</text>
+<rect x="270" y="146" width="710" height="240" rx="9" fill="#E7F0FD" stroke="#2F6FDB" stroke-width="1.6" class="tour-stop" style="--delay:3s"/>
+<text x="625.0" y="247.5" font-size="14.5" fill="#0F2C5C" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">4  页面本身</text>
+<text x="625.0" y="264.4" font-size="11.5" fill="#0F2C5C" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">标签页、列表、按钮</text>
+<text x="625.0" y="279.9" font-size="11.5" fill="#0F2C5C" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">深色按钮是主要操作</text>
+<text x="625.0" y="295.5" font-size="11.5" fill="#0F2C5C" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">⋮ 按钮里是其余的操作</text>
+<text x="20.0" y="410.0" font-size="12.5" fill="#555" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="start" font-style="italic">左侧菜单随你所在的位置变化：Your work、一个群组、一个项目，或 Admin 区域。</text>
+</svg>

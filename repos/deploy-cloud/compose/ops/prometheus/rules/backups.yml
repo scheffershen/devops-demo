@@ -1,0 +1,22 @@
+# Alerts about the database backups. scripts/db-backup.sh writes two numbers on each VM after every run; the agent
+# sends them here.
+groups:
+  - name: backups
+    rules:
+      - alert: BackupFailed
+        expr: app_db_backup_last_run_success{kind="daily"} == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.host }}: the last nightly backup of the database failed"
+          description: "On the VM: sudo journalctl -u app-db-backup.service"
+
+      - alert: BackupTooOld
+        expr: time() - app_db_backup_last_run_timestamp_seconds{kind="daily"} > 129600
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.host }}: no nightly backup of the database for more than 36 hours"
+          description: "The timer app-db-backup.timer did not run, or the VM was off at night."

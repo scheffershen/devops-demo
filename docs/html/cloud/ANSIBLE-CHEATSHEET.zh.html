@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ansible 速查表</title>
+<style>
+:root { --fg:#1f2328; --muted:#59636e; --line:#d1d9e0; --soft:#f6f8fa; --accent:#0969da; --quote:#eef6ff; }
+* { box-sizing: border-box; }
+html { scroll-padding-top: 16px; }
+body { margin: 0; color: var(--fg); background: #fff; line-height: 1.75; font-size: 16px;
+  font-family: -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC",
+  "Helvetica Neue", Arial, sans-serif; }
+.layout { display: flex; max-width: 1400px; margin: 0 auto; }
+nav.toc { position: sticky; top: 0; align-self: flex-start; width: 270px; flex: none; max-height: 100vh; overflow: auto;
+  padding: 24px 16px 24px 24px; font-size: 14px; border-right: 1px solid var(--line); }
+nav.toc .home { display: block; margin-bottom: 12px; font-weight: 600; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; }
+nav.toc li { margin: 4px 0; line-height: 1.45; }
+nav.toc a { color: var(--muted); text-decoration: none; }
+nav.toc a:hover { color: var(--accent); }
+main { flex: 1; min-width: 0; padding: 24px 48px 64px; max-width: 1100px; }
+h1, h2, h3, h4 { line-height: 1.35; margin: 1.6em 0 .6em; }
+h1 { font-size: 2em; margin-top: .4em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h2 { font-size: 1.5em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h3 { font-size: 1.25em; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+p, ul, ol, blockquote, pre, .table { margin: 0 0 1em; }
+code { font-family: Consolas, "SFMono-Regular", Menlo, "Microsoft YaHei", monospace; font-size: .88em;
+  background: rgba(175,184,193,.2); padding: .15em .35em; border-radius: 5px; }
+pre { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow: auto;
+  line-height: 1.5; }
+pre code { background: none; padding: 0; font-size: .86em; }
+blockquote { margin-left: 0; padding: 10px 16px; background: var(--quote); border-left: 4px solid var(--accent);
+  border-radius: 0 8px 8px 0; }
+blockquote > :last-child { margin-bottom: 0; }
+.table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .95em; }
+th, td { border: 1px solid var(--line); padding: 6px 12px; vertical-align: top; text-align: left; }
+th { background: var(--soft); font-weight: 600; }
+tr:nth-child(2n) td { background: #fbfcfd; }
+img { max-width: 100%; height: auto; }
+p > img:only-child { display: block; margin: 8px auto; border: 1px solid var(--line); border-radius: 10px; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
+@media (max-width: 900px) { nav.toc { display: none; } main { padding: 16px 20px 48px; } }
+@media print { nav.toc { display: none; } main { max-width: none; padding: 0; } a { color: inherit; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc"><a class="home" href="../index.html">← 全部指南</a>
+<ol>
+<li><a href="#1-命令第-5-步">1. 命令（第 5 步）</a></li>
+<li><a href="#2-ansible-playbook-的选项">2. ansible-playbook 的选项</a></li>
+<li><a href="#3-一个-playbook逐个部分第-4-步">3. 一个 playbook，逐个部分（第 4 步）</a></li>
+<li><a href="#4-关键字">4. 关键字</a></li>
+<li><a href="#5-天天用到的模块第-7-步">5. 天天用到的模块（第 7 步）</a></li>
+<li><a href="#6-清单和连接第-9-步">6. 清单和连接（第 9 步）</a></li>
+<li><a href="#7-变量jinja2过滤器第-8-步">7. 变量、Jinja2、过滤器（第 8 步）</a></li>
+<li><a href="#8-读懂一次运行第-6-步">8. 读懂一次运行（第 6 步）</a></li>
+<li><a href="#9-ansiblecfg">9. ansible.cfg</a></li>
+<li><a href="#10-在实验环境里第-1013-步">10. 在实验环境里（第 10–13 步）</a></li>
+<li><a href="#11-出错时第-14-步">11. 出错时（第 14 步）</a></li>
+<li><a href="#12-五条规则">12. 五条规则</a></li>
+</ol>
+</nav>
+<main>
+<h1 id="ansible-速查表">Ansible 速查表</h1>
+<p><a href="../../cloud/ANSIBLE-CHEATSHEET.md">English</a> · <strong>中文</strong> · 教程：<a href="ANSIBLE.zh.html">Ansible 入门</a> · 另见：<a href="TERRAFORM-CHEATSHEET.zh.html">Terraform 速查表</a> · 返回<a href="CLOUD.zh.html">把实验环境的站点装到 vSphere</a></p>
+<p><a href="ANSIBLE.zh.html">教程</a>里的全部内容，放在一页可以打印的纸上。每一节都指向讲解它的那一步。</p>
+<p><img src="../../diagrams/ans-02-run.zh.svg" alt="ansible-playbook 做了什么：从你的命令到 PLAY RECAP" loading="lazy" /></p>
+<h2 id="1-命令第-5-步">1. 命令（<a href="ANSIBLE.zh.html#%E7%AC%AC-5-%E6%AD%A5--%E8%BF%90%E8%A1%8C%E5%AE%83%E6%9F%A5%E7%9C%8B%E6%A3%80%E6%9F%A5%E8%BF%90%E8%A1%8C%E5%86%8D%E8%BF%90%E8%A1%8C%E4%B8%80%E6%AC%A1">第 5 步</a>）</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>命令</th>
+<th>做什么</th>
+<th>会改动机器吗？</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ansible --version</code></td>
+<td>版本，以及<strong>读取的是哪个 <code>ansible.cfg</code></strong></td>
+<td>否</td>
+</tr>
+<tr>
+<td><code>ansible-config dump --only-changed</code></td>
+<td>和默认值不同的设置</td>
+<td>否</td>
+</tr>
+<tr>
+<td><code>ansible-inventory --graph</code> · <code>--list</code></td>
+<td>机器和组 · 连同它们的变量</td>
+<td>否</td>
+</tr>
+<tr>
+<td><code>ansible all -m ansible.builtin.ping</code></td>
+<td>登录每台机器并检查 Python</td>
+<td>否</td>
+</tr>
+<tr>
+<td><code>ansible &lt;组&gt; -m &lt;模块&gt; -a &quot;&lt;参数&gt;&quot; [-b]</code></td>
+<td><strong>临时</strong>命令：一个模块，不用 playbook</td>
+<td>取决于模块</td>
+</tr>
+<tr>
+<td><code>ansible-playbook x.yml --syntax-check</code></td>
+<td>检查 YAML 和名称</td>
+<td>否</td>
+</tr>
+<tr>
+<td><code>ansible-playbook x.yml --list-tasks</code> · <code>--list-hosts</code></td>
+<td>按顺序列出任务 · 机器</td>
+<td>否</td>
+</tr>
+<tr>
+<td><code>ansible-playbook x.yml --check --diff</code></td>
+<td>会改什么，逐行显示（命令会被跳过）</td>
+<td>否</td>
+</tr>
+<tr>
+<td><code>ansible-playbook x.yml</code></td>
+<td>运行它</td>
+<td><strong>是</strong></td>
+</tr>
+<tr>
+<td><code>ansible-doc -l</code> · <code>ansible-doc ansible.builtin.file</code></td>
+<td>所有模块 · 一个模块的说明页，带例子</td>
+<td>否</td>
+</tr>
+<tr>
+<td><code>ansible-galaxy collection install community.docker</code></td>
+<td>添加一个模块集合</td>
+<td>否</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-ansible-playbook-的选项">2. <code>ansible-playbook</code> 的选项</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-i inventory.ini</code></td>
+<td>用哪个清单（否则用 <code>ansible.cfg</code> 的 <code>inventory =</code>）</td>
+</tr>
+<tr>
+<td><code>-e name=value</code> · <code>-e @vars.yml</code></td>
+<td>额外变量：<strong>优先于一切</strong> · 一个装着它们的文件</td>
+</tr>
+<tr>
+<td><code>--limit app-demo</code></td>
+<td>只处理 play 中的这些机器</td>
+</tr>
+<tr>
+<td><code>--tags x</code> · <code>--skip-tags x</code></td>
+<td>只运行、或跳过带标签 <code>x</code> 的任务</td>
+</tr>
+<tr>
+<td><code>--start-at-task &quot;名称&quot;</code> · <code>--step</code></td>
+<td>从某个任务开始 · 每个任务之前询问</td>
+</tr>
+<tr>
+<td><code>-v</code> · <code>-vv</code> · <code>-vvv</code></td>
+<td>越来越详细（<code>-vvv</code> 显示 SSH）</td>
+</tr>
+<tr>
+<td><code>-b</code> · <code>-K</code></td>
+<td>become（sudo）· 询问 sudo 密码</td>
+</tr>
+<tr>
+<td><code>-u deploy</code> · <code>--private-key ~/.ssh/key</code></td>
+<td>SSH 用户 · 密钥</td>
+</tr>
+<tr>
+<td><code>-f 10</code></td>
+<td>同时处理多少台机器（默认 5）</td>
+</tr>
+</tbody>
+</table></div>
+<p>环境变量：<code>ANSIBLE_CONFIG=路径/ansible.cfg</code>（从 Windows 共享出来的文件夹是“所有人可写”的：其中的 <code>ansible.cfg</code> 会被忽略）。</p>
+<h2 id="3-一个-playbook逐个部分第-4-步">3. 一个 playbook，逐个部分（<a href="ANSIBLE.zh.html#%E7%AC%AC-4-%E6%AD%A5--%E4%BD%A0%E7%9A%84%E7%AC%AC%E4%B8%80%E4%B8%AA-playbook%E9%80%90%E8%A1%8C%E8%AE%B2%E8%A7%A3">第 4 步</a>）</h2>
+<pre><code class="language-yaml">- name: Socle of a VM               # 一个 play：“playbook”这个列表中的一项
+  hosts: all                        # 清单中的哪些机器
+  become: true                      # 每个任务都用 sudo
+  gather_facts: false               # 不先读取 facts
+  vars:
+    app_dir: /opt/app               # play 的一个变量
+  tasks:
+    - name: Install Docker          # 一个任务：一句话，运行时打印出来
+      ansible.builtin.apt:          # 模块，用完整名称
+        name: [docker.io, docker-compose-v2]
+        state: present              # 一个状态，不是一条命令
+      register: docker_apt          # 保存结果
+      when: app_dir != &quot;&quot;           # 一个条件（这里不写 {{ }}）
+</code></pre>
+<p><strong>YAML：</strong> 每层两个空格，<strong>绝不用制表符</strong>；<code>- </code> 开始列表中的一项；含有 <code>{{</code>、<code>:</code> 或以零开头的值要加引号：<code>mode: &quot;0644&quot;</code>。</p>
+<p><img src="../../diagrams/ans-03-anatomy.zh.svg" alt="逐个部分读懂一个 playbook" loading="lazy" /></p>
+<h2 id="4-关键字">4. 关键字</h2>
+<p><strong>play 的：</strong> <code>name</code> · <code>hosts</code> · <code>become</code> · <code>gather_facts</code> · <code>vars</code> · <code>vars_files</code> · <code>tasks</code> · <code>handlers</code> · <code>roles</code> ·
+<code>pre_tasks</code> / <code>post_tasks</code> · <code>serial</code>（每批几台机器）。</p>
+<p><strong>任务的：</strong></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>关键字</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>register: x</code></td>
+<td>保存结果：<code>x.stdout</code>、<code>x.stdout_lines</code>、<code>x.rc</code>、<code>x.changed</code>、<code>x.failed</code></td>
+</tr>
+<tr>
+<td><code>when: 条件</code></td>
+<td>只在为真时运行；写成列表 = 全部都要为真</td>
+</tr>
+<tr>
+<td><code>loop: &quot;{{ 列表 }}&quot;</code></td>
+<td>每一项运行一次；当前项是 <code>{{ item }}</code>（字典：<code>item.path</code>）</td>
+</tr>
+<tr>
+<td><code>changed_when: …</code> · <code>failed_when: …</code></td>
+<td>自己决定什么算 changed · 什么算 failed</td>
+</tr>
+<tr>
+<td><code>no_log: true</code></td>
+<td>绝不打印参数和结果</td>
+</tr>
+<tr>
+<td><code>become: true</code> · <code>become_user: x</code></td>
+<td>这个任务以 root 运行 · 以另一个用户运行</td>
+</tr>
+<tr>
+<td><code>delegate_to: localhost</code></td>
+<td>让这个任务在控制节点上运行</td>
+</tr>
+<tr>
+<td><code>run_once: true</code></td>
+<td>只运行一次，而不是每台机器一次</td>
+</tr>
+<tr>
+<td><code>until: 条件</code> + <code>retries: 30</code> + <code>delay: 2</code></td>
+<td>重试直到为真</td>
+</tr>
+<tr>
+<td><code>ignore_errors: true</code></td>
+<td>失败后继续（计入 <code>ignored=</code>）</td>
+</tr>
+<tr>
+<td><code>tags: [x]</code></td>
+<td>给 <code>--tags</code> / <code>--skip-tags</code> 用</td>
+</tr>
+<tr>
+<td><code>notify: 名称</code></td>
+<td>只在这个任务 changed 时，在最后运行 handler <code>名称</code></td>
+</tr>
+<tr>
+<td><code>import_tasks: f.yml</code> · <code>include_tasks: f.yml</code></td>
+<td>在读取 playbook 时 · 在运行时，插入一个任务文件</td>
+</tr>
+<tr>
+<td><code>block:</code> / <code>rescue:</code> / <code>always:</code></td>
+<td>一组任务 · 其中一个失败时运行 · 无论如何都运行</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="5-天天用到的模块第-7-步">5. 天天用到的模块（<a href="ANSIBLE.zh.html#%E7%AC%AC-7-%E6%AD%A5--%E5%B9%82%E7%AD%89%E4%B8%BA%E4%BB%80%E4%B9%88%E7%AC%AC%E4%BA%8C%E6%AC%A1%E8%BF%90%E8%A1%8C%E4%BB%80%E4%B9%88%E9%83%BD%E4%B8%8D%E6%94%B9">第 7 步</a>）</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>模块（<code>ansible.builtin.</code>）</th>
+<th>用于</th>
+<th>例子</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>file</code></td>
+<td>文件夹、属主、权限、链接、删除</td>
+<td><code>path: /opt/app</code> <code>state: directory</code> <code>mode: &quot;0750&quot;</code></td>
+</tr>
+<tr>
+<td><code>copy</code></td>
+<td>仓库里的一个文件，或一段 <code>content:</code></td>
+<td><code>src: ../compose/x.yml</code> <code>dest: /opt/app/compose.yml</code></td>
+</tr>
+<tr>
+<td><code>template</code></td>
+<td>用变量填好的 <code>.j2</code> 文件</td>
+<td><code>src: templates/env.j2</code> <code>dest: /opt/app/.env</code></td>
+</tr>
+<tr>
+<td><code>lineinfile</code> · <code>replace</code></td>
+<td>已有文件中的一行 · 一个模式</td>
+<td><code>regexp: 'http://'</code> <code>replace: 'https://'</code></td>
+</tr>
+<tr>
+<td><code>apt</code> · <code>package</code></td>
+<td>软件包</td>
+<td><code>name: [curl]</code> <code>state: present</code> <code>update_cache: true</code></td>
+</tr>
+<tr>
+<td><code>user</code> · <code>group</code></td>
+<td>账号</td>
+<td><code>name: deploy</code> <code>groups: docker</code> <code>append: true</code></td>
+</tr>
+<tr>
+<td><code>systemd_service</code> · <code>service</code></td>
+<td>服务和 timer</td>
+<td><code>name: x.timer</code> <code>enabled: true</code> <code>state: started</code></td>
+</tr>
+<tr>
+<td><code>command</code> · <code>shell</code></td>
+<td>一条命令（shell：可用管道、<code>&gt;</code>、<code>&amp;&amp;</code>）</td>
+<td>加上 <code>changed_when</code></td>
+</tr>
+<tr>
+<td><code>uri</code> · <code>get_url</code></td>
+<td>一个 HTTP 请求 · 下载一个文件</td>
+<td><code>url: https://…/versions</code> <code>return_content: true</code></td>
+</tr>
+<tr>
+<td><code>wait_for_connection</code> · <code>wait_for</code></td>
+<td>等 SSH · 等一个端口或文件</td>
+<td><code>timeout: 300</code></td>
+</tr>
+<tr>
+<td><code>setup</code></td>
+<td>现在读取 facts</td>
+<td><code>gather_subset: [min]</code></td>
+</tr>
+<tr>
+<td><code>debug</code> · <code>set_fact</code> · <code>assert</code></td>
+<td>打印 · 生成一个变量 · 检查并停下</td>
+<td><code>msg: &quot;{{ x }}&quot;</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>能用模块就别用命令</strong>：模块先看再做，会说 <code>ok</code>；<code>command</code> 和 <code>shell</code> 总是说 <code>changed</code>。</p>
+<h2 id="6-清单和连接第-9-步">6. 清单和连接（<a href="ANSIBLE.zh.html#%E7%AC%AC-9-%E6%AD%A5--%E6%B8%85%E5%8D%95ssh-%E5%92%8C-become%E8%BF%9E%E6%8E%A5%E7%9C%9F%E5%AE%9E%E7%9A%84%E6%9C%BA%E5%99%A8">第 9 步</a>）</h2>
+<pre><code class="language-ini">[sites]
+app-staging ansible_host=10.10.0.20
+app-demo    ansible_host=10.10.0.30
+
+[sites:vars]
+ansible_user=deploy
+ansible_ssh_private_key_file=~/devops-lab/secrets/lab_ssh_key
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>变量</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ansible_host</code> · <code>ansible_port</code></td>
+<td>地址 · SSH 端口（22）</td>
+</tr>
+<tr>
+<td><code>ansible_user</code> · <code>ansible_ssh_private_key_file</code></td>
+<td>SSH 用户 · 私钥</td>
+</tr>
+<tr>
+<td><code>ansible_connection=local</code></td>
+<td>不用 SSH：在控制节点上运行</td>
+</tr>
+<tr>
+<td><code>ansible_python_interpreter</code></td>
+<td>机器上用哪个 Python</td>
+</tr>
+<tr>
+<td><code>ansible_become_password</code></td>
+<td>sudo 密码（更好的做法：<code>-K</code>，或免密码 sudo）</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="7-变量jinja2过滤器第-8-步">7. 变量、Jinja2、过滤器（<a href="ANSIBLE.zh.html#%E7%AC%AC-8-%E6%AD%A5--%E5%8F%98%E9%87%8Ffacts%E6%A8%A1%E6%9D%BF%E5%BE%AA%E7%8E%AF%E6%9D%A1%E4%BB%B6%E6%9C%BA%E5%AF%86">第 8 步</a>）</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>写法</th>
+<th>得到</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&quot;{{ name }}&quot;</code></td>
+<td>一个值（放在 YAML 值的开头时要加引号）</td>
+</tr>
+<tr>
+<td><code>{% for x in list %}…{% endfor %}</code> · <code>{% if c %}…{% endif %}</code></td>
+<td>模板里的语句</td>
+</tr>
+<tr>
+<td><code>{{ a if cond else b }}</code></td>
+<td>行内 if</td>
+</tr>
+<tr>
+<td><code>x | default('none')</code></td>
+<td><code>x</code> 未定义时为 <code>none</code></td>
+</tr>
+<tr>
+<td><code>x | int</code> · <code>x | bool</code> · <code>x | string</code></td>
+<td>转换类型</td>
+</tr>
+<tr>
+<td><code>list | join(',')</code> · <code>list | length</code> · <code>s | lower</code></td>
+<td>列表和文本</td>
+</tr>
+<tr>
+<td><code>x | to_nice_yaml</code> · <code>x | to_json</code></td>
+<td>把一个值写成 YAML · JSON</td>
+</tr>
+<tr>
+<td><code>lookup('env', 'NAME')</code></td>
+<td><strong>控制节点</strong>上的一个环境变量</td>
+</tr>
+<tr>
+<td><code>lookup('file', 'path')</code></td>
+<td>控制节点上一个文件的内容</td>
+</tr>
+<tr>
+<td><code>inventory_hostname</code> · <code>playbook_dir</code></td>
+<td>机器的名称 · playbook 所在的文件夹</td>
+</tr>
+<tr>
+<td><code>ansible_distribution</code> · <code>ansible_distribution_version</code></td>
+<td>facts：<code>Ubuntu</code>、<code>24.04</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>谁说了算，从强到弱（实验环境用到的五个）：</strong> 命令行上的 <code>-e</code> · <code>register:</code> / <code>set_fact:</code> · play 的 <code>vars:</code> · facts · 清单。
+<strong>绝不用 <code>-e</code> 传密码</strong>：用环境变量和 <code>no_log: true</code>。</p>
+<p><img src="../../diagrams/ans-05-values.zh.svg" alt="一个机密怎样传递：数据库密码，从 GitLab 到 MySQL" loading="lazy" /></p>
+<h2 id="8-读懂一次运行第-6-步">8. 读懂一次运行（<a href="ANSIBLE.zh.html#%E7%AC%AC-6-%E6%AD%A5--%E8%AF%BB%E6%87%82%E4%B8%80%E6%AC%A1%E8%BF%90%E8%A1%8C%E4%BB%A5%E5%8F%8A%E5%AE%83%E7%9A%84%E9%94%99%E8%AF%AF">第 6 步</a>）</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>词</th>
+<th>意思</th>
+<th>要担心吗？</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ok</code></td>
+<td>已经和写的一样</td>
+<td>不用</td>
+</tr>
+<tr>
+<td><code>changed</code></td>
+<td>Ansible 改了东西</td>
+<td>预期之内就不用；每次都出现 = 某个命令缺了 <code>changed_when</code></td>
+</tr>
+<tr>
+<td><code>skipping</code></td>
+<td><code>when:</code> 为 false，或 <code>--check</code> 下的命令</td>
+<td>不用</td>
+</tr>
+<tr>
+<td><code>failed</code></td>
+<td>模块拒绝了；这台主机的 play 停下</td>
+<td><strong>要</strong>：读它下面的 <code>msg:</code></td>
+</tr>
+<tr>
+<td><code>unreachable</code></td>
+<td>SSH 登录不了</td>
+<td><strong>要</strong>：地址、用户、密钥、虚拟机起来了吗？</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>PLAY RECAP</code> — 先看 <code>failed=</code> 和 <code>unreachable=</code>。任何一个大于 0，运行就失败（退出码 ≠ 0）。</p>
+<h2 id="9-ansiblecfg">9. <code>ansible.cfg</code></h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>键</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>[defaults] inventory = inventory.ini</code></td>
+<td>默认清单</td>
+</tr>
+<tr>
+<td><code>interpreter_python = auto_silent</code></td>
+<td>找 Python，不给警告</td>
+</tr>
+<tr>
+<td><code>callback_result_format = yaml</code></td>
+<td>好读的结果</td>
+</tr>
+<tr>
+<td><code>retry_files_enabled = False</code></td>
+<td>不写 <code>.retry</code> 文件</td>
+</tr>
+<tr>
+<td><code>host_key_checking = False</code></td>
+<td>接受未知的主机密钥：<strong>仅限实验环境</strong></td>
+</tr>
+<tr>
+<td><code>[ssh_connection] pipelining = True</code></td>
+<td>更快：SSH 来回更少</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="10-在实验环境里第-1013-步">10. 在实验环境里（<a href="ANSIBLE.zh.html#%E7%AC%AC-13-%E6%AD%A5--%E6%B5%81%E6%B0%B4%E7%BA%BF%E4%BD%9C%E4%B8%9A%E6%80%8E%E6%A0%B7%E8%BF%90%E8%A1%8C-ansible">第 10–13 步</a>）</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>什么</th>
+<th>在哪里</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>playbook</td>
+<td><code>repos/deploy-cloud/ansible/</code>：<code>socle.yml</code>、<code>deployer.yml</code>、<code>ops.yml</code>、<code>tasks/</code>、<code>templates/</code>、<code>ansible.cfg</code></td>
+</tr>
+<tr>
+<td>Ansible 在哪里运行</td>
+<td>在 <code>applab</code> 上，在作业的容器 <code>hashicorp/terraform:1.9</code> + <code>apk add ansible-core</code> 里</td>
+</tr>
+<tr>
+<td>清单</td>
+<td>一行，由 <code>ansible_setup</code>（<code>scripts/lib.sh</code>）写入：<code>&lt;虚拟机&gt; ansible_host=&lt;ip&gt; ansible_user=deploy …</code></td>
+</tr>
+<tr>
+<td>密钥</td>
+<td>File 变量 <code>PROD_DEPLOY_SSH_KEY</code> → 作业里的 <code>~/.ssh/lab_key</code></td>
+</tr>
+<tr>
+<td>名称</td>
+<td><code>-e db_name=… -e ops_ip=…</code>（socle）· 十三个 <code>-e</code>（deployer）</td>
+</tr>
+<tr>
+<td>机密</td>
+<td>脚本里 <code>export</code> → 模板里 <code>lookup('env', …)</code> → <code>no_log: true</code></td>
+</tr>
+<tr>
+<td><code>infra:staging</code></td>
+<td>先 Terraform，再在 <code>app-staging</code>（<code>10.10.0.20</code>）上运行 <code>socle.yml</code>，每次推送到 <code>main</code> 时</td>
+</tr>
+<tr>
+<td><code>&lt;lab&gt;:socle</code> · <code>&lt;lab&gt;:deployer</code></td>
+<td>在 <code>app-&lt;lab&gt;</code>（<code>app-demo</code>：<code>10.10.0.30</code>）上运行 <code>socle.yml</code> · <code>deployer.yml</code>，在 ▶ <code>&lt;lab&gt;:lancer</code> 之后</td>
+</tr>
+<tr>
+<td><code>ops:apply</code></td>
+<td>在 <code>applab</code> 自己（<code>10.10.0.10</code>）上运行 <code>ops.yml</code>，▶ 手动</td>
+</tr>
+<tr>
+<td>只检查</td>
+<td><code>&lt;lab&gt;:lancer</code> 运行 <code>--syntax-check</code>；<code>PLAN_SEULEMENT=1</code> 不运行任何 playbook</td>
+</tr>
+</tbody>
+</table></div>
+<p><img src="../../diagrams/ans-08-pipeline.zh.svg" alt="Ansible 在哪里运行：在 applab 上的作业里，再通过 SSH 到虚拟机" loading="lazy" /></p>
+<h2 id="11-出错时第-14-步">11. 出错时（<a href="ANSIBLE.zh.html#%E7%AC%AC-14-%E6%AD%A5--%E6%AF%8F%E4%B8%AA%E5%88%9D%E5%AD%A6%E8%80%85%E9%83%BD%E4%BC%9A%E7%8A%AF%E7%9A%84%E9%94%99%E8%AF%AF">第 14 步</a>）</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>信息</th>
+<th>先做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>world writable directory … ignoring it as an ansible.cfg source</code></td>
+<td><code>ANSIBLE_CONFIG=&lt;路径&gt;/ansible.cfg</code></td>
+</tr>
+<tr>
+<td><code>mapping values are not allowed here</code> · <code>conflicting action statements</code></td>
+<td>缩进：两个空格，不用制表符</td>
+</tr>
+<tr>
+<td><code>'x' is undefined</code></td>
+<td>用 <code>-e</code> 给出它，或改正拼写</td>
+</tr>
+<tr>
+<td><code>couldn't resolve module/action</code></td>
+<td>用 <code>ansible-doc -l</code> 核对名称；安装那个集合</td>
+</tr>
+<tr>
+<td><code>UNREACHABLE … Permission denied (publickey)</code></td>
+<td>用户和密钥；在实验环境里，<code>PROD_DEPLOY_SSH_KEY</code> 要是 File 变量</td>
+</tr>
+<tr>
+<td><code>UNREACHABLE … Connection timed out</code></td>
+<td>地址、虚拟机是否已启动、路由</td>
+</tr>
+<tr>
+<td><code>Missing sudo password</code></td>
+<td><code>-K</code>，或让这个用户免密码 sudo</td>
+</tr>
+<tr>
+<td><code>Could not get lock /var/lib/dpkg/lock-frontend</code></td>
+<td>另一个 apt 在运行（cloud-init）：再运行一次</td>
+</tr>
+<tr>
+<td>每次运行都 <code>changed</code></td>
+<td>给命令加上 <code>changed_when</code></td>
+</tr>
+<tr>
+<td>日志里有密码</td>
+<td><code>no_log: true</code>；用环境变量传机密；更换密码</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="12-五条规则">12. 五条规则</h2>
+<ol>
+<li>👀 <strong>对重要的机器，运行前先 <code>--check --diff</code></strong>，流水线里用 <code>--syntax-check</code>。</li>
+<li>🔁 <strong>第二次运行必须显示 <code>changed=0</code></strong>：优先用模块；每条命令都加 <code>changed_when</code>。</li>
+<li>🔐 <strong>机密不进 git、不进 <code>-e</code>、不进日志</strong>：CI/CD 变量 → 环境变量 → <code>lookup('env')</code> → <code>no_log: true</code>。</li>
+<li>✋ <strong>不手动修改</strong> Ansible 管理的虚拟机：写进 playbook，再运行一次。</li>
+<li>📌 <strong>用完整的模块名</strong>（<code>ansible.builtin.copy</code>），并固定 Ansible 的版本（作业的镜像）。</li>
+</ol>
+
+<footer>由 <code>docs/cloud/ANSIBLE-CHEATSHEET.zh.md</code> 生成。请修改 Markdown 文件，然后重新运行 <code>python docs/html/build_html.py</code>。</footer>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>速查表：一页看懂实验环境</title>
+<style>
+:root { --fg:#1f2328; --muted:#59636e; --line:#d1d9e0; --soft:#f6f8fa; --accent:#0969da; --quote:#eef6ff; }
+* { box-sizing: border-box; }
+html { scroll-padding-top: 16px; }
+body { margin: 0; color: var(--fg); background: #fff; line-height: 1.75; font-size: 16px;
+  font-family: -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC",
+  "Helvetica Neue", Arial, sans-serif; }
+.layout { display: flex; max-width: 1400px; margin: 0 auto; }
+nav.toc { position: sticky; top: 0; align-self: flex-start; width: 270px; flex: none; max-height: 100vh; overflow: auto;
+  padding: 24px 16px 24px 24px; font-size: 14px; border-right: 1px solid var(--line); }
+nav.toc .home { display: block; margin-bottom: 12px; font-weight: 600; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; }
+nav.toc li { margin: 4px 0; line-height: 1.45; }
+nav.toc a { color: var(--muted); text-decoration: none; }
+nav.toc a:hover { color: var(--accent); }
+main { flex: 1; min-width: 0; padding: 24px 48px 64px; max-width: 1100px; }
+h1, h2, h3, h4 { line-height: 1.35; margin: 1.6em 0 .6em; }
+h1 { font-size: 2em; margin-top: .4em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h2 { font-size: 1.5em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h3 { font-size: 1.25em; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+p, ul, ol, blockquote, pre, .table { margin: 0 0 1em; }
+code { font-family: Consolas, "SFMono-Regular", Menlo, "Microsoft YaHei", monospace; font-size: .88em;
+  background: rgba(175,184,193,.2); padding: .15em .35em; border-radius: 5px; }
+pre { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow: auto;
+  line-height: 1.5; }
+pre code { background: none; padding: 0; font-size: .86em; }
+blockquote { margin-left: 0; padding: 10px 16px; background: var(--quote); border-left: 4px solid var(--accent);
+  border-radius: 0 8px 8px 0; }
+blockquote > :last-child { margin-bottom: 0; }
+.table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .95em; }
+th, td { border: 1px solid var(--line); padding: 6px 12px; vertical-align: top; text-align: left; }
+th { background: var(--soft); font-weight: 600; }
+tr:nth-child(2n) td { background: #fbfcfd; }
+img { max-width: 100%; height: auto; }
+p > img:only-child { display: block; margin: 8px auto; border: 1px solid var(--line); border-radius: 10px; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
+@media (max-width: 900px) { nav.toc { display: none; } main { padding: 16px 20px 48px; } }
+@media print { nav.toc { display: none; } main { max-width: none; padding: 0; } a { color: inherit; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc"><a class="home" href="../index.html">← 全部指南</a>
+<ol>
+<li><a href="#1-地址">1. 地址</a></li>
+<li><a href="#2-在-gitlab-的哪里">2. 在 GitLab 的哪里</a></li>
+<li><a href="#3-命令">3. 命令</a></li>
+<li><a href="#4-各个作业以及日志里要读什么">4. 各个作业，以及日志里要读什么</a></li>
+<li><a href="#5-术语">5. 术语</a></li>
+<li><a href="#6-出问题时">6. 出问题时</a></li>
+<li><a href="#7-三条规则">7. 三条规则</a></li>
+</ol>
+</nav>
+<main>
+<h1 id="速查表一页看懂实验环境">速查表：一页看懂实验环境</h1>
+<p><a href="../../local/CHEATSHEET.md">English</a> · <strong>中文</strong> · 返回<a href="TUTORIAL.zh.html">教程</a> · <a href="GITLAB.zh.html">GitLab 逐页导览</a> · <a href="GITLAB-CI.zh.html">读懂流水线</a> · <a href="COMPOSE.zh.html">实验环境的引擎</a> · <a href="BOOTSTRAP.zh.html">搭建 GitLab</a> · <a href="STATUS.zh.html">在终端里查看流水线</a> · <a href="DEPLOY.zh.html">deploy 仓库</a> · <a href="VALIDATE.zh.html">部署之前先检查</a> · <a href="PROD-CHAINE.zh.html">发布一个实验室</a> · <a href="BACK.zh.html">back 仓库</a> · <a href="FRONT.zh.html">front 仓库</a> · <a href="GATEWAY.zh.html">网关</a> · <a href="GATEWAY-RENDER.zh.html">写出网关的配置</a> · <a href="GATEWAY-APPLY.zh.html">让网关保持最新</a> · <a href="DEV.zh.html">开发环境</a> · <a href="SCALING.zh.html">扩缩容</a> · <a href="AUTOSCALE.zh.html">自动扩缩容程序</a> · <a href="LOADTEST.zh.html">负载测试</a> · <a href="../cloud/GITLAB-VSPHERE.zh.html">在 vSphere 上搭建公司的 GitLab</a> · <a href="../cloud/CLOUD.zh.html">把实验环境的站点装到 vSphere</a></p>
+<p>把这一页放在 GitLab 旁边。每张表回答一个问题：<em>在哪里</em>、<em>输入什么</em>、<em>这个作业做什么</em>、<em>这个词是什么意思</em>、<em>哪里出错了</em>。</p>
+<p><img src="../../diagrams/00-whole-chain.zh.svg" alt="完整的交付链" loading="lazy" /></p>
+<p><strong>图中的颜色。</strong> 黄色：由人做的事。蓝色：back 或 front 流水线的作业。紫色：deploy 流水线的作业。绿色：被保存或正在运行的东西（git 中的文件、镜像、网站）。灰色：网关、runner、GitLab 本身。红色：失败或拒绝。</p>
+<p><strong>截图中的标记。</strong> 顶部深色横条给出到达该页面的路径（📍 App Lab › back › Build › Pipelines）。红框标出要点击的地方，按编号顺序点击。GitLab 界面是英文的，所以路径保持英文。</p>
+<p><strong>本页内容。</strong> 1 地址 · 2 在 GitLab 的哪里 · 3 命令 · 4 各个作业 · 5 术语 · 6 出问题时 · 7 三条规则。第 1 到 4 节和第 6 节都以一个<strong>记住</strong>框结束：如果别的都不读，就记住这三行。</p>
+<hr />
+<h2 id="1-地址">1. 地址</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>是什么</th>
+<th>地址</th>
+<th>登录</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GitLab</td>
+<td>http://localhost:8929</td>
+<td><code>root</code> / <code>.env</code> 中的 <code>GITLAB_ROOT_PASSWORD</code></td>
+</tr>
+<tr>
+<td>容器镜像仓库</td>
+<td><code>localhost:5050</code></td>
+<td>与 GitLab 相同</td>
+</tr>
+<tr>
+<td>预发布环境</td>
+<td>https://staging.localhost</td>
+<td>无</td>
+</tr>
+<tr>
+<td>实验室 <code>demo</code>（生产环境）</td>
+<td>https://demo.localhost</td>
+<td>无</td>
+</tr>
+<tr>
+<td>网关状态页</td>
+<td>http://localhost:8404</td>
+<td>无，只读</td>
+</tr>
+<tr>
+<td>MinIO 文件（S3），没有网页控制台</td>
+<td><code>docker exec applab-minio mc ls --recursive local/app-staging-media</code></td>
+<td>无，<code>mc</code> 在容器里运行</td>
+</tr>
+<tr>
+<td>SSH 登录实验室的服务器</td>
+<td><code>ssh -i secrets/lab_ssh_key -p 2222 deploy@127.0.0.1</code></td>
+<td>密钥文件</td>
+</tr>
+<tr>
+<td>共享 MySQL：<code>app_dev</code>、<code>app_staging</code>、<code>app_demo</code></td>
+<td><code>127.0.0.1:3307</code>，或 <code>docker exec -it applab-mysql mysql -uroot -p</code></td>
+<td><code>root</code> / <code>.env</code> 中的 <code>MYSQL_ROOT_PASSWORD</code></td>
+</tr>
+<tr>
+<td>开发环境：网站，来自 <code>repos/front</code></td>
+<td>http://localhost:3000</td>
+<td>无（<a href="DEV.zh.html">DEV.zh.md</a>）</td>
+</tr>
+<tr>
+<td>开发环境：直接访问 back</td>
+<td>http://localhost:8000/api/v1/health?db=1&amp;storage=1</td>
+<td>无</td>
+</tr>
+</tbody>
+</table></div>
+<p>第一次访问时，浏览器会对 <code>*.localhost</code> 的证书给出警告：选择 <strong>高级 ▸ 继续前往</strong>，或者一次性信任实验环境的证书颁发机构（见第 3 节）。</p>
+<p><img src="../../diagrams/cheat-01-doors.zh.svg" alt="哪扇门做什么：实验环境的所有地址" loading="lazy" /></p>
+<p>网关的状态页：每个站点一块，每个有响应的副本一行绿色，每个空位一行棕色（<code>MAINT</code>）。</p>
+<p>📍 <strong>http://localhost:8404</strong></p>
+<p><img src="../../img/24-gateway-status.png" alt="网关的状态页" loading="lazy" /></p>
+<blockquote>
+<p><strong>记住 — 地址</strong></p>
+<ul>
+<li>🚪 <strong>站点只有一扇门</strong>：<code>*.localhost</code> 和 SSH 都经过 <code>app-gateway</code>；GitLab 在 <code>:8929</code></li>
+<li>💻 <strong>先在你的电脑上</strong>：开发环境在 http://localhost:3000 ，在 <code>repos/</code> 中启动</li>
+<li>✅ <strong>记住</strong>：所有端口只监听 <code>127.0.0.1</code>；从别的机器访问不到任何东西</li>
+</ul>
+</blockquote>
+<h2 id="2-在-gitlab-的哪里">2. 在 GitLab 的哪里</h2>
+<p>所有路径都从群组 <strong>App Lab</strong>（http://localhost:8929/app-lab ）开始。每个页面及其带标记的截图：<a href="GITLAB.zh.html">GitLab：逐页导览</a>。</p>
+<p><img src="../../diagrams/cheat-02-gitlab-map.zh.svg" alt="在 GitLab 的哪里：把左侧菜单画成地图" loading="lazy" /></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>我想看…</th>
+<th>路径</th>
+<th>课</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>三个仓库</td>
+<td>📍 App Lab</td>
+<td>—</td>
+</tr>
+<tr>
+<td>某个仓库的流水线</td>
+<td>📍 App Lab › <em>仓库</em> › Build › Pipelines</td>
+<td>1</td>
+</tr>
+<tr>
+<td>一条流水线的作业</td>
+<td>📍 … › Build › Pipelines › <em>#编号</em>（点击编号）</td>
+<td>1</td>
+</tr>
+<tr>
+<td>一个作业的日志</td>
+<td>在流水线中点击作业名称，或 📍 … › Build › Jobs › <em>作业</em></td>
+<td>2</td>
+</tr>
+<tr>
+<td>构建出的镜像</td>
+<td>📍 App Lab › <em>仓库</em> › Deploy › Container registry</td>
+<td>2</td>
+</tr>
+<tr>
+<td>机器人写了什么</td>
+<td>📍 App Lab › deploy › Code › Commits</td>
+<td>3</td>
+</tr>
+<tr>
+<td>e2e 报告</td>
+<td>📍 … › Build › Pipelines › <em>#编号</em> › Tests</td>
+<td>4</td>
+</tr>
+<tr>
+<td>哪里运行什么、由谁部署</td>
+<td>📍 App Lab › deploy › Operate › Environments</td>
+<td>4</td>
+</tr>
+<tr>
+<td>发布到生产环境的 ▸ 按钮</td>
+<td>📍 App Lab › deploy › Build › Pipelines › <em>#编号</em>（<code>prod</code> 列）</td>
+<td>5</td>
+</tr>
+<tr>
+<td>带选项启动（<code>PLAN_SEULEMENT=1</code>）</td>
+<td>点击名称 <code>demo:lancer</code>（不是 ▸）› Variables</td>
+<td>5</td>
+</tr>
+<tr>
+<td>手动启动一条流水线</td>
+<td>📍 App Lab › deploy › Build › Pipelines › <strong>New pipeline</strong></td>
+<td>5</td>
+</tr>
+<tr>
+<td>Terraform 的记忆</td>
+<td>📍 App Lab › deploy › Operate › Terraform states</td>
+<td>6</td>
+</tr>
+<tr>
+<td>密钥</td>
+<td>📍 App Lab › deploy › Settings › CI/CD › Variables</td>
+<td>8</td>
+</tr>
+<tr>
+<td>运行作业的机器</td>
+<td>📍 Admin › CI/CD › Runners（右上角 <strong>Admin</strong> 按钮）</td>
+<td>8</td>
+</tr>
+</tbody>
+</table></div>
+<p>最常打开的四个页面，以及到达它们要点击的地方：</p>
+<p>📍 <strong>App Lab › back › Build › Pipelines</strong></p>
+<p><img src="../../img/03-back-pipelines.png" alt="某个仓库的流水线" loading="lazy" /></p>
+<p>📍 <strong>App Lab › deploy › Build › Pipelines › #32</strong>：<code>demo:lancer</code> 的 ▸ 把版本发布到生产环境</p>
+<p><img src="../../img/13-pipeline-manual-button.png" alt="手动按钮 demo:lancer" loading="lazy" /></p>
+<p>📍 <strong>App Lab › deploy › Operate › Environments</strong></p>
+<p><img src="../../img/12-environments.png" alt="哪里运行什么：staging 和 prod-demo" loading="lazy" /></p>
+<p>📍 <strong>App Lab › deploy › Settings › CI/CD › Variables</strong></p>
+<p><img src="../../img/19-variables.png" alt="deploy 项目的 CI/CD 变量" loading="lazy" /></p>
+<blockquote>
+<p><strong>记住 — GitLab</strong></p>
+<ul>
+<li>🧭 <strong>Build</strong> 看流水线和日志 · <strong>Operate</strong> 看哪里运行什么 · <strong>Settings › CI/CD</strong> 看密钥</li>
+<li>🔢 <strong>点击流水线的编号</strong>看它的作业；点击作业名称看它的日志</li>
+<li>✅ <strong>记住</strong>：<code>demo:lancer</code> 的 ▸ 是唯一会改变生产环境的按钮</li>
+</ul>
+</blockquote>
+<h2 id="3-命令">3. 命令</h2>
+<p><img src="../../diagrams/cheat-04-everyday.zh.svg" alt="一次修改，从编辑器到生产环境：每一步一条命令" loading="lazy" /></p>
+<p><strong>启动和停止实验环境</strong>（在 <code>devops-lab</code> 文件夹中）：</p>
+<pre><code class="language-powershell">docker compose up -d        # 启动；GitLab 需要 3 到 5 分钟
+docker compose stop         # 停止；不会丢失任何东西
+python status.py            # 在终端中查看最近的流水线及其作业
+python status.py --wait     # 同上，一直等到没有任何作业在运行
+</code></pre>
+<p><strong>先在你的电脑上试一次变更</strong>（在 <code>repos/</code> 中，<a href="DEV.zh.html">DEV.zh.md</a> 的开发环境）：</p>
+<pre><code class="language-powershell">docker compose up -d mysql minio                      # 先在 devops-lab/ 中：共享的 MySQL 和 MinIO
+python bootstrap.py dev                               # 然后在 devops-lab/ 中：app_dev 和 app-dev-media（可以重复运行）
+cd repos
+docker compose up -d                                  # front 和 back，数据库 app_dev，存储桶 app-dev-media；http://localhost:3000
+docker compose exec back php tests/run.php            # back 的测试，在它的容器里运行
+docker compose exec front node --test tests/          # front 的测试
+docker compose logs -f front back                     # 持续查看日志；Ctrl+C 停止查看
+docker compose down                                   # 停止；开发数据留在共享的 MySQL 和 MinIO 中
+</code></pre>
+<p><strong>把一次变更发到预发布环境</strong>（back 或 front）：</p>
+<pre><code class="language-powershell">cd repos/front
+git checkout dev
+git pull
+# 编辑，然后：
+git commit -am &quot;feat: what changed&quot;
+git push                    # 第一次：用户 root，密码在 .env 中
+</code></pre>
+<p><strong>把一个发布版本发到生产环境</strong>（deploy 仓库）：</p>
+<pre><code class="language-powershell">cd repos/deploy
+git checkout main
+git pull
+Get-Content staging.yml                     # 预发布环境当前运行的两个标签
+# 编写 releases/1.2.0.yml，并在 clients/demo/instance.yml 中设置 &quot;release: 1.2.0&quot;
+git checkout -b release-1.2.0
+git add -A
+git commit -m &quot;release: 1.2.0 for the demo lab&quot;
+git push -u origin release-1.2.0            # 打开打印出的链接，等 validate 完成，然后合并
+python status.py --play deploy demo:lancer  # 等同于点击 ▸（加上 PLAN_SEULEMENT=1 则只做计划）
+</code></pre>
+<p><strong>查看各环境内部</strong>：</p>
+<pre><code class="language-powershell">docker ps                                            # 正在运行什么
+docker logs --tail 20 app-gateway                    # 网关看到了什么，每个请求一行
+docker exec -it applab-mysql mysql -uroot -p        # 共享 MySQL 的 SQL 命令行（root 密码在 .env 中）
+docker exec applab-mysql sh -c 'mysql -uroot -p&quot;$MYSQL_ROOT_PASSWORD&quot; app_staging -e &quot;SELECT * FROM schema_migrations&quot;'
+ssh -i secrets/lab_ssh_key -p 2222 deploy@127.0.0.1   # 实验室的服务器
+python status.py --log deploy demo:infra             # 作业日志的末尾
+</code></pre>
+<p><strong>修复电脑这一侧的问题</strong>：</p>
+<pre><code class="language-powershell">certutil -addstore -user Root secrets\gateway_ca.crt            # 信任实验环境的 HTTPS
+certutil -delstore -user Root &quot;App Lab local CA&quot;                # 撤销
+ssh-keygen -R &quot;[127.0.0.1]:2222&quot;                                # 服务器被替换过：忘掉旧的主机密钥
+icacls secrets\lab_ssh_key /inheritance:r /grant:r &quot;$($env:USERNAME):F&quot;   # 密钥提示 &quot;bad permissions&quot;
+</code></pre>
+<p><strong>观察实验环境在负载下扩容</strong>（在 <code>devops-lab/</code> 中，开两个终端；见<a href="SCALING.zh.html">扩缩容</a>）：</p>
+<pre><code class="language-powershell">python autoscale.py --once                   # 实验室每秒的请求数、在线的副本数、它会怎么做；不做任何改动
+python autoscale.py                          # 增减 demo 实验室 front 和 back 的副本；Ctrl+C 停止
+python loadtest.py --workers 4 --seconds 60  # 经由网关向 https://demo.localhost/documents 施加负载
+</code></pre>
+<blockquote>
+<p><strong>记住 — 命令</strong></p>
+<ul>
+<li>📁 <strong>你在哪个文件夹很重要</strong>：<code>devops-lab/</code> = 实验环境 · <code>repos/</code> = 开发环境 · <code>repos/&lt;仓库&gt;</code> = git</li>
+<li>🚀 <strong>预发布环境</strong>：推送到 <code>dev</code> · <strong>生产环境</strong>：一个发布文件、一个合并请求，然后点 ▸</li>
+<li>✅ <strong>记住</strong>：<code>docker compose down -v</code> 会删除数据：在 <code>devops-lab/</code> 中，那就是整个 GitLab，以及共享 MySQL 中每个环境的数据库</li>
+</ul>
+</blockquote>
+<h2 id="4-各个作业以及日志里要读什么">4. 各个作业，以及日志里要读什么</h2>
+<p><strong>back 和 front</strong>（<code>repos/back</code> 和 <code>repos/front</code> 的 <code>.gitlab-ci.yml</code>；每次推送都会运行，<code>staging:bump</code> 只在 <code>dev</code> 上运行）：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>作业</th>
+<th>阶段</th>
+<th>做什么</th>
+<th>日志里读什么</th>
+<th>如果变红</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>lint</code></td>
+<td>quality</td>
+<td>检查语法</td>
+<td>它指出的文件和行号</td>
+<td>修好那一行，再推送</td>
+</tr>
+<tr>
+<td><code>test:unit</code></td>
+<td>test</td>
+<td>运行单元测试</td>
+<td>失败的那个测试</td>
+<td>后面的作业都不运行：没有镜像</td>
+</tr>
+<tr>
+<td><code>image:build</code></td>
+<td>image</td>
+<td>构建镜像，带一次性数据库启动它、执行迁移、调用它，然后推送 <code>sha-&lt;提交&gt;</code></td>
+<td><code>applied …</code>、<code>{&quot;status&quot;:&quot;ok&quot;,&quot;version&quot;:&quot;sha-…&quot;}</code>、<code>docker push</code></td>
+<td>镜像不会被推送；预发布环境保持旧版本</td>
+</tr>
+<tr>
+<td><code>staging:bump</code></td>
+<td>staging</td>
+<td>以 <code>pipeline-bot</code> 身份把新标签写进 <code>deploy</code> 的 <code>staging.yml</code></td>
+<td>它做的那次提交</td>
+<td>deploy 仓库没有拿到标签；重新运行该作业</td>
+</tr>
+</tbody>
+</table></div>
+<p><img src="../../diagrams/01-app-pipeline.zh.svg" alt="back 和 front 流水线的四个阶段" loading="lazy" /></p>
+<p>一个绿色的 <code>image:build</code> 日志是什么样子：</p>
+<p>📍 <strong>App Lab › back › Build › Jobs › image:build</strong></p>
+<p><img src="../../img/05-back-job-image-build.png" alt="image:build 的日志：迁移已执行、健康检查通过、镜像已推送" loading="lazy" /></p>
+<p><strong>deploy</strong>（<code>repos/deploy</code> 的 <code>.gitlab-ci.yml</code>；<code>validate</code> 在每个分支和合并请求上运行，其他作业只在 <code>main</code> 上运行）：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>作业</th>
+<th>做什么</th>
+<th>日志里读什么</th>
+<th>如果变红</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>validate</code></td>
+<td>检查仓库，不接触任何服务器</td>
+<td>它指出的文件和规则</td>
+<td>修好文件；其他作业都没有运行</td>
+</tr>
+<tr>
+<td><code>prepare</code></td>
+<td>等待 <code>staging.yml</code> 中的两个镜像都存在</td>
+<td>两个标签</td>
+<td>缺少某个镜像：去看应用的 <code>image:build</code></td>
+</tr>
+<tr>
+<td><code>gateway:apply</code></td>
+<td>让网关与仓库保持一致</td>
+<td><code>certificate: kept</code>、<code>configuration: unchanged</code></td>
+<td>HAProxy 拒绝了新文件；旧配置仍在服务</td>
+</tr>
+<tr>
+<td><code>storage:staging</code></td>
+<td>让预发布环境的存储桶和数据库（各有自己的用户）与 Terraform 一致</td>
+<td><code>200 (allowed)</code>、<code>403 (refused)</code>，然后 <code>database app_staging : allowed</code>、<code>database app_demo : refused</code></td>
+<td>读计划；隔离证明失败了</td>
+</tr>
+<tr>
+<td><code>deploy:staging</code></td>
+<td>拉取、迁移、重启、检查</td>
+<td>4 个带标题步骤中的最后一个</td>
+<td>就是那一步出错了；预发布环境可能只更新了一半</td>
+</tr>
+<tr>
+<td><code>e2e:staging</code></td>
+<td>像用户一样经由网关访问站点</td>
+<td>Tests 标签页</td>
+<td>读报告；预发布环境<strong>不会</strong>回滚</td>
+</tr>
+<tr>
+<td><code>demo:lancer</code></td>
+<td>手动：表示“现在开始”的 ▸</td>
+<td>启动时带的变量</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>demo:infra</code></td>
+<td>Terraform：实验室的服务器、存储桶和数据库</td>
+<td><code>Plan: x to add, y to change, z to destroy</code></td>
+<td>它想销毁某些东西：只有确实需要时才带 <code>PROD_REPLACE_VM=1</code> 重新启动</td>
+</tr>
+<tr>
+<td><code>demo:socle</code></td>
+<td>Ansible：准备服务器</td>
+<td><code>PLAY RECAP … changed=</code></td>
+<td>错误上方指出的那个任务</td>
+</tr>
+<tr>
+<td><code>demo:deployer</code></td>
+<td>Ansible：备份、迁移、启动、检查</td>
+<td><code>Back up the database…</code>、<code>applied …</code></td>
+<td>在“启动”这一步之前，旧版本一直在服务</td>
+</tr>
+</tbody>
+</table></div>
+<p><img src="../../diagrams/04-deploy-staging.zh.svg" alt="deploy 流水线更新并测试预发布环境" loading="lazy" /></p>
+<blockquote>
+<p><strong>记住 — 作业</strong></p>
+<ul>
+<li>🔴 <strong>红色作业会停止它后面的阶段</strong>：没有构建完的东西不会继续往前走</li>
+<li>📜 <strong>先读日志的结尾</strong>：它会写出出错的文件、测试或步骤</li>
+<li>✅ <strong>记住</strong>：已经在运行的东西继续运行；红色作业本身从不会弄坏预发布环境或生产环境</li>
+</ul>
+</blockquote>
+<h2 id="5-术语">5. 术语</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>术语</th>
+<th>在这里的意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>流水线（pipeline）</strong></td>
+<td>GitLab 针对一次提交运行的一组作业，由 <code>.gitlab-ci.yml</code> 描述</td>
+</tr>
+<tr>
+<td><strong>阶段（stage）</strong></td>
+<td>流水线中的一列。阶段按顺序运行；某个作业变红，后面的阶段就停止</td>
+</tr>
+<tr>
+<td><strong>作业（job）</strong></td>
+<td>一个步骤（<code>lint</code>、<code>image:build</code>…）。出问题时要读的就是它的日志</td>
+</tr>
+<tr>
+<td><strong>Runner</strong></td>
+<td>执行作业的机器。作业通过标签选择它（<code>tags: [deploy-runner]</code>）</td>
+</tr>
+<tr>
+<td><strong>镜像（image）</strong></td>
+<td>打包好的应用（Docker）。只构建一次，然后到处运行同一个镜像</td>
+</tr>
+<tr>
+<td><strong>（镜像的）标签（tag）</strong></td>
+<td>它的名字 <code>sha-&lt;提交&gt;</code>。绝不用 <code>latest</code></td>
+</tr>
+<tr>
+<td><strong>镜像仓库（registry）</strong></td>
+<td>存放镜像的地方，<code>localhost:5050</code></td>
+</tr>
+<tr>
+<td><strong>Bump</strong></td>
+<td>把新标签写进 <code>staging.yml</code> 的那次提交</td>
+</tr>
+<tr>
+<td><strong>预发布环境（staging）</strong></td>
+<td>网站的测试副本，自动更新</td>
+</tr>
+<tr>
+<td><strong>发布（release）</strong></td>
+<td>一个 <code>releases/x.y.z.yml</code> 文件，固定一对 front + back。写好之后不再修改</td>
+</tr>
+<tr>
+<td><strong>实验室 / 实例（lab / instance）</strong></td>
+<td>某个客户的一个生产站点，由 <code>clients/&lt;lab&gt;/instance.yml</code> 描述</td>
+</tr>
+<tr>
+<td><strong>合并请求（MR）</strong></td>
+<td>把一个分支合入 <code>main</code> 的请求，合并之前先被审查</td>
+</tr>
+<tr>
+<td><strong>Masked / Protected</strong></td>
+<td>在日志中隐藏的变量 / 只交给 <code>main</code> 流水线的变量</td>
+</tr>
+<tr>
+<td><strong>Terraform plan / apply / state</strong></td>
+<td>它将要做什么 / 实际去做 / 它对已存在之物的记忆</td>
+</tr>
+<tr>
+<td><strong>Ansible playbook / task</strong></td>
+<td>一份任务清单 / 一个要达到的结果（<code>ok</code> = 已经正确，<code>changed</code> = 已修正）</td>
+</tr>
+<tr>
+<td><strong>幂等（idempotent）</strong></td>
+<td>运行两次，第二次不会改变任何东西</td>
+</tr>
+<tr>
+<td><strong>网关（gateway）</strong></td>
+<td>所有站点和服务器前面的唯一入口（<code>app-gateway</code> 中的 HAProxy）</td>
+</tr>
+<tr>
+<td><strong>存储桶 / 对象 / 键（bucket / object / key）</strong></td>
+<td>S3 中的一个存储空间 / 其中的一个文件 / 它的名字，或打开存储桶的密钥</td>
+</tr>
+<tr>
+<td><strong>迁移（migration）</strong></td>
+<td>修改数据库的 SQL 文件，在每个环境中执行一次，绝不修改</td>
+</tr>
+<tr>
+<td><strong>开发环境（dev stack）</strong></td>
+<td>在你的电脑上直接从 <code>repos/back</code> 和 <code>repos/front</code> 运行的应用，在共享的 MySQL 和 MinIO 中有自己的数据库和存储桶</td>
+</tr>
+<tr>
+<td><strong>共享 MySQL（shared MySQL）</strong></td>
+<td>一台 MySQL 服务器 <code>applab-mysql</code>，每个环境一个数据库和一个用户；一个用户只能打开自己的数据库</td>
+</tr>
+<tr>
+<td><strong>副本（replica）</strong></td>
+<td>同一个 front 或 back 再多运行的一个容器。网关把请求分给各个副本</td>
+</tr>
+<tr>
+<td><strong>绑定挂载（bind mount）</strong></td>
+<td>在容器里看到你电脑上的一个文件夹，不做复制：这就是修改能立刻生效的原因</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="6-出问题时">6. 出问题时</h2>
+<p><img src="../../diagrams/cheat-03-what-broke.zh.svg" alt="出问题了：按顺序问四个问题" loading="lazy" /></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>你看到的现象</th>
+<th>可能的原因</th>
+<th>怎么办</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>http://localhost:8929 没有响应</td>
+<td>GitLab 还在启动</td>
+<td><code>docker compose up -d</code> 之后等 3 到 5 分钟</td>
+</tr>
+<tr>
+<td><code>git push</code> 要求输入密码</td>
+<td>从这个文件夹第一次推送</td>
+<td>用户 <code>root</code>，密码是 <code>.env</code> 中的 <code>GITLAB_ROOT_PASSWORD</code></td>
+</tr>
+<tr>
+<td>流水线一直处于 &quot;pending&quot;</td>
+<td>runner 没有运行</td>
+<td>📍 Admin › CI/CD › Runners：它在线吗？</td>
+</tr>
+<tr>
+<td><code>test:unit</code> 变红，后面什么都没运行</td>
+<td>有测试失败</td>
+<td>在日志中找到测试名称，修好，再推送</td>
+</tr>
+<tr>
+<td>deploy 中没有新的 <code>chore(staging)</code> 提交</td>
+<td><code>staging:bump</code> 没有运行或失败了</td>
+<td>打开应用的流水线，看它的最后一个作业</td>
+</tr>
+<tr>
+<td><code>e2e:staging</code> 显示橙色 &quot;passed with warnings&quot;</td>
+<td>较新的流水线在检查之前替换了这一对版本</td>
+<td>阅读较新那条流水线的检查结果</td>
+</tr>
+<tr>
+<td>预发布站点返回 503</td>
+<td>它的 front 或 back 停止了</td>
+<td>http://localhost:8404 会显示哪一行变红；<code>docker start …</code></td>
+</tr>
+<tr>
+<td>浏览器对证书发出警告</td>
+<td>没有信任实验环境的证书颁发机构</td>
+<td><strong>高级 ▸ 继续前往</strong>，或用 <code>certutil</code>（第 3 节）</td>
+</tr>
+<tr>
+<td><code>demo:infra</code> 变红，计划中有 &quot;destroy&quot;</td>
+<td>这次改动会替换服务器</td>
+<td>读计划；只有确实需要时才带 <code>PROD_REPLACE_VM=1</code> 重新启动</td>
+</tr>
+<tr>
+<td>ssh 提示 &quot;host key changed&quot;</td>
+<td>实验室的服务器被替换过</td>
+<td><code>ssh-keygen -R &quot;[127.0.0.1]:2222&quot;</code></td>
+</tr>
+<tr>
+<td>ssh 提示 &quot;bad permissions&quot;</td>
+<td>其他账户也能读取密钥文件</td>
+<td>第 3 节的 <code>icacls</code> 那一行</td>
+</tr>
+<tr>
+<td>合并之后生产环境没有变化</td>
+<td>合并只说明“运行什么”，不表示“现在”</td>
+<td>点击 <code>demo:lancer</code> 的 ▸</td>
+</tr>
+<tr>
+<td>http://localhost:3000 没有响应</td>
+<td>开发环境没有启动，共享的 MySQL 或 MinIO 停止了，<code>app_dev</code> 从未创建，或者 <code>migrate</code> 失败了</td>
+<td>在 <code>devops-lab/</code> 中：<code>docker compose up -d mysql minio</code> 和 <code>python bootstrap.py dev</code>；在 <code>repos/</code> 中：<code>docker compose ps -a</code>，然后 <code>docker compose logs migrate</code></td>
+</tr>
+<tr>
+<td>修改在 http://localhost:3000 上看不到</td>
+<td>front 在保存后大约 1 秒才重启</td>
+<td>等一秒再刷新；<code>docker compose logs front</code> 会显示 <code>change seen</code></td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p><strong>记住 — 出问题时</strong></p>
+<ul>
+<li>❓ <strong>按顺序问四个问题</strong>：GitLab 在吗？有作业红了吗？站点有响应吗？版本对吗？</li>
+<li>🔎 <strong>先看再动手</strong>：作业日志、http://localhost:8404 、<code>docker ps</code></li>
+<li>✅ <strong>记住</strong>：失败的步骤会让旧版本继续服务；修好之后再推送或再点击</li>
+</ul>
+</blockquote>
+<h2 id="7-三条规则">7. 三条规则</h2>
+<ol>
+<li><strong>git 中绝不放密钥。</strong> 密码和密钥是 CI/CD 变量（📍 App Lab › deploy › Settings › CI/CD › Variables）。</li>
+<li><strong>只构建一次。</strong> <code>image:build</code> 测试过的镜像，就是预发布环境和生产环境运行的镜像。发布或回滚都不需要重新构建任何东西。</li>
+<li><strong>哪里运行什么，由 Git 说了算。</strong> 预发布环境看 <code>staging.yml</code>，生产环境看 <code>releases/</code> 和 <code>clients/&lt;lab&gt;/instance.yml</code>。要改变一个环境，就改一个文件。</li>
+</ol>
+
+<footer>由 <code>docs/local/CHEATSHEET.zh.md</code> 生成。请修改 Markdown 文件，然后重新运行 <code>python docs/html/build_html.py</code>。</footer>
+</main>
+</div>
+</body>
+</html>

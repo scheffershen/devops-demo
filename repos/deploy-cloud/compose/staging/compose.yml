@@ -1,0 +1,46 @@
+# Staging stack, started on the staging VM by the job deploy:staging (Docker over SSH).
+# The images are pinned by tag: BACK_TAG / FRONT_TAG come from staging.yml (job `prepare`).
+# Staging's database is a MySQL container on this same VM (compose/mysql, started by ansible/socle.yml); its files
+# are in its bucket in the Object Storage. The password comes from the CI/CD variable STAGING_DB_PASSWORD
+# (scripts/staging-deploy.sh).
+name: app-staging
+
+services:
+  back:
+    image: ${REGISTRY:?REGISTRY required}/app-lab/back:${BACK_TAG:?BACK_TAG required}
+    init: true
+    restart: unless-stopped
+    environment:
+      APP_ENV: staging
+      BRAND_NAME: ${BRAND_NAME:-App Lab (staging)}
+      # Staging's own database: the MySQL container of this VM (compose/mysql), reached as `mysql` on the network app-db.
+      DATABASE_URL: mysql://${DB_NAME:?DB_NAME required}:${DB_PASSWORD:?DB_PASSWORD required}@mysql:3306/${DB_NAME}
+      # Staging's own bucket and key in the Object Storage, reached by its address.
+      S3_ENDPOINT: ${S3_ENDPOINT:?S3_ENDPOINT required}
+      S3_REGION: ${S3_REGION:?S3_REGION required}
+      S3_BUCKET: ${S3_BUCKET:?S3_BUCKET required}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?S3_ACCESS_KEY required}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?S3_SECRET_KEY required}
+    networks: [internal, db]
+
+  # The front is the only service the VM publishes: port 3000, where the gateway sends the visitors of staging.
+  # The VM firewall allows only pfSense to reach that published port. The front reaches the
+  # back at http://back/api/v1/.
+  front:
+    image: ${REGISTRY}/app-lab/front:${FRONT_TAG:?FRONT_TAG required}
+    restart: unless-stopped
+    environment:
+      API_BASE: http://back/api/v1/
+      APP_ENV: staging
+      BRAND_NAME: ${BRAND_NAME:-App Lab (staging)}
+    depends_on: [back]
+    ports:
+      - "3000:3000"
+    networks: [internal]
+
+networks:
+  internal:
+  # Created by the database's own Compose project (compose/mysql), which ansible/socle.yml starts first.
+  db:
+    name: app-db
+    external: true

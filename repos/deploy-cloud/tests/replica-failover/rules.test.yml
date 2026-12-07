@@ -1,0 +1,33 @@
+rule_files:
+  - ../../compose/ops/prometheus/rules/replicas.yml
+evaluation_interval: 30s
+tests:
+  # Same service on two hosts. One loses both containers; the other is intentionally single-replica.
+  - interval: 30s
+    input_series:
+      - series: 'app_replicas_expected{job="node",host="demo",project="app-prod-demo",service="front"}'
+        values: '2x12'
+      - series: 'app_replicas_observed{job="node",host="demo",project="app-prod-demo",service="front"}'
+        values: '2 0x11'
+      - series: 'app_replica_collection_timestamp_seconds{job="node",host="demo",project="app-prod-demo"}'
+        values: '0x12'
+      - series: 'app_replicas_expected{job="node",host="scratch",project="app-prod-scratch",service="front"}'
+        values: '1x12'
+      - series: 'app_replicas_observed{job="node",host="scratch",project="app-prod-scratch",service="front"}'
+        values: '1x12'
+      - series: 'app_replica_collection_timestamp_seconds{job="node",host="scratch",project="app-prod-scratch"}'
+        values: '0+30x12'
+    promql_expr_test:
+      - expr: count by (host) (ALERTS{alertname="AppReplicaMissing",alertstate="firing"})
+        eval_time: 2m
+        exp_samples: []
+      - expr: count by (host) (ALERTS{alertname="AppReplicaMissing",alertstate="firing"})
+        eval_time: 3m
+        exp_samples:
+          - labels: '{host="demo"}'
+            value: 1
+      - expr: count by (host) (ALERTS{alertname="AppReplicaCollectionStale",alertstate="firing"})
+        eval_time: 5m
+        exp_samples:
+          - labels: '{host="demo"}'
+            value: 1

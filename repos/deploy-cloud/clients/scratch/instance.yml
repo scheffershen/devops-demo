@@ -1,0 +1,11 @@
+# Disposable second client; set the host and a free address for your installation.
+name: Scratch Lab
+release: 1.1.0
+vm_ip: 10.10.0.31
+vm_cpu: 2
+vm_memory_mb: 2048
+vm_disk_gb: 40
+host: scratch.example.com
+bucket: app-scratch-media
+media: terraform
+dns: manual

@@ -1,0 +1,4 @@
+# Release 1.1.0: documents (a title and a file, stored in the database and in the lab's own S3 bucket).
+# The pair validated together on staging by deploy pipeline 48. A release never changes once written.
+front: sha-206e9b28
+back: sha-4627c4cb

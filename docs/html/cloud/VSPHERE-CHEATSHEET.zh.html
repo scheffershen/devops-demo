@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VMware vSphere 速查表</title>
+<style>
+:root { --fg:#1f2328; --muted:#59636e; --line:#d1d9e0; --soft:#f6f8fa; --accent:#0969da; --quote:#eef6ff; }
+* { box-sizing: border-box; }
+html { scroll-padding-top: 16px; }
+body { margin: 0; color: var(--fg); background: #fff; line-height: 1.75; font-size: 16px;
+  font-family: -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC",
+  "Helvetica Neue", Arial, sans-serif; }
+.layout { display: flex; max-width: 1400px; margin: 0 auto; }
+nav.toc { position: sticky; top: 0; align-self: flex-start; width: 270px; flex: none; max-height: 100vh; overflow: auto;
+  padding: 24px 16px 24px 24px; font-size: 14px; border-right: 1px solid var(--line); }
+nav.toc .home { display: block; margin-bottom: 12px; font-weight: 600; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; }
+nav.toc li { margin: 4px 0; line-height: 1.45; }
+nav.toc a { color: var(--muted); text-decoration: none; }
+nav.toc a:hover { color: var(--accent); }
+main { flex: 1; min-width: 0; padding: 24px 48px 64px; max-width: 1100px; }
+h1, h2, h3, h4 { line-height: 1.35; margin: 1.6em 0 .6em; }
+h1 { font-size: 2em; margin-top: .4em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h2 { font-size: 1.5em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h3 { font-size: 1.25em; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+p, ul, ol, blockquote, pre, .table { margin: 0 0 1em; }
+code { font-family: Consolas, "SFMono-Regular", Menlo, "Microsoft YaHei", monospace; font-size: .88em;
+  background: rgba(175,184,193,.2); padding: .15em .35em; border-radius: 5px; }
+pre { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow: auto;
+  line-height: 1.5; }
+pre code { background: none; padding: 0; font-size: .86em; }
+blockquote { margin-left: 0; padding: 10px 16px; background: var(--quote); border-left: 4px solid var(--accent);
+  border-radius: 0 8px 8px 0; }
+blockquote > :last-child { margin-bottom: 0; }
+.table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .95em; }
+th, td { border: 1px solid var(--line); padding: 6px 12px; vertical-align: top; text-align: left; }
+th { background: var(--soft); font-weight: 600; }
+tr:nth-child(2n) td { background: #fbfcfd; }
+img { max-width: 100%; height: auto; }
+p > img:only-child { display: block; margin: 8px auto; border: 1px solid var(--line); border-radius: 10px; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
+@media (max-width: 900px) { nav.toc { display: none; } main { padding: 16px 20px 48px; } }
+@media print { nav.toc { display: none; } main { max-width: none; padding: 0; } a { color: inherit; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc"><a class="home" href="../index.html">← 全部指南</a>
+<ol>
+<li><a href="#1-谁是谁第-2-步">1. 谁是谁（第 2 步）</a></li>
+<li><a href="#2-清单以及-terraform-要的名字第-3-步">2. 清单，以及 Terraform 要的名字（第 3 步）</a></li>
+<li><a href="#3-在哪里点第-6-步">3. 在哪里点（第 6 步）</a></li>
+<li><a href="#4-电源和删除第-7-步">4. 电源和删除（第 7 步）</a></li>
+<li><a href="#5-存储第-4-步">5. 存储（第 4 步）</a></li>
+<li><a href="#6-网络第-5-步">6. 网络（第 5 步）</a></li>
+<li><a href="#7-快照克隆模板第-8-步">7. 快照、克隆、模板（第 8 步）</a></li>
+<li><a href="#8-集群第-9-步">8. 集群（第 9 步）</a></li>
+<li><a href="#9-权限第-10-步">9. 权限（第 10 步）</a></li>
+<li><a href="#10-govc第-12-步">10. govc（第 12 步）</a></li>
+<li><a href="#11-在实验环境里第-13-步">11. 在实验环境里（第 13 步）</a></li>
+<li><a href="#12-出问题时第-14-步">12. 出问题时（第 14 步）</a></li>
+<li><a href="#13-五条规则">13. 五条规则</a></li>
+</ol>
+</nav>
+<main>
+<h1 id="vmware-vsphere-速查表">VMware vSphere 速查表</h1>
+<p><a href="../../cloud/VSPHERE-CHEATSHEET.md">English</a> · <strong>中文</strong> · 教程：<a href="VSPHERE.zh.html">VMware vSphere 入门</a> · 另见：<a href="TERRAFORM-CHEATSHEET.zh.html">Terraform 速查表</a> · 下一篇：<a href="GITLAB-VSPHERE.zh.html">在 VMware vSphere 上搭建公司的 GitLab</a></p>
+<p><a href="VSPHERE.zh.html">教程</a>的全部内容，放在一页上，可以打印。每一节都指向讲解它的那一步。菜单名保留英文，和屏幕上一致（vSphere 8）。</p>
+<p><img src="../../diagrams/vb-02-who-is-who.zh.svg" alt="你、Terraform 和 govc 都只和 vCenter 对话，从不直接找主机" loading="lazy" /></p>
+<h2 id="1-谁是谁第-2-步">1. 谁是谁（<a href="VSPHERE.zh.html#%E7%AC%AC-2-%E6%AD%A5--vmwarevsphereesxivcenter%E8%B0%81%E6%98%AF%E8%B0%81">第 2 步</a>）</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>名字</th>
+<th>是什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>VMware</strong></td>
+<td>公司（2023 年起属于 Broadcom）</td>
+</tr>
+<tr>
+<td><strong>vSphere</strong></td>
+<td>平台：ESXi + vCenter</td>
+</tr>
+<tr>
+<td><strong>ESXi</strong></td>
+<td>每台物理服务器上的 hypervisor（第 1 类），这样的服务器叫<strong>主机</strong></td>
+</tr>
+<tr>
+<td><strong>vCenter Server</strong></td>
+<td>管理所有主机：一次登录、集群、模板、权限、API</td>
+</tr>
+<tr>
+<td><strong>vSphere Client</strong></td>
+<td>vCenter 的网页：<code>https://vcenter.example.com/ui</code></td>
+</tr>
+<tr>
+<td><strong>VMware Tools</strong></td>
+<td>虚拟机里和 vSphere 对话的程序；Linux 上是 <code>open-vm-tools</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>你、Terraform 和 <code>govc</code> 都只和 <strong>vCenter</strong> 对话，从不直接找主机。</p>
+<h2 id="2-清单以及-terraform-要的名字第-3-步">2. 清单，以及 Terraform 要的名字（<a href="VSPHERE.zh.html#%E7%AC%AC-3-%E6%AD%A5--%E6%B8%85%E5%8D%95%E8%99%9A%E6%8B%9F%E6%9C%BA%E4%BD%8F%E5%9C%A8%E5%93%AA%E9%87%8C">第 3 步</a>）</h2>
+<pre><code>vcenter.example.com
+└── Datacenter1                 VSPHERE_DATACENTER
+    └── Cluster1                VSPHERE_CLUSTER
+        ├── esx01, esx02 …      主机：由 DRS 选择，你从不指定
+        └── Resources           VSPHERE_RESOURCE_POOL = Cluster1/Resources（或 …/Resources/&lt;资源池&gt;）
+            └── 虚拟机
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th><code>site.env</code> 的行</th>
+<th>在哪里读</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VSPHERE_SERVER</code></td>
+<td>客户端的地址，去掉 <code>https://</code> 和 <code>/ui</code></td>
+</tr>
+<tr>
+<td><code>VSPHERE_DATACENTER</code></td>
+<td>📍 Hosts and Clusters：树的第二行</td>
+</tr>
+<tr>
+<td><code>VSPHERE_CLUSTER</code></td>
+<td>数据中心下面</td>
+</tr>
+<tr>
+<td><code>VSPHERE_RESOURCE_POOL</code></td>
+<td><code>&lt;集群&gt;/Resources</code>，如果有自己的资源池，再加 <code>/&lt;资源池&gt;</code></td>
+</tr>
+<tr>
+<td><code>VSPHERE_DATASTORE</code></td>
+<td>📍 Storage</td>
+</tr>
+<tr>
+<td><code>VSPHERE_NETWORK</code></td>
+<td>📍 Networking：私有端口组（<code>VLAN10</code>）</td>
+</tr>
+<tr>
+<td><code>VSPHERE_TEMPLATE</code></td>
+<td>📍 VMs and Templates：<code>ubuntu-24.04-cloud</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>每个名字都要<strong>原样</strong>复制，大小写和空格都不能错，或者从 <code>govc ls</code> 复制。</p>
+<h2 id="3-在哪里点第-6-步">3. 在哪里点（<a href="VSPHERE.zh.html#%E7%AC%AC-6-%E6%AD%A5--%E6%B5%8F%E8%A7%88%E4%B8%80%E9%81%8D-vsphere-client">第 6 步</a>）</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>要做的事</th>
+<th>📍 路径</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>创建虚拟机</td>
+<td>Hosts and Clusters › 右键单击集群 › <strong>New Virtual Machine</strong></td>
+</tr>
+<tr>
+<td>部署 OVA（Ubuntu cloud image）</td>
+<td>Hosts and Clusters › 右键单击集群 › <strong>Deploy OVF Template</strong></td>
+</tr>
+<tr>
+<td>把虚拟机变成模板</td>
+<td>右键单击虚拟机 › <strong>Template › Convert to Template</strong></td>
+</tr>
+<tr>
+<td>用模板创建虚拟机</td>
+<td>右键单击模板 › <strong>New VM from This Template</strong></td>
+</tr>
+<tr>
+<td>看虚拟机的 IP、硬件、备注</td>
+<td>虚拟机 › <strong>Summary</strong></td>
+</tr>
+<tr>
+<td>它的屏幕</td>
+<td>虚拟机 › <strong>Launch Web Console</strong></td>
+</tr>
+<tr>
+<td>修改 CPU、内存、磁盘、网络、ISO</td>
+<td>虚拟机 › <strong>Actions › Edit Settings</strong></td>
+</tr>
+<tr>
+<td>快照</td>
+<td>虚拟机 › <strong>Actions › Snapshots › Take Snapshot / Manage Snapshots</strong></td>
+</tr>
+<tr>
+<td>图表和事件</td>
+<td>虚拟机 › <strong>Monitor</strong></td>
+</tr>
+<tr>
+<td>上传 ISO、看虚拟机的文件</td>
+<td>Storage › 数据存储 › <strong>Files</strong> › Upload Files</td>
+</tr>
+<tr>
+<td>一个端口组上的虚拟机</td>
+<td>Networking › 端口组 › <strong>VMs</strong></td>
+</tr>
+<tr>
+<td>发生了什么，为什么失败</td>
+<td>每个页面底部的 <strong>Recent Tasks</strong></td>
+</tr>
+<tr>
+<td>用户 · 角色 · 权限</td>
+<td>Administration › Single Sign On › <strong>Users and Groups</strong> · Access Control › <strong>Roles</strong> · 某个对象 › <strong>Permissions</strong></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-电源和删除第-7-步">4. 电源和删除（<a href="VSPHERE.zh.html#%E7%AC%AC-7-%E6%AD%A5--%E8%99%9A%E6%8B%9F%E6%9C%BA%E7%9A%84%E4%B8%80%E7%94%9F">第 7 步</a>）</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>用</th>
+<th>不用</th>
+<th>因为</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Shut Down Guest OS</strong></td>
+<td>Power Off</td>
+<td>Power Off 等于拔电源线</td>
+</tr>
+<tr>
+<td><strong>Restart Guest OS</strong></td>
+<td>Reset</td>
+<td>Reset 等于按复位键</td>
+</tr>
+<tr>
+<td><strong>Delete from Disk</strong></td>
+<td>Remove from Inventory</td>
+<td>Remove 只是把虚拟机藏起来，文件还在</td>
+</tr>
+<tr>
+<td><code>terraform destroy</code></td>
+<td>Delete from Disk</td>
+<td>对 Terraform 创建的虚拟机：它的状态必须知道</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Edit Settings：</strong> 虚拟机运行时可以添加或扩大磁盘，但不能缩小；CPU 和内存通常要先关机。磁盘扩大后，Ubuntu 需要
+<code>growpart</code> + <code>resize2fs</code>（第一次启动时 cloud-init 会自己做）。</p>
+<h2 id="5-存储第-4-步">5. 存储（<a href="VSPHERE.zh.html#%E7%AC%AC-4-%E6%AD%A5--%E5%AD%98%E5%82%A8%E6%95%B0%E6%8D%AE%E5%AD%98%E5%82%A8%E5%92%8C%E8%99%9A%E6%8B%9F%E6%9C%BA%E7%9A%84%E6%96%87%E4%BB%B6">第 4 步</a>）</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>虚拟机文件夹里的文件</th>
+<th>里面是什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&lt;vm&gt;.vmx</code></td>
+<td>设置</td>
+</tr>
+<tr>
+<td><code>&lt;vm&gt;.vmdk</code> + <code>&lt;vm&gt;-flat.vmdk</code></td>
+<td>磁盘</td>
+</tr>
+<tr>
+<td><code>&lt;vm&gt;-000001.vmdk</code></td>
+<td>快照的增量磁盘</td>
+</tr>
+<tr>
+<td><code>vmware.log</code></td>
+<td>最近几次启动：虚拟机起不来时读它</td>
+</tr>
+</tbody>
+</table></div>
+<div class="table"><table>
+<thead>
+<tr>
+<th>磁盘</th>
+<th>占用</th>
+<th>用在</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Thin</strong>（精简）</td>
+<td>只占写入的部分</td>
+<td>实验环境、大多数虚拟机；留意数据存储的剩余空间</td>
+</tr>
+<tr>
+<td>Thick lazy zeroed</td>
+<td>一次占满</td>
+<td>空间必须有保证时</td>
+</tr>
+<tr>
+<td>Thick eager zeroed</td>
+<td>一次占满，先写零</td>
+<td>某个产品要求时</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="6-网络第-5-步">6. 网络（<a href="VSPHERE.zh.html#%E7%AC%AC-5-%E6%AD%A5--%E7%BD%91%E7%BB%9C%E8%99%9A%E6%8B%9F%E4%BA%A4%E6%8D%A2%E6%9C%BA%E7%AB%AF%E5%8F%A3%E7%BB%84vlan">第 5 步</a>）</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>部件</th>
+<th>记住</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>vNIC</td>
+<td>虚拟机的网卡：Linux 用 <strong>VMXNET3</strong>，勾选 <strong>Connected</strong> 和 <strong>Connect At Power On</strong></td>
+</tr>
+<tr>
+<td>端口组</td>
+<td>虚拟机唯一的网络选择；通常对应一个 VLAN</td>
+</tr>
+<tr>
+<td>VLAN</td>
+<td>两个 VLAN 只能通过路由器通信</td>
+</tr>
+<tr>
+<td>地址</td>
+<td>vSphere 不给：安装程序、cloud-init 或 DHCP 服务器给</td>
+</tr>
+<tr>
+<td>实验环境</td>
+<td><code>VMNetwork</code> = 公网，只有 <code>pfsense</code> 的 WAN · <code>VLAN10</code> = 私有，<code>10.10.0.0/24</code>，其他所有虚拟机</td>
+</tr>
+</tbody>
+</table></div>
+<p><img src="../../diagrams/vb-04-network.zh.svg" alt="实验环境的两个端口组：pfSense 是通往私有 VLAN 的唯一入口" loading="lazy" /></p>
+<h2 id="7-快照克隆模板第-8-步">7. 快照、克隆、模板（<a href="VSPHERE.zh.html#%E7%AC%AC-8-%E6%AD%A5--%E5%BF%AB%E7%85%A7%E5%85%8B%E9%9A%86%E6%A8%A1%E6%9D%BF%E5%92%8C-ova-%E6%96%87%E4%BB%B6">第 8 步</a>）</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>东西</th>
+<th>规则</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>快照</strong></td>
+<td>就在有风险的修改之前拍；失败就 <strong>Revert</strong>，成功就 <strong>Delete</strong>（合并）；不要留超过一周的</td>
+</tr>
+<tr>
+<td>快照<strong>不是备份</strong></td>
+<td>和虚拟机在同一个数据存储上；备份要放到别处（S3、另一个站点）</td>
+</tr>
+<tr>
+<td><strong>克隆</strong></td>
+<td>一份完整、独立、有新名字的副本</td>
+</tr>
+<tr>
+<td><strong>模板</strong></td>
+<td>只能克隆；实验环境的 <code>ubuntu-24.04-cloud</code> <strong>从不启动</strong>（否则 cloud-init 会以为第一次启动已经结束）</td>
+</tr>
+<tr>
+<td><strong>OVA / OVF</strong></td>
+<td>一个文件里的虚拟机 / 一个文件夹里的；Deploy OVF Template · Export OVF Template</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-集群第-9-步">8. 集群（<a href="VSPHERE.zh.html#%E7%AC%AC-9-%E6%AD%A5--%E9%9B%86%E7%BE%A4%E4%B8%BA%E4%BD%A0%E5%81%9A%E4%BB%80%E4%B9%88vmotionhadrs">第 9 步</a>）</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>功能</th>
+<th>做什么</th>
+<th>所以</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>vMotion</strong></td>
+<td>把运行中的虚拟机移到另一台主机</td>
+<td>它的主机变了；什么都没停</td>
+</tr>
+<tr>
+<td><strong>Storage vMotion</strong></td>
+<td>移动运行中虚拟机的磁盘</td>
+<td>它的数据存储变了</td>
+</tr>
+<tr>
+<td><strong>HA</strong></td>
+<td>在别处重启宕机主机上的虚拟机</td>
+<td>服务必须在开机时自己启动</td>
+</tr>
+<tr>
+<td><strong>DRS</strong></td>
+<td>选择主机</td>
+<td>写集群和资源池，从不写主机</td>
+</tr>
+<tr>
+<td><strong>维护模式</strong></td>
+<td>主机更新前把它清空</td>
+<td>一切顺利的话，什么都看不到</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="9-权限第-10-步">9. 权限（<a href="VSPHERE.zh.html#%E7%AC%AC-10-%E6%AD%A5--%E7%94%A8%E6%88%B7%E8%A7%92%E8%89%B2%E5%92%8C%E6%9D%83%E9%99%90">第 10 步</a>）</h2>
+<p><strong>用户</strong>（或组）+ <strong>角色</strong>（一份权利清单）+ 树上的<strong>对象</strong> = 一条<strong>权限</strong>，向下传递。</p>
+<ul>
+<li>🙋 每人一个用户，绝不共用；</li>
+<li>🤖 每个程序一个用户：<code>terraform@vsphere.local</code>，密码放在被遮盖的 CI/CD 变量 <code>VSPHERE_PASSWORD</code> 里；</li>
+<li>🔒 最小的角色，授予在树的最小部分上（实验环境的文件夹或资源池，而不是整个 vCenter）。</li>
+</ul>
+<h2 id="10-govc第-12-步">10. <code>govc</code>（<a href="VSPHERE.zh.html#%E7%AC%AC-12-%E6%AD%A5--%E5%91%BD%E4%BB%A4%E8%A1%8Cgovc">第 12 步</a>）</h2>
+<pre><code class="language-powershell">$env:GOVC_URL      = &quot;vcenter.example.com&quot;
+$env:GOVC_USERNAME = &quot;alice@vsphere.local&quot;
+$env:GOVC_PASSWORD = Read-Host &quot;vSphere password&quot;
+$env:GOVC_INSECURE = &quot;1&quot;          # 只有当 vCenter 的证书不是由证书机构签发时才需要
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>命令</th>
+<th>做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>govc about</code></td>
+<td>vCenter 的版本：登录没问题</td>
+</tr>
+<tr>
+<td><code>govc ls /</code> · <code>govc ls /Datacenter1/vm</code></td>
+<td>树：<code>/vm</code>、<code>/host</code>、<code>/datastore</code>、<code>/network</code></td>
+</tr>
+<tr>
+<td><code>govc find / -type m</code></td>
+<td>所有虚拟机和模板</td>
+</tr>
+<tr>
+<td><code>govc vm.info -r &lt;vm&gt;</code></td>
+<td>CPU、内存、电源、IP、资源</td>
+</tr>
+<tr>
+<td><code>govc datastore.info</code></td>
+<td>容量和剩余空间</td>
+</tr>
+<tr>
+<td><code>govc vm.power -s &lt;vm&gt;</code> · <code>-on &lt;vm&gt;</code></td>
+<td>Shut Down Guest OS · Power On</td>
+</tr>
+<tr>
+<td><code>govc snapshot.create -vm &lt;vm&gt; &lt;名字&gt;</code> · <code>snapshot.tree -vm &lt;vm&gt;</code></td>
+<td>拍快照 · 列出快照</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="11-在实验环境里第-13-步">11. 在实验环境里（<a href="VSPHERE.zh.html#%E7%AC%AC-13-%E6%AD%A5--%E5%AE%9E%E9%AA%8C%E7%8E%AF%E5%A2%83%E6%80%8E%E6%A0%B7%E7%94%A8%E5%88%B0%E8%BF%99%E4%B8%80%E5%88%87">第 13 步</a>）</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>虚拟机</th>
+<th>怎么来的</th>
+<th>端口组</th>
+<th>地址</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>gitlab</code>、<code>runner</code></td>
+<td>手动（<a href="GITLAB-VSPHERE.zh.html">GitLab 指南</a>）</td>
+<td><code>VMNetwork</code></td>
+<td><code>203.0.113.2</code>、<code>.3</code></td>
+</tr>
+<tr>
+<td><code>pfsense</code></td>
+<td>手动（<a href="CLOUD.zh.html#%E7%AC%AC-3-%E6%AD%A5--pfsense%E9%98%B2%E7%81%AB%E5%A2%99%E4%B9%9F%E6%98%AF%E5%94%AF%E4%B8%80%E7%9A%84%E5%85%A5%E5%8F%A3">站点，第 3 步</a>）</td>
+<td><code>VMNetwork</code> + <code>VLAN10</code></td>
+<td><code>203.0.113.4</code> · <code>10.10.0.1</code></td>
+</tr>
+<tr>
+<td><code>applab</code></td>
+<td>手动（<a href="CLOUD.zh.html#%E7%AC%AC-4-%E6%AD%A5--vm-applab%E4%BB%A5%E5%8F%8A%E7%BB%99%E5%85%B6%E4%BB%96-vm-%E7%94%A8%E7%9A%84%E6%A8%A1%E6%9D%BF">站点，第 4 步</a>）</td>
+<td><code>VLAN10</code></td>
+<td><code>10.10.0.10</code></td>
+</tr>
+<tr>
+<td>模板 <code>ubuntu-24.04-cloud</code></td>
+<td>Deploy OVF Template，从不启动</td>
+<td><code>VLAN10</code></td>
+<td>无</td>
+</tr>
+<tr>
+<td><code>app-staging</code></td>
+<td>由 Terraform（<code>infra:staging</code>）</td>
+<td><code>VLAN10</code></td>
+<td><code>10.10.0.20</code></td>
+</tr>
+<tr>
+<td><code>app-demo</code></td>
+<td>由 Terraform（<code>&lt;lab&gt;:infra</code>）</td>
+<td><code>VLAN10</code></td>
+<td><code>10.10.0.30</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><img src="../../diagrams/vb-08-click-terraform.zh.svg" alt="向导里的每一次点击，以及做同一件事的那行 Terraform" loading="lazy" /></p>
+<h2 id="12-出问题时第-14-步">12. 出问题时（<a href="VSPHERE.zh.html#%E7%AC%AC-14-%E6%AD%A5--%E6%AF%8F%E4%B8%AA%E5%88%9D%E5%AD%A6%E8%80%85%E9%83%BD%E4%BC%9A%E7%8A%AF%E7%9A%84%E9%94%99%E8%AF%AF">第 14 步</a>）</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>现象</th>
+<th>先做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>vSphere 页面打不开</td>
+<td>让人把你的 IP 加进 vCenter 的允许列表</td>
+</tr>
+<tr>
+<td>虚拟机没有网络</td>
+<td>Edit Settings › Network adapter：正确的端口组，<strong>Connected</strong></td>
+</tr>
+<tr>
+<td>Summary 里没有 IP 地址</td>
+<td><code>sudo apt install open-vm-tools</code></td>
+</tr>
+<tr>
+<td>虚拟机变慢，数据存储被写满</td>
+<td>Manage Snapshots：删除旧快照</td>
+</tr>
+<tr>
+<td>删除虚拟机后空间没回来</td>
+<td>用的是 Remove from Inventory：在 Storage › Files 里找到它的文件夹</td>
+</tr>
+<tr>
+<td>CPU 和内存是灰的</td>
+<td>先 Shut Down Guest OS</td>
+</tr>
+<tr>
+<td>用模板克隆出来的虚拟机没有用户、没有地址</td>
+<td>模板被启动过：重新部署 OVA</td>
+</tr>
+<tr>
+<td>Terraform：<code>… not found</code></td>
+<td><code>site.env</code> 里的某个名字差了一个字母</td>
+</tr>
+<tr>
+<td>Terraform：<code>permission denied</code></td>
+<td><code>terraform</code> 的角色少了某个权利，或者授予的对象不对</td>
+</tr>
+<tr>
+<td>一台虚拟机自己重启了</td>
+<td>主机故障后 HA 重启了它：检查它的服务和事件</td>
+</tr>
+<tr>
+<td>Terraform 失败，信息含糊</td>
+<td>Recent Tasks：任务“Clone virtual machine”和它的错误</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="13-五条规则">13. 五条规则</h2>
+<ol>
+<li>🔑 <strong>每人一个用户，每个程序一个</strong>，最小的角色授予在树的最小部分上。</li>
+<li>⏻ <strong>Shut Down Guest OS，Delete from Disk</strong>：绝不拔电源线，绝不用 Remove from Inventory 来释放空间。</li>
+<li>📸 <strong>有风险的修改之前拍快照，几天内删除</strong>，绝不拿它代替备份。</li>
+<li>🧬 <strong>绝不启动模板</strong>；让 Terraform 去克隆它。</li>
+<li>🤖 <strong>绝不手动修改 Terraform 创建的虚拟机</strong>：修改文件，并让 <code>terraform destroy</code> 删除它。</li>
+</ol>
+
+<footer>由 <code>docs/cloud/VSPHERE-CHEATSHEET.zh.md</code> 生成。请修改 Markdown 文件，然后重新运行 <code>python docs/html/build_html.py</code>。</footer>
+</main>
+</div>
+</body>
+</html>

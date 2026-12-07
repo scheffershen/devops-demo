@@ -1,0 +1,73 @@
+- name: Read the actual SSH peer and destination before installing ingress rules
+  become: false
+  ansible.builtin.command: printenv SSH_CONNECTION
+  register: site_ssh
+  changed_when: false
+
+- name: Verify the runner and VM addresses against this SSH connection
+  ansible.builtin.assert:
+    that:
+      - site_ssh.stdout.split() | length == 4
+      - site_ssh.stdout.split()[0] == ops_ip
+      - site_ssh.stdout.split()[2] == ansible_host
+      - site_ssh.stdout.split()[3] == '22'
+      - ops_ip != gateway_ip
+      - gateway_ip != ansible_host
+      - gateway_ip is match('^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$')
+    fail_msg: "Check OPS_IP, NET_GATEWAY and the VM address in site.env before restricting SSH."
+
+- name: Install the validated site firewall rules
+  ansible.builtin.template:
+    src: templates/site-firewall.nft.j2
+    dest: /etc/app-lab-site.nft
+    owner: root
+    group: root
+    mode: "0644"
+    validate: /usr/sbin/nft --check --file %s
+  register: site_rules
+
+- name: Load the site firewall before networking, SSH and Docker at boot
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/app-lab-site-firewall.service
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=App Lab site ingress rules
+      DefaultDependencies=no
+      After=local-fs.target nftables.service
+      Wants=network-pre.target
+      Before=network-pre.target ssh.socket ssh.service docker.service shutdown.target
+      Conflicts=shutdown.target
+
+      [Service]
+      Type=oneshot
+      ExecStart=/usr/sbin/nft -f /etc/app-lab-site.nft
+      ExecReload=/usr/sbin/nft -f /etc/app-lab-site.nft
+      RemainAfterExit=yes
+
+      [Install]
+      WantedBy=multi-user.target
+  register: site_unit
+
+- name: Enable the firewall and apply it to the running VM
+  ansible.builtin.systemd_service:
+    name: app-lab-site-firewall.service
+    daemon_reload: "{{ site_unit.changed }}"
+    enabled: true
+    state: reloaded
+  changed_when: site_rules.changed or site_unit.changed
+
+- name: Close the SSH control connection so the next connection tests the rule
+  ansible.builtin.meta: reset_connection
+
+- name: Verify a new runner SSH connection
+  ansible.builtin.wait_for_connection:
+    timeout: 30
+
+- name: Install the per-replica gateway check
+  ansible.builtin.copy:
+    src: ../scripts/check-gateway-replicas.py
+    dest: /usr/local/sbin/app-lab-check-gateway
+    owner: root
+    group: root
+    mode: "0755"

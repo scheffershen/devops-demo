@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>deploy-cloud 和 platform 速查表</title>
+<style>
+:root { --fg:#1f2328; --muted:#59636e; --line:#d1d9e0; --soft:#f6f8fa; --accent:#0969da; --quote:#eef6ff; }
+* { box-sizing: border-box; }
+html { scroll-padding-top: 16px; }
+body { margin: 0; color: var(--fg); background: #fff; line-height: 1.75; font-size: 16px;
+  font-family: -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC",
+  "Helvetica Neue", Arial, sans-serif; }
+.layout { display: flex; max-width: 1400px; margin: 0 auto; }
+nav.toc { position: sticky; top: 0; align-self: flex-start; width: 270px; flex: none; max-height: 100vh; overflow: auto;
+  padding: 24px 16px 24px 24px; font-size: 14px; border-right: 1px solid var(--line); }
+nav.toc .home { display: block; margin-bottom: 12px; font-weight: 600; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; }
+nav.toc li { margin: 4px 0; line-height: 1.45; }
+nav.toc a { color: var(--muted); text-decoration: none; }
+nav.toc a:hover { color: var(--accent); }
+main { flex: 1; min-width: 0; padding: 24px 48px 64px; max-width: 1100px; }
+h1, h2, h3, h4 { line-height: 1.35; margin: 1.6em 0 .6em; }
+h1 { font-size: 2em; margin-top: .4em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h2 { font-size: 1.5em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h3 { font-size: 1.25em; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+p, ul, ol, blockquote, pre, .table { margin: 0 0 1em; }
+code { font-family: Consolas, "SFMono-Regular", Menlo, "Microsoft YaHei", monospace; font-size: .88em;
+  background: rgba(175,184,193,.2); padding: .15em .35em; border-radius: 5px; }
+pre { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow: auto;
+  line-height: 1.5; }
+pre code { background: none; padding: 0; font-size: .86em; }
+blockquote { margin-left: 0; padding: 10px 16px; background: var(--quote); border-left: 4px solid var(--accent);
+  border-radius: 0 8px 8px 0; }
+blockquote > :last-child { margin-bottom: 0; }
+.table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .95em; }
+th, td { border: 1px solid var(--line); padding: 6px 12px; vertical-align: top; text-align: left; }
+th { background: var(--soft); font-weight: 600; }
+tr:nth-child(2n) td { background: #fbfcfd; }
+img { max-width: 100%; height: auto; }
+p > img:only-child { display: block; margin: 8px auto; border: 1px solid var(--line); border-radius: 10px; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
+@media (max-width: 900px) { nav.toc { display: none; } main { padding: 16px 20px 48px; } }
+@media print { nav.toc { display: none; } main { max-width: none; padding: 0; } a { color: inherit; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc"><a class="home" href="../index.html">← 全部指南</a>
+<ol>
+<li><a href="#1-两个仓库">1. 两个仓库</a></li>
+<li><a href="#2-同样的文件夹第-1-步">2. 同样的文件夹（第 1 步）</a></li>
+<li><a href="#3-流水线逐列来看第-2-步">3. 流水线，逐列来看（第 2 步）</a></li>
+<li><a href="#4-按钮和变量第-2-步第-3-步">4. 按钮和变量（第 2 步、第 3 步）</a></li>
+<li><a href="#5-只在-platform-中第-3-步">5. 只在 platform 中（第 3 步）</a></li>
+<li><a href="#6-只在实验环境中或者做法不同第-4-步">6. 只在实验环境中，或者做法不同（第 4 步）</a></li>
+<li><a href="#7-我的文件在哪里第-5-步">7. 我的文件在哪里？（第 5 步）</a></li>
+<li><a href="#8-法文词汇第-6-步">8. 法文词汇（第 6 步）</a></li>
+<li><a href="#9-第一次阅读大约一小时第-6-步">9. 第一次阅读，大约一小时（第 6 步）</a></li>
+<li><a href="#10-不要找这些错误">10. 不要找这些（错误）</a></li>
+<li><a href="#11-五条规则">11. 五条规则</a></li>
+</ol>
+</nav>
+<main>
+<h1 id="deploy-cloud-和-platform-速查表"><code>deploy-cloud</code> 和 <code>platform</code> 速查表</h1>
+<p><a href="../../cloud/PLATFORM-CHEATSHEET.md">English</a> · <strong>中文</strong> · 指南：<a href="PLATFORM.zh.html">从实验环境的仓库到真实的仓库</a> · 返回<a href="CLOUD.zh.html">把实验环境的站点装到 vSphere</a></p>
+<p><a href="PLATFORM.zh.html">指南</a>里的全部内容，放在一页可以打印的纸上。每一节都指向讲解它的那一步。本页描述的是写作时两个仓库已提交的样子（<code>deploy-cloud</code> 在 <code>9143569</code>，<code>platform</code> 在 <code>43550cb</code>）：本页和 <code>platform</code> 不一致时，以 <code>platform</code> 为准。</p>
+<p><img src="../../diagrams/platform-01-skeleton.zh.svg" alt="两个仓库同一副骨架，以及各自独有的东西" loading="lazy" /></p>
+<h2 id="1-两个仓库">1. 两个仓库</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th></th>
+<th><code>deploy-cloud</code>（实验环境）</th>
+<th><code>platform</code>（真实的）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>用途</td>
+<td>学习，用一个演示应用</td>
+<td>部署公司的应用</td>
+</tr>
+<tr>
+<td>实验室</td>
+<td>一个，<code>demo</code></td>
+<td>两个真实的实验室</td>
+</tr>
+<tr>
+<td>语言</td>
+<td>英文</td>
+<td>法文</td>
+</tr>
+<tr>
+<td>文件 · 行数 · 脚本</td>
+<td>53 · 大约 2,800 · 11</td>
+<td>159 · 大约 15,000 · 64</td>
+</tr>
+<tr>
+<td>文档</td>
+<td>本文件夹的指南</td>
+<td>仓库里的 <code>docs/</code>：预发布环境、生产环境、运维、迁移</td>
+</tr>
+<tr>
+<td>构建镜像吗？</td>
+<td>不</td>
+<td>不</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-同样的文件夹第-1-步">2. 同样的文件夹（<a href="PLATFORM.zh.html#%E7%AC%AC-1-%E6%AD%A5--%E4%B8%A4%E4%B8%AA%E4%BB%93%E5%BA%93%E4%B8%80%E4%B8%AA%E5%BD%A2%E7%8A%B6">第 1 步</a>）</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>文件夹或文件</th>
+<th>它的工作，两个仓库都一样</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>staging.yml</code></td>
+<td>正在预发布环境上测试的那一对版本</td>
+</tr>
+<tr>
+<td><code>releases/</code></td>
+<td>每一对通过测试的版本一个文件；写下之后永不改变</td>
+</tr>
+<tr>
+<td><code>clients/&lt;lab&gt;/instance.yml</code></td>
+<td>每个实验室一个文件夹：它的名字、它的发布版本、它的 VM</td>
+</tr>
+<tr>
+<td><code>terraform/</code></td>
+<td>创建 VM</td>
+</tr>
+<tr>
+<td><code>ansible/</code></td>
+<td>准备一台 VM（<code>socle.yml</code>），然后把站点放上去</td>
+</tr>
+<tr>
+<td><code>compose/</code></td>
+<td><code>staging/</code>、<code>prod/</code>，以及监控用的 <code>ops/</code></td>
+</tr>
+<tr>
+<td><code>scripts/</code></td>
+<td>作业调用的 shell 脚本</td>
+</tr>
+<tr>
+<td><code>.gitlab-ci.yml</code>、<code>ci/labo.yml</code></td>
+<td>流水线，以及一个实验室的作业</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>两个仓库共同的三条规则：</strong> 永远不用 <code>latest</code> 标签 · 仓库里没有任何密钥 · 对 <code>main</code> 的每次修改都要通过一个合并请求，并且流水线是绿色的。</p>
+<h2 id="3-流水线逐列来看第-2-步">3. 流水线，逐列来看（<a href="PLATFORM.zh.html#%E7%AC%AC-2-%E6%AD%A5--%E5%90%8C%E6%A0%B7%E7%9A%84%E6%B5%81%E6%B0%B4%E7%BA%BF">第 2 步</a>）</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>列</th>
+<th><code>deploy-cloud</code></th>
+<th><code>platform</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>validate</code></td>
+<td>不需要服务器的检查</td>
+<td>相同</td>
+</tr>
+<tr>
+<td><code>prepare</code></td>
+<td>等待两个镜像</td>
+<td>相同</td>
+</tr>
+<tr>
+<td><code>infra</code></td>
+<td><code>infra:staging</code> 创建 VM <code>staging</code></td>
+<td>没有这一列：VM 已经存在</td>
+</tr>
+<tr>
+<td><code>deploy</code></td>
+<td><code>deploy:staging</code></td>
+<td>相同</td>
+</tr>
+<tr>
+<td><code>e2e</code></td>
+<td><code>e2e:staging</code>：一个脚本做 21 项检查</td>
+<td><code>e2e:staging</code>：一个测试镜像；<code>e2e:staging:full</code> 每晚运行</td>
+</tr>
+<tr>
+<td><code>release</code></td>
+<td><code>release:record</code> 写入 <code>releases/x.y.z.yml</code></td>
+<td>占位：由人来写这个文件</td>
+</tr>
+<tr>
+<td><code>prod</code></td>
+<td>按钮 <code>demo:lancer</code></td>
+<td>每个实验室一个按钮 <code>&lt;lab&gt;:lancer</code></td>
+</tr>
+<tr>
+<td><code>prod:&lt;lab&gt;</code></td>
+<td><code>infra</code> → <code>socle</code> → <code>deployer</code></td>
+<td>同样的链，另加手动启动的 <code>migrer</code>、<code>labo-vide</code>、<code>qualifier</code></td>
+</tr>
+<tr>
+<td><code>ops</code></td>
+<td><code>ops:apply</code>：监控</td>
+<td>相同</td>
+</tr>
+</tbody>
+</table></div>
+<p><img src="../../diagrams/platform-02-pipeline.zh.svg" alt="同样的列，以及两个仓库不同的地方" loading="lazy" /></p>
+<h2 id="4-按钮和变量第-2-步第-3-步">4. 按钮和变量（<a href="PLATFORM.zh.html#%E7%AC%AC-2-%E6%AD%A5--%E5%90%8C%E6%A0%B7%E7%9A%84%E6%B5%81%E6%B0%B4%E7%BA%BF">第 2 步</a>、<a href="PLATFORM.zh.html#%E7%AC%AC-3-%E6%AD%A5--%E5%AE%9E%E9%AA%8C%E7%8E%AF%E5%A2%83%E7%9C%81%E7%95%A5%E4%BA%86%E4%BB%80%E4%B9%88">第 3 步</a>）</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>点击或变量</th>
+<th>会发生什么</th>
+<th>在哪个仓库</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>▶ <code>&lt;lab&gt;:lancer</code></td>
+<td><code>infra</code>、<code>socle</code> 和 <code>deployer</code> 自动依次运行</td>
+<td>两个都有</td>
+</tr>
+<tr>
+<td><code>PLAN_SEULEMENT=1</code></td>
+<td>显示将要改变什么，不应用任何东西</td>
+<td>两个都有</td>
+</tr>
+<tr>
+<td><code>PROD_REPLACE_VM=1</code></td>
+<td>接受一个会替换 VM 的计划</td>
+<td>两个都有</td>
+</tr>
+<tr>
+<td>▶ <code>&lt;lab&gt;:migrer</code></td>
+<td>把旧的数据库和文件迁移到这个实验室</td>
+<td><code>platform</code></td>
+</tr>
+<tr>
+<td>▶ <code>&lt;lab&gt;:labo-vide</code></td>
+<td>填充一个空数据库：表、参考数据、一个管理员</td>
+<td><code>platform</code></td>
+</tr>
+<tr>
+<td>▶ <code>&lt;lab&gt;:qualifier</code></td>
+<td>打印安装证明；什么都不改变</td>
+<td><code>platform</code></td>
+</tr>
+<tr>
+<td><code>CONFIRMER=&lt;lab&gt;</code></td>
+<td>没有它，数据作业什么都不做</td>
+<td><code>platform</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><img src="../../diagrams/platform-03-column.zh.svg" alt="一个实验室的那一列：一条链，以及 platform 中三个手动的作业" loading="lazy" /></p>
+<h2 id="5-只在-platform-中第-3-步">5. 只在 <code>platform</code> 中（<a href="PLATFORM.zh.html#%E7%AC%AC-3-%E6%AD%A5--%E5%AE%9E%E9%AA%8C%E7%8E%AF%E5%A2%83%E7%9C%81%E7%95%A5%E4%BA%86%E4%BB%80%E4%B9%88">第 3 步</a>）</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>什么</th>
+<th>在哪里</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>一个 <code>cron</code> 容器，和 <code>back</code>、<code>front</code> 在一起</td>
+<td><code>compose/prod/compose.yml</code></td>
+</tr>
+<tr>
+<td>品牌外观：每个实验室的颜色和两个 logo</td>
+<td><code>clients/&lt;lab&gt;/</code>、<code>compose/staging/compose.branding.yml</code></td>
+</tr>
+<tr>
+<td>预发布环境上的邮件捕获器</td>
+<td><code>compose/staging/compose.yml</code> 中的 <code>mailpit</code></td>
+</tr>
+<tr>
+<td>迁移旧数据</td>
+<td><code>&lt;lab&gt;:migrer</code>、<code>scripts/v3/</code>、<code>docs/migration-v3.md</code></td>
+</tr>
+<tr>
+<td>让一个实验室从空白开始</td>
+<td><code>&lt;lab&gt;:labo-vide</code></td>
+</tr>
+<tr>
+<td>安装证明</td>
+<td><code>&lt;lab&gt;:qualifier</code>、<code>scripts/qualification.sh</code></td>
+</tr>
+<tr>
+<td>数据的保护</td>
+<td><code>scripts/confirmer.sh</code>、<code>scripts/garde-labo-ouvert.sh</code></td>
+</tr>
+<tr>
+<td>由 Terraform 管理的网络、DNS 和存储桶</td>
+<td><code>clients/networks.yml</code>、<code>terraform/instances/</code></td>
+</tr>
+<tr>
+<td>更多预发布环境的作业</td>
+<td><code>staging:importer</code>、<code>staging:comptes-test</code>、<code>staging:bucket:*</code></td>
+</tr>
+<tr>
+<td>由 Ansible 安装的 <code>ops</code> VM</td>
+<td><code>ansible/ops/</code></td>
+</tr>
+<tr>
+<td>更多监控：容器的告警、两个仪表盘、规则的测试</td>
+<td><code>compose/ops/</code></td>
+</tr>
+<tr>
+<td>脚本的测试</td>
+<td><code>scripts/test-*.sh</code></td>
+</tr>
+<tr>
+<td>两个 runner，其中一个受保护，只用于生产环境</td>
+<td><code>tags:</code> 这些行</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="6-只在实验环境中或者做法不同第-4-步">6. 只在实验环境中，或者做法不同（<a href="PLATFORM.zh.html#%E7%AC%AC-4-%E6%AD%A5--%E5%AE%9E%E9%AA%8C%E7%8E%AF%E5%A2%83%E6%94%B9%E5%8F%98%E6%88%96%E5%A2%9E%E5%8A%A0%E4%BA%86%E4%BB%80%E4%B9%88">第 4 步</a>）</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>在 <code>deploy-cloud</code> 中</th>
+<th>在 <code>platform</code> 中</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>site.env</code>：一个文件存放所有地址</td>
+<td><code>.gitlab-ci.yml</code>、<code>clients/networks.yml</code>、<code>ansible/group_vars/</code></td>
+</tr>
+<tr>
+<td><code>replicas: 2</code>、<code>max_replicas: 4</code></td>
+<td>每个实验室一个 front 和一个 back</td>
+</tr>
+<tr>
+<td>镜像仓库是变量 <code>REGISTRY</code></td>
+<td>地址写在 Compose 文件里</td>
+</tr>
+<tr>
+<td><code>infra:staging</code> 创建预发布环境的 VM</td>
+<td>这台 VM 早已存在</td>
+</tr>
+<tr>
+<td><code>release:record</code> 写入发布版本</td>
+<td>现在只是一个占位</td>
+</tr>
+<tr>
+<td><code>compose/mysql/</code>：一个独立的 Compose 项目</td>
+<td><code>compose.localdb.yml</code>：一个额外的 Compose 文件</td>
+</tr>
+<tr>
+<td>一个模板 <code>env.j2</code></td>
+<td>三个：<code>back.env.j2</code>、<code>front.env.j2</code>、<code>compose.env.j2</code></td>
+</tr>
+<tr>
+<td><code>applab</code> 上的一个 runner，带两个标签</td>
+<td>两个 runner：预发布环境的 VM 和 <code>ops</code> VM</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="7-我的文件在哪里第-5-步">7. 我的文件在哪里？（<a href="PLATFORM.zh.html#%E7%AC%AC-5-%E6%AD%A5--%E5%90%8C%E4%B8%80%E4%B8%AA%E6%96%87%E4%BB%B6%E6%8D%A2%E4%BA%86%E5%90%8D%E5%AD%97">第 5 步</a>）</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>你认识的，在 <code>deploy-cloud</code> 中</th>
+<th>在 <code>platform</code> 中打开</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>site.env</code></td>
+<td><code>.gitlab-ci.yml</code> 的 <code>variables:</code>、<code>clients/networks.yml</code>、<code>ansible/group_vars/all.yml</code></td>
+</tr>
+<tr>
+<td><code>clients/demo/instance.yml</code></td>
+<td><code>clients/&lt;lab&gt;/instance.yml</code>、<code>clients/README.md</code></td>
+</tr>
+<tr>
+<td><code>validate.sh</code>、<code>lib.sh</code>、<code>prod-chaine.sh</code>、<code>lancer-mode.sh</code></td>
+<td>同样的名字</td>
+</tr>
+<tr>
+<td><code>staging-deploy.sh</code>、<code>staging-e2e.sh</code>、<code>staging-wait-images.sh</code>、<code>db-backup.sh</code></td>
+<td>同样的名字</td>
+</tr>
+<tr>
+<td><code>staging-infra.sh</code>、<code>release-record.sh</code>、<code>ops-apply.sh</code></td>
+<td>没有：只存在于实验环境中</td>
+</tr>
+<tr>
+<td><code>ansible/socle.yml</code>、<code>ansible/ops.yml</code></td>
+<td>同样的名字</td>
+</tr>
+<tr>
+<td><code>ansible/deployer.yml</code></td>
+<td><code>ansible/deploy.yml</code></td>
+</tr>
+<tr>
+<td><code>ansible/tasks/agent.yml</code></td>
+<td><code>ansible/tasks/alloy.yml</code></td>
+</tr>
+<tr>
+<td><code>ansible/templates/env.j2</code></td>
+<td><code>back.env.j2</code>、<code>front.env.j2</code>、<code>compose.env.j2</code></td>
+</tr>
+<tr>
+<td><code>compose/mysql/compose.yml</code></td>
+<td><code>compose/prod/compose.localdb.yml</code>、<code>compose/staging/compose.localdb.yml</code></td>
+</tr>
+<tr>
+<td><code>terraform/vm/</code>、<code>terraform/modules/instance/</code></td>
+<td><code>terraform/instances/</code>、<code>terraform/modules/</code></td>
+</tr>
+<tr>
+<td>本文件夹的指南</td>
+<td><code>docs/staging.md</code>、<code>docs/prod.md</code>、<code>docs/ops.md</code>、<code>docs/migration-v3.md</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>名字相同表示工作相同，不表示内容相同：</strong> <code>platform</code> 的脚本更长，而且它们的消息是法文的。</p>
+<h2 id="8-法文词汇第-6-步">8. 法文词汇（<a href="PLATFORM.zh.html#%E7%AC%AC-6-%E6%AD%A5--%E7%AC%AC%E4%B8%80%E6%AC%A1%E9%98%85%E8%AF%BB-platform">第 6 步</a>）</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>法文</th>
+<th>含义</th>
+<th>法文</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>labo</td>
+<td>实验室：一个客户</td>
+<td>migrer</td>
+<td>迁移：搬运旧数据</td>
+</tr>
+<tr>
+<td>lancer</td>
+<td>启动</td>
+<td>labo vide</td>
+<td>空的实验室</td>
+</tr>
+<tr>
+<td>socle</td>
+<td>底座：Docker、数据库</td>
+<td>qualifier</td>
+<td>鉴定：证明安装是正确的</td>
+</tr>
+<tr>
+<td>déployer</td>
+<td>部署</td>
+<td>confirmer</td>
+<td>确认</td>
+</tr>
+<tr>
+<td>chaîne</td>
+<td>链：自动依次运行的作业</td>
+<td>plan seulement</td>
+<td>只做计划</td>
+</tr>
+<tr>
+<td>valider</td>
+<td>校验</td>
+<td>couple</td>
+<td>一对：一个 front 版本和一个 back 版本</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="9-第一次阅读大约一小时第-6-步">9. 第一次阅读，大约一小时（<a href="PLATFORM.zh.html#%E7%AC%AC-6-%E6%AD%A5--%E7%AC%AC%E4%B8%80%E6%AC%A1%E9%98%85%E8%AF%BB-platform">第 6 步</a>）</h2>
+<ol>
+<li><code>README.md</code>：整条链的示意图。</li>
+<li><code>staging.yml</code>，然后是 <code>releases/</code> 中的一个文件。</li>
+<li><code>clients/README.md</code>，然后是一个 <code>instance.yml</code>。</li>
+<li><code>.gitlab-ci.yml</code>：<code>stages:</code> 这一行和各个作业的名字。</li>
+<li><code>ci/labo.yml</code>：顶部的注释。</li>
+<li><code>scripts/prod-chaine.sh</code>：<code>infra</code>、<code>socle</code>、<code>deployer</code>。</li>
+<li><code>docs/prod.md</code>：需要某个细节时在里面搜索。</li>
+</ol>
+<p><img src="../../diagrams/platform-04-reading.zh.svg" alt="第一次阅读 platform，分七站" loading="lazy" /></p>
+<h2 id="10-不要找这些错误">10. 不要找这些（<a href="PLATFORM.zh.html#%E6%AF%8F%E4%B8%AA%E5%88%9D%E5%AD%A6%E8%80%85%E9%83%BD%E4%BC%9A%E7%8A%AF%E7%9A%84%E9%94%99%E8%AF%AF">错误</a>）</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>你在 <code>platform</code> 中找</th>
+<th>为什么找不到</th>
+<th>应该这样做</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>site.env</code></td>
+<td>只存在于实验环境中</td>
+<td>第 7 节，第一行</td>
+</tr>
+<tr>
+<td><code>replicas</code></td>
+<td>每个实验室一个 front 和一个 back</td>
+<td>没有什么可改的</td>
+</tr>
+<tr>
+<td>由 <code>release:record</code> 写入的发布版本</td>
+<td>它是一个占位</td>
+<td>在一个合并请求中写 <code>releases/x.y.z.yml</code>（<code>releases/README.md</code>）</td>
+</tr>
+<tr>
+<td>预发布环境的 <code>infra</code> 列</td>
+<td>预发布环境的 VM 已经存在</td>
+<td>没有什么要创建的</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="11-五条规则">11. 五条规则</h2>
+<ol>
+<li>📖 <strong>在 <code>platform</code> 中阅读，在实验环境中练习</strong>：在 <code>platform</code> 里点一下就会影响到真实的客户。</li>
+<li>🛑 <strong>永远不要为了试一试而加上 <code>CONFIRMER=&lt;lab&gt;</code></strong>：<code>migrer</code> 和 <code>labo-vide</code> 会写入一个实验室的数据。</li>
+<li>👀 <strong>先用 <code>PLAN_SEULEMENT=1</code></strong>：在一条链改变任何东西之前先看一看。</li>
+<li>✂️ <strong>不要在两个仓库之间复制脚本</strong>：名字相同，内容不同。</li>
+<li>🧭 <strong>仓库才是事实</strong>：<code>platform</code> 经常变化；相信它和它的 <code>docs/</code>，而不是本页。</li>
+</ol>
+
+<footer>由 <code>docs/cloud/PLATFORM-CHEATSHEET.zh.md</code> 生成。请修改 Markdown 文件，然后重新运行 <code>python docs/html/build_html.py</code>。</footer>
+</main>
+</div>
+</body>
+</html>

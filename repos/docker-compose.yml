@@ -1,0 +1,97 @@
+# Development environment of the demo app: the front and the back run from their source folders (edit a file, see
+# the change). Their data lives on the lab's shared services, like staging's and the lab demo's: the database app_dev
+# on the shared MySQL (applab-mysql) and the bucket app-dev-media in the shared MinIO (applab-minio), each with its own
+# user that can open nothing else. It changes nothing of GitLab, staging or the lab demo.
+#
+#   Before:  in devops-lab/, docker compose up -d mysql minio   (the shared services)
+#            then python bootstrap.py dev                     (creates app_dev and app-dev-media; safe to run again)
+#   Start:   docker compose up -d                 (in repos/)
+#   Open:    http://localhost:3000                the front
+#            http://localhost:8000/api/v1/health  the back, directly
+#   Files:   docker exec applab-minio mc ls --recursive local/app-dev-media   (the alias local is ready in that container)
+#   Logs:    docker compose logs -f front back
+#   Stop:    docker compose down                  (the data stays on the shared services)
+#   Reset:   drop the database app_dev, empty the bucket app-dev-media, run python bootstrap.py dev (see docs/DEV.md)
+#
+# Dummy values for the dev user and key (dev-password, dev-secret-key): this stack is local and holds no real data.
+# It never sees a root password: the database, the bucket and their users are made by devops-lab/bootstrap.py.
+name: app-dev
+
+x-db-url: &db-url mysql://app_dev:dev-password@mysql:3306/app_dev
+
+services:
+  # Applies the pending migrations of back/migrations, then stops. Runs again at every `docker compose up`,
+  # and does nothing when the database is up to date.
+  migrate:
+    build: ./back
+    image: app-dev-back
+    command: ["php", "bin/migrate.php"]
+    environment:
+      DATABASE_URL: *db-url
+    volumes:
+      - ./back:/app
+    networks: [db]
+    restart: "no"
+
+  # The back, from back/ (the image of back/Dockerfile, with the source folder mounted over it). PHP reads the files at
+  # every request: a change in back/src is live at once, no restart.
+  back:
+    image: app-dev-back
+    environment:
+      APP_ENV: dev
+      BRAND_NAME: App Lab (dev)
+      DATABASE_URL: *db-url
+      S3_ENDPOINT: http://s3:9000
+      S3_BUCKET: app-dev-media
+      S3_ACCESS_KEY: app-dev
+      S3_SECRET_KEY: dev-secret-key
+    volumes:
+      - ./back:/app
+    ports:
+      - "127.0.0.1:8000:80"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks: [default, db, s3]
+
+  # The front, from front/ (no dependency to install). It asks the back on this stack's network, like on staging.
+  # It restarts by itself about a second after a .js file changes. `node --watch` would not see the change: Docker
+  # Desktop does not pass the file events of a Windows folder into the container, so this loop compares file times.
+  front:
+    image: node:20-alpine
+    init: true
+    working_dir: /app
+    command:
+      - sh
+      - -c
+      - |
+        snap() { find . \( -name .git -o -name node_modules \) -prune -o -name '*.js' -type f -exec stat -c '%n %Y' {} + | md5sum; }
+        while :; do
+          node server.js & pid=$$!
+          s=$$(snap)
+          while [ "$$(snap)" = "$$s" ]; do sleep 1; done
+          echo "change seen, restarting the front"
+          kill $$pid; wait $$pid
+        done
+    environment:
+      APP_ENV: dev
+      BRAND_NAME: App Lab (dev)
+      API_BASE: http://back/api/v1/
+      PORT: "3000"
+    volumes:
+      - ./front:/app
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      back:
+        condition: service_healthy
+
+networks:
+  default:
+  # The shared services' private networks, created by devops-lab/compose.yml.
+  db:
+    name: app-db
+    external: true
+  s3:
+    name: app-s3
+    external: true

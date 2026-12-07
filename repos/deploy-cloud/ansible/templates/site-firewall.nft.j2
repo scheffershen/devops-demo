@@ -1,0 +1,38 @@
+# App site VMs only. nft -f replaces our table in one transaction.
+add table inet app_lab_site
+delete table inet app_lab_site
+table inet app_lab_site {
+{% for port in range(3000, 3004) %}
+    counter gateway_{{ port }} {}
+{% endfor %}
+
+    chain ssh_sources {
+        ip saddr {{ ops_ip }} return
+        drop
+    }
+
+    chain front_sources {
+        ip saddr {{ gateway_ip }} return
+        drop
+    }
+
+    chain incoming {
+        type filter hook input priority -5; policy accept;
+        tcp dport 22 jump ssh_sources
+        tcp dport 3000-3003 jump front_sources
+    }
+
+    chain forwarded {
+        type filter hook forward priority -5; policy accept;
+        # Docker has already translated the destination. Match the original host port
+        # before Docker's filter accepts the packet. Only incoming DNAT flows are restricted.
+        meta l4proto tcp ct direction original ct status dnat ct original proto-dst 22 jump ssh_sources
+        meta l4proto tcp ct direction original ct status dnat ct original proto-dst 3000-3003 jump front_sources
+        # HAProxy probes /health over HTTP/1.x. At the TCP payload start (@ih),
+        # "HTTP" followed by a 2 in the status-code position identifies a successful response.
+        # Use the original published port since every front listens on container port 3000.
+{% for port in range(3000, 3004) %}
+        ip daddr {{ gateway_ip }} tcp sport 3000 ct original ip daddr {{ ansible_host }} ct original proto-dst {{ port }} ct direction reply ct status dnat @ih,0,32 0x48545450 @ih,72,8 0x32 counter name gateway_{{ port }}
+{% endfor %}
+    }
+}

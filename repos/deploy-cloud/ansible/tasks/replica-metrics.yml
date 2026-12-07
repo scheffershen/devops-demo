@@ -1,0 +1,54 @@
+# Site VMs only. The Compose project and desired scale come from the deployment configuration.
+- name: Install the site replica collector
+  ansible.builtin.copy:
+    src: ../scripts/replica-metrics.py
+    dest: /usr/local/sbin/app-lab-replica-metrics
+    mode: "0755"
+
+- name: Publish the configured replica counts for Alloy
+  ansible.builtin.copy:
+    dest: /var/lib/app-metrics/replicas-expected.prom
+    mode: "0644"
+    content: |
+      # TYPE app_replicas_expected gauge
+      app_replicas_expected{project="{{ replica_project }}",service="front"} {{ replica_count | int }}
+      app_replicas_expected{project="{{ replica_project }}",service="back"} {{ replica_count | int }}
+
+- name: Configure collection of this site's replica status
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/app-lab-replica-metrics.service
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=Collect Compose replica health for Alloy
+      After=docker.service
+
+      [Service]
+      Type=oneshot
+      TimeoutStartSec=45s
+      ExecStart=/usr/local/sbin/app-lab-replica-metrics {{ replica_project }}
+  register: replica_service
+
+- name: Schedule replica collection every 30 seconds
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/app-lab-replica-metrics.timer
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=Refresh application replica metrics
+
+      [Timer]
+      OnBootSec=15s
+      OnUnitActiveSec=30s
+      AccuracySec=1s
+
+      [Install]
+      WantedBy=timers.target
+  register: replica_timer
+
+- name: Enable the replica collection timer
+  ansible.builtin.systemd_service:
+    name: app-lab-replica-metrics.timer
+    daemon_reload: "{{ replica_service.changed or replica_timer.changed }}"
+    enabled: true
+    state: "{{ 'restarted' if replica_timer.changed else 'started' }}"

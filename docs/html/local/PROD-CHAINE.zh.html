@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>发布一个实验室：一步一步看 prod-chaine.sh</title>
+<style>
+:root { --fg:#1f2328; --muted:#59636e; --line:#d1d9e0; --soft:#f6f8fa; --accent:#0969da; --quote:#eef6ff; }
+* { box-sizing: border-box; }
+html { scroll-padding-top: 16px; }
+body { margin: 0; color: var(--fg); background: #fff; line-height: 1.75; font-size: 16px;
+  font-family: -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC",
+  "Helvetica Neue", Arial, sans-serif; }
+.layout { display: flex; max-width: 1400px; margin: 0 auto; }
+nav.toc { position: sticky; top: 0; align-self: flex-start; width: 270px; flex: none; max-height: 100vh; overflow: auto;
+  padding: 24px 16px 24px 24px; font-size: 14px; border-right: 1px solid var(--line); }
+nav.toc .home { display: block; margin-bottom: 12px; font-weight: 600; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; }
+nav.toc li { margin: 4px 0; line-height: 1.45; }
+nav.toc a { color: var(--muted); text-decoration: none; }
+nav.toc a:hover { color: var(--accent); }
+main { flex: 1; min-width: 0; padding: 24px 48px 64px; max-width: 1100px; }
+h1, h2, h3, h4 { line-height: 1.35; margin: 1.6em 0 .6em; }
+h1 { font-size: 2em; margin-top: .4em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h2 { font-size: 1.5em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h3 { font-size: 1.25em; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+p, ul, ol, blockquote, pre, .table { margin: 0 0 1em; }
+code { font-family: Consolas, "SFMono-Regular", Menlo, "Microsoft YaHei", monospace; font-size: .88em;
+  background: rgba(175,184,193,.2); padding: .15em .35em; border-radius: 5px; }
+pre { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow: auto;
+  line-height: 1.5; }
+pre code { background: none; padding: 0; font-size: .86em; }
+blockquote { margin-left: 0; padding: 10px 16px; background: var(--quote); border-left: 4px solid var(--accent);
+  border-radius: 0 8px 8px 0; }
+blockquote > :last-child { margin-bottom: 0; }
+.table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .95em; }
+th, td { border: 1px solid var(--line); padding: 6px 12px; vertical-align: top; text-align: left; }
+th { background: var(--soft); font-weight: 600; }
+tr:nth-child(2n) td { background: #fbfcfd; }
+img { max-width: 100%; height: auto; }
+p > img:only-child { display: block; margin: 8px auto; border: 1px solid var(--line); border-radius: 10px; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
+@media (max-width: 900px) { nav.toc { display: none; } main { padding: 16px 20px 48px; } }
+@media print { nav.toc { display: none; } main { max-width: none; padding: 0; } a { color: inherit; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc"><a class="home" href="../index.html">← 全部指南</a>
+<ol>
+<li><a href="#第-1-步--为什么实验室要等人点击">第 1 步 — 为什么实验室要等人点击</a></li>
+<li><a href="#第-2-步--流水线中的这条链">第 2 步 — 流水线中的这条链</a></li>
+<li><a href="#第-3-步--lancer先检查再写出模式">第 3 步 — lancer：先检查，再写出模式</a></li>
+<li><a href="#第-4-步--模式以及它的安全规则">第 4 步 — 模式，以及它的安全规则</a></li>
+<li><a href="#第-5-步--实验室必须运行什么">第 5 步 — 实验室必须运行什么</a></li>
+<li><a href="#第-6-步--每个实验室自己的秘密">第 6 步 — 每个实验室自己的秘密</a></li>
+<li><a href="#第-7-步--infraterraform用大白话数一数">第 7 步 — infra：Terraform，用大白话数一数</a></li>
+<li><a href="#第-8-步--安全刹车没有什么会被意外销毁">第 8 步 — 安全刹车：没有什么会被意外销毁</a></li>
+<li><a href="#第-9-步--只看不碰plan_seulement1">第 9 步 — 只看不碰：PLAN_SEULEMENT=1</a></li>
+<li><a href="#第-10-步--socle-和-deployer到达-vm">第 10 步 — socle 和 deployer：到达 VM</a></li>
+<li><a href="#第-11-步--阅读代码一个脚本三个步骤">第 11 步 — 阅读代码：一个脚本，三个步骤</a></li>
+<li><a href="#第-12-步--动手试试">第 12 步 — 动手试试</a></li>
+<li><a href="#第-13-步--命令速查表">第 13 步 — 命令速查表</a></li>
+<li><a href="#第-14-步--术语">第 14 步 — 术语</a></li>
+<li><a href="#第-15-步--每个初学者都会犯的错误">第 15 步 — 每个初学者都会犯的错误</a></li>
+<li><a href="#在真实项目中">在真实项目中</a></li>
+</ol>
+</nav>
+<main>
+<h1 id="发布一个实验室一步一步看-prod-chainesh">发布一个实验室：一步一步看 <code>prod-chaine.sh</code></h1>
+<p><a href="../../local/PROD-CHAINE.md">English</a> · <strong>中文</strong> · 返回<a href="TUTORIAL.zh.html">教程</a></p>
+<p>实验室是实验环境中的“生产环境”：它有自己的“VM”（<code>app-demo-vm</code>）、自己的存储桶、自己的数据库，以及一个只在有人做出决定时才会改变的发布版本。这个决定就是在 deploy 流水线中点击一次 ▶ <code>demo:lancer</code>。随后三个作业会自己接着运行，每一个都运行同一个脚本 <code>repos/deploy/scripts/prod-chaine.sh</code>，只是步骤不同：<code>infra</code>、<code>socle</code>、<code>deployer</code>。本指南打开这个脚本：它怎样知道要做什么，怎样拒绝做危险的事，以及怎样到达实验室的服务器。所有日志都是真实的。你不需要任何 shell 基础。Terraform 和 Ansible 为实验室做了什么，在 <a href="DEPLOY.zh.html">deploy 仓库指南</a>第 6 步中讲解；这里我们看驱动它们的脚本。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>作业</th>
+<th>运行</th>
+<th>它做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>▶ <code>demo:lancer</code></td>
+<td><code>lancer-mode.sh</code>（在检查之后）</td>
+<td>唯一的手动作业：检查仓库，把这次发布的模式写进 <code>lancer.env</code></td>
+</tr>
+<tr>
+<td><code>demo:infra</code></td>
+<td><code>prod-chaine.sh demo infra</code></td>
+<td>Terraform：VM、存储桶、数据库</td>
+</tr>
+<tr>
+<td><code>demo:socle</code></td>
+<td><code>prod-chaine.sh demo socle</code></td>
+<td>Ansible：准备 VM（软件包、文件夹）</td>
+</tr>
+<tr>
+<td><code>demo:deployer</code></td>
+<td><code>prod-chaine.sh demo deployer</code></td>
+<td>Ansible：把发布版本放到 VM 上，启动它，检查它</td>
+</tr>
+</tbody>
+</table></div>
+<p><img src="../../diagrams/pc-01-chain.zh.svg" alt="一个按钮，然后是同一个脚本的三个步骤" loading="lazy" /></p>
+<p><strong>怎么读这份指南。</strong> 流程图使用教程的配色（黄色：你，紫色：作业，绿色：数据和运行中的站点，蓝色：Ansible 和应用，灰色：文件和网关，红色：拒绝）。每一步都以一个<strong>速查</strong>框结束；第 14 步汇总所有命令。法语词来自作业的名字：<em>lancer</em> = 发布（启动），<em>socle</em> = 底座，<em>déployer</em> = 部署，<em>appliquer</em> = 应用，<em>plan seulement</em> = 只看计划。</p>
+<hr />
+<h2 id="第-1-步--为什么实验室要等人点击">第 1 步 — 为什么实验室要等人点击</h2>
+<p>deploy 仓库有两种部署方式：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th></th>
+<th>预发布环境</th>
+<th>实验室</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>何时</td>
+<td><code>main</code> 上 <code>staging.yml</code> 每次改变时，自动</td>
+<td>有人点击 ▶ <code>&lt;lab&gt;:lancer</code> 时</td>
+</tr>
+<tr>
+<td>部署什么</td>
+<td>正在测试的那一对镜像</td>
+<td>一个冻结的<strong>发布版本</strong>（<code>releases/1.1.0.yml</code>）</td>
+</tr>
+<tr>
+<td>谁来决定</td>
+<td>流水线</td>
+<td>一个人</td>
+</tr>
+</tbody>
+</table></div>
+<p>实验室扮演的是客户生产环境的角色：没有人希望它因为有人推送了一个提交就改变。所以它的作业<strong>出现在 <code>main</code> 的每一条流水线中</strong>，但它们会等待。流水线把 ▶ <code>demo:lancer</code> 显示为手动作业；在有人点击之前，<code>demo:infra</code>、<code>demo:socle</code> 和 <code>demo:deployer</code> 都保持 <code>skipped</code>（跳过）。</p>
+<blockquote>
+<p><strong>速查 — 第 1 步</strong></p>
+<ul>
+<li>🕹️ <strong>预发布环境：</strong> 自动 · <strong>实验室：</strong> 点击一次 ▶ <code>&lt;lab&gt;:lancer</code></li>
+<li>🧊 <strong>实验室运行一个发布版本</strong>，冻结在 <code>releases/</code> 中</li>
+<li>✅ <strong>记住：</strong> 点击之前，三个步骤都是 <code>skipped</code></li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-2-步--流水线中的这条链">第 2 步 — 流水线中的这条链</h2>
+<p>这四个作业来自同一个模板 <code>repos/deploy/ci/labo.yml</code>，在 <code>.gitlab-ci.yml</code> 中为每个实验室包含一次（<code>inputs: lab: demo</code>）。它的重要几行：</p>
+<pre><code class="language-yaml">  # A lab never runs twice at the same time; two labs can run in parallel (one group per lab).
+  resource_group: prod-$[[ inputs.lab ]]
+</code></pre>
+<pre><code class="language-yaml">$[[ inputs.lab ]]:infra:
+  extends: .chaine-$[[ inputs.lab ]]
+  needs: [&quot;$[[ inputs.lab ]]:lancer&quot;]
+  script:
+    - sh scripts/prod-chaine.sh &quot;$LAB&quot; infra
+</code></pre>
+<ul>
+<li><strong><code>$[[ inputs.lab ]]</code></strong> 在包含这个文件时被替换成实验室的名字：<code>demo:infra</code>、<code>prod-demo</code>。</li>
+<li><strong><code>needs:</code></strong> 把作业串起来：<code>lancer</code> 一结束 <code>infra</code> 就开始，<code>infra</code> 之后是 <code>socle</code>，<code>socle</code> 之后是 <code>deployer</code>。每个作业也都“需要” <code>lancer</code>，以便拿到它的文件 <code>lancer.env</code>。</li>
+<li><strong><code>resource_group: prod-demo</code></strong>：同一个实验室的两次发布永远不会重叠；另一个实验室可以同时运行。</li>
+<li><strong><code>environment: prod-demo</code></strong>：GitLab 在 <strong>Operate ▸ Environments ▸ prod-demo</strong> 中列出这个实验室的每一次部署。</li>
+<li>这些作业在镜像 <code>hashicorp/terraform:1.9</code> 中运行，<code>before_script</code> 为它加上 Ansible、SSH、<code>jq</code> 和 <code>openssl</code>。</li>
+</ul>
+<blockquote>
+<p><strong>速查 — 第 2 步</strong></p>
+<ul>
+<li>🧩 <strong>每个实验室一个模板：</strong> <code>ci/labo.yml</code>，<code>inputs: lab: &lt;lab&gt;</code></li>
+<li>🔗 <strong>needs：</strong> lancer → infra → socle → deployer</li>
+<li>🚦 <strong>resource_group：</strong> 一个实验室一次只发布一次</li>
+<li>✅ <strong>记住：</strong> Operate ▸ Environments ▸ prod-demo 列出每一次部署</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-3-步--lancer先检查再写出模式">第 3 步 — <code>lancer</code>：先检查，再写出模式</h2>
+<p>▶ <code>demo:lancer</code> 在任何东西碰到实验室之前，再检查一遍整个仓库，然后写出模式。摘自它的真实日志：</p>
+<pre><code>$ sh scripts/validate.sh
+…
+Everything is valid.
+$ terraform -chdir=terraform fmt -check -recursive
+$ ANSIBLE_CONFIG=ansible/ansible.cfg ansible-playbook --syntax-check -i localhost, ansible/socle.yml ansible/deployer.yml
+playbook: ansible/socle.yml
+playbook: ansible/deployer.yml
+$ sh scripts/lancer-mode.sh &quot;$LAB&quot;
+Mode of this launch:
+APP_LAB=demo
+APP_MODE=appliquer
+</code></pre>
+<ol>
+<li><code>validate.sh</code>：仓库中的每个文件（<a href="VALIDATE.zh.html">部署之前先检查</a>）。</li>
+<li><code>terraform fmt -check</code>：Terraform 文件按 Terraform 的标准格式书写。</li>
+<li><code>ansible-playbook --syntax-check</code>：两个 playbook 都能被 Ansible 读懂。</li>
+<li><code>lancer-mode.sh</code>：写出 <code>lancer.env</code>，作为作业的<strong>产物</strong>（artifact，GitLab 传给后面作业的文件）保留 7 天。</li>
+</ol>
+<p>为什么用文件而不是变量？从一个作业传到下一个作业的变量，会输给同名的项目变量或群组变量。在 <code>needs:</code> 中列出的文件则原样到达。</p>
+<blockquote>
+<p><strong>速查 — 第 3 步</strong></p>
+<ul>
+<li>✅ <strong>检查：</strong> validate.sh · terraform fmt · ansible syntax-check</li>
+<li>📄 <strong>lancer.env：</strong> 这次发布的模式，一个保留 7 天的产物</li>
+<li>✅ <strong>记住：</strong> 检查失败会在碰到实验室之前就停止这次发布</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-4-步--模式以及它的安全规则">第 4 步 — 模式，以及它的安全规则</h2>
+<p><img src="../../diagrams/pc-02-modes.zh.svg" alt="lancer.env 决定三个步骤可以做什么" loading="lazy" /></p>
+<p>▶ <code>demo:lancer</code> 接受两个选项，在启动它时以变量的形式给出（在 GitLab 中：▶ 按钮的 <strong>Run job with variables</strong>；在终端中：<code>python status.py --play deploy demo:lancer PLAN_SEULEMENT=1</code>）：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>在 <code>lancer.env</code> 中</th>
+<th>效果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>（无）</td>
+<td><code>APP_MODE=appliquer</code></td>
+<td>正常发布：infra 应用计划，socle 和 deployer 运行</td>
+</tr>
+<tr>
+<td><code>PLAN_SEULEMENT=1</code></td>
+<td><code>APP_MODE=plan</code></td>
+<td>infra 显示 Terraform 的计划，什么都不应用；socle 和 deployer 什么都不做</td>
+</tr>
+<tr>
+<td><code>PROD_REPLACE_VM=1</code></td>
+<td><code>APP_REMPLACER_VM=1</code></td>
+<td>接受一个会销毁或替换某些东西的计划（第 8 步）</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>prod-chaine.sh</code> 的每一步都先读这个文件，并拒绝任何意料之外的东西：</p>
+<pre><code class="language-sh">unknown_mode() { echo &quot;MODE INCONNU : RIEN N'EST APPLIQUÉ ($1)&quot; &gt;&amp;2; exit 1; }
+[ -f lancer.env ] || unknown_mode &quot;lancer.env missing: relaunch $LAB:lancer&quot;
+env_get() { sed -n &quot;s/^$1=//p&quot; lancer.env | head -n 1; }
+[ &quot;$(env_get APP_LAB)&quot; = &quot;$LAB&quot; ] || unknown_mode &quot;lancer.env was written for another lab&quot;
+APP_MODE=&quot;$(env_get APP_MODE)&quot;
+case &quot;$APP_MODE&quot; in plan|appliquer) ;; *) unknown_mode &quot;APP_MODE='$APP_MODE'&quot; ;; esac
+</code></pre>
+<p><code>MODE INCONNU : RIEN N'EST APPLIQUÉ</code> 的意思是“未知模式：什么都不应用”。有三种情况会走到这里：没有文件（比如一个作业在 7 天后才被重试，那时产物已经过期）、文件是为另一个实验室写的，或者模式既不是 <code>plan</code> 也不是 <code>appliquer</code>。有疑问时，脚本<strong>什么都不做</strong>：这是生产环境的安全默认值。</p>
+<blockquote>
+<p><strong>速查 — 第 4 步</strong></p>
+<ul>
+<li>🎛️ <strong>选项：</strong> <code>PLAN_SEULEMENT=1</code>（只看）· <code>PROD_REPLACE_VM=1</code>（接受替换）</li>
+<li>🛑 <strong>MODE INCONNU：</strong> 没有文件、别的实验室，或奇怪的模式 → 什么都不应用</li>
+<li>✅ <strong>记住：</strong> 有疑问时，什么都不做</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-5-步--实验室必须运行什么">第 5 步 — 实验室必须运行什么</h2>
+<p>接下来，脚本读取实验室的文件和它的发布版本：</p>
+<pre><code class="language-sh">RELEASE=&quot;$(yaml_get &quot;$INSTANCE&quot; release)&quot;
+FRONT_TAG=&quot;$(yaml_get &quot;releases/$RELEASE.yml&quot; front)&quot;
+BACK_TAG=&quot;$(yaml_get &quot;releases/$RELEASE.yml&quot; back)&quot;
+</code></pre>
+<p><code>clients/demo/instance.yml</code> 写着 <code>release: 1.1.0</code>；<code>releases/1.1.0.yml</code> 写出两个镜像。它用同样的方式读取 <code>ssh_port</code>、<code>host</code>、<code>bucket</code> 和 <code>replicas</code>（没有时为 1）。它打印的第一行把这一切总结出来（真实输出）：</p>
+<pre><code>lab demo · mode appliquer · release 1.1.0 (front:sha-206e9b28 back:sha-4627c4cb) · 2 copies of each
+</code></pre>
+<p>（意思是：demo 实验室 · 模式 appliquer · 发布版本 1.1.0（两个镜像的标签）· 每种各 2 个副本。）每一步都先打印这一行，所以每个作业的日志都说明了它处理的是什么。</p>
+<blockquote>
+<p><strong>速查 — 第 5 步</strong></p>
+<ul>
+<li>📄 <strong>instance.yml → release → releases/X.yml → 两个标签</strong></li>
+<li>🧾 <strong>第一行：</strong> 实验室 · 模式 · 发布版本 · 标签 · 副本数</li>
+<li>✅ <strong>记住：</strong> 要发布另一个版本，修改 <code>release:</code> 然后点击 ▶</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-6-步--每个实验室自己的秘密">第 6 步 — 每个实验室自己的秘密</h2>
+<p>一个实验室有自己的 S3 密钥和自己的数据库密码，保存在名字中包含实验室名的 CI/CD 变量里：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>对于实验室 <code>demo</code></th>
+<th>变量</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S3 密钥（用户 <code>app-demo</code>）</td>
+<td><code>PROD_DEMO_S3_SECRET</code></td>
+</tr>
+<tr>
+<td>数据库密码（用户 <code>app_demo</code>）</td>
+<td><code>PROD_DEMO_DB_PASSWORD</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>脚本根据实验室的名字拼出这些变量名：</p>
+<pre><code class="language-sh">LAB_UPPER=&quot;$(printf '%s' &quot;$LAB&quot; | tr 'a-z-' 'A-Z_')&quot;
+S3_ACCESS_KEY=&quot;app-$LAB&quot;
+eval &quot;S3_SECRET_KEY=\${PROD_${LAB_UPPER}_S3_SECRET:-}&quot;
+</code></pre>
+<ul>
+<li><code>tr 'a-z-' 'A-Z_'</code> 把 <code>demo</code> 变成 <code>DEMO</code>（并把短横线变成 <code>_</code>）。</li>
+<li><code>eval</code> 运行脚本自己拼出来的一行：这里是 <code>S3_SECRET_KEY=${PROD_DEMO_S3_SECRET:-}</code>。这是 shell 读取一个<strong>名字</strong>只有在运行时才知道的变量的方法。</li>
+</ul>
+<p>然后每一步用 <code>: &quot;${名字:?信息}&quot;</code> 检查它需要的东西，缺少变量时带着清楚的信息停止，例如 <code>variable PROD_DEMO_S3_SECRET missing</code>（缺少变量 PROD_DEMO_S3_SECRET）。值永远不会被打印出来。</p>
+<blockquote>
+<p><strong>速查 — 第 6 步</strong></p>
+<ul>
+<li>🔑 <strong>每个实验室：</strong> <code>PROD_&lt;LAB&gt;_S3_SECRET</code>、<code>PROD_&lt;LAB&gt;_DB_PASSWORD</code></li>
+<li>🔤 <strong><code>tr</code></strong> 拼出名字，<strong><code>eval</code></strong> 读取变量</li>
+<li>✅ <strong>记住：</strong> 缺少的秘密会让这一步停下，并说出它的名字，永远不会说出它的值</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-7-步--infraterraform用大白话数一数">第 7 步 — <code>infra</code>：Terraform，用大白话数一数</h2>
+<p><strong>Terraform 把记忆放在哪里。</strong> Terraform 用一个<strong>状态</strong>（state）记住它创建了什么。脚本让它把这个状态放在 GitLab 中，每个实验室一个，作业使用时会被锁住：</p>
+<pre><code class="language-sh">    export TF_HTTP_ADDRESS=&quot;$CI_API_V4_URL/projects/$CI_PROJECT_ID/terraform/state/$LAB&quot;
+</code></pre>
+<p>你可以在 GitLab 中看到它：<strong>Operate ▸ Terraform states</strong>，一个名为 <code>demo</code> 的状态。</p>
+<p><strong>Terraform 需要知道的东西</strong>以 <code>TF_VAR_&lt;名字&gt;</code> 变量的形式传入：<code>TF_VAR_lab</code>、<code>TF_VAR_bucket</code>、<code>TF_VAR_vm_template</code>、S3 密钥、数据库的名字和密码。Terraform 把它们当作自己的输入。</p>
+<p><strong>先做计划，再数一数。</strong> Terraform 把它的计划写进一个文件，然后脚本用 <code>jq</code>（一个读取 JSON 的工具）数一数：</p>
+<pre><code class="language-sh">    terraform plan -input=false -no-color -out=tfplan
+    terraform show -json tfplan &gt; plan.json
+    changes=&quot;$(jq '[.resource_changes[]? | select(.change.actions != [&quot;no-op&quot;])] | length' plan.json)&quot;
+    deletes=&quot;$(jq '[.resource_changes[]? | select(.change.actions | index(&quot;delete&quot;))] | length' plan.json)&quot;
+    echo &quot;In plain words: $changes resource(s) to create or change, of which $deletes to destroy or replace.&quot;
+</code></pre>
+<p>最近一次 <code>demo:infra</code> 的真实结尾：</p>
+<pre><code>No changes. Your infrastructure matches the configuration.
+…
+In plain words: 0 resource(s) to create or change, of which 0 to destroy or replace.
+===== 2/2 Terraform: apply =====
+No change: nothing to apply.
+</code></pre>
+<p>（意思是：用大白话说，0 个资源要创建或修改，其中 0 个要销毁或替换。没有改变：没有要应用的。）VM、存储桶和数据库都已经在那里了，和仓库描述的一样。</p>
+<blockquote>
+<p><strong>速查 — 第 7 步</strong></p>
+<ul>
+<li>🧠 <strong>状态：</strong> 在 GitLab 中，Operate ▸ Terraform states，每个实验室一个</li>
+<li>📥 <strong>输入：</strong> <code>TF_VAR_*</code></li>
+<li>🧮 <strong>大白话：</strong> 由 <code>jq</code> 数出的 changes 和 deletes</li>
+<li>✅ <strong>记住：</strong> <code>No change: nothing to apply.</code> 是通常的结尾</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-8-步--安全刹车没有什么会被意外销毁">第 8 步 — 安全刹车：没有什么会被意外销毁</h2>
+<p><img src="../../diagrams/pc-03-infra.zh.svg" alt="infra：做一个计划，数一数，然后决定" loading="lazy" /></p>
+<p>数完之后，<code>infra</code> 按顺序问四个问题：</p>
+<pre><code class="language-sh">    if [ &quot;$APP_MODE&quot; = plan ]; then echo &quot;Plan only (PLAN_SEULEMENT=1): nothing is applied.&quot;; exit 0; fi
+    if [ &quot;$changes&quot; -eq 0 ]; then echo &quot;No change: nothing to apply.&quot;; exit 0; fi
+    if [ &quot;$deletes&quot; -gt 0 ] &amp;&amp; [ &quot;$APP_REMPLACER_VM&quot; != 1 ]; then
+</code></pre>
+<p>第三个问题保护实验室。替换 VM 意味着一台全新的、空的服务器：旧服务器上的一切都没了。所以一个会销毁或替换任何东西的计划会被<strong>拒绝</strong>，除非这次发布写明了 <code>PROD_REPLACE_VM=1</code>。</p>
+<p>一个真实的例子。为了测试另一个 VM 模板，<code>clients/demo/instance.yml</code> 被改成了 <code>vm_template: applab/vm-template:24.04-r2</code>。Terraform 的计划（有删节）：</p>
+<pre><code>  # docker_container.vm must be replaced
+-/+ resource &quot;docker_container&quot; &quot;vm&quot; {
+…
+  # docker_image.template must be replaced
+-/+ resource &quot;docker_image&quot; &quot;template&quot; {
+      ~ name         = &quot;applab/vm-template:24.04&quot; -&gt; &quot;applab/vm-template:24.04-r2&quot; # forces replacement
+…
+Plan: 2 to add, 0 to change, 2 to destroy.
+In plain words: 2 resource(s) to create or change, of which 2 to destroy or replace.
+===== 2/2 Terraform: apply =====
+This plan destroys or replaces 2 resource(s). Read it above, then relaunch demo:lancer with PROD_REPLACE_VM=1 to accept it.
+</code></pre>
+<p><code>-/+</code> 的意思是“先销毁，再创建一个替代品”，<code># forces replacement</code>（强制替换）指出了导致替换的那个改变。最后一行的意思是：这个计划会销毁或替换 2 个资源；先读上面的计划，然后用 <code>PROD_REPLACE_VM=1</code> 重新发布 demo:lancer 来接受它。作业失败了，<code>socle</code> 和 <code>deployer</code> 被跳过，实验室保持原样继续运行。下一个提交撤销了这次测试。</p>
+<blockquote>
+<p><strong>速查 — 第 8 步</strong></p>
+<ul>
+<li>❓ <strong>按顺序：</strong> plan 模式？没有改变？未经许可就销毁？否则应用</li>
+<li><code>-/+</code> <strong>= 替换</strong> · <code># forces replacement</code> <strong>= 原因</strong></li>
+<li>✅ <strong>记住：</strong> 先读计划，只有确实需要时才用 <code>PROD_REPLACE_VM=1</code> 重新发布</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-9-步--只看不碰plan_seulement1">第 9 步 — 只看不碰：<code>PLAN_SEULEMENT=1</code></h2>
+<p>要看一次发布<strong>会</strong>做什么，就带上 <code>PLAN_SEULEMENT=1</code> 启动 ▶ <code>demo:lancer</code>。一次真实的运行，在终端中对 <code>main</code> 的最后一条流水线启动：</p>
+<pre><code class="language-powershell">python status.py --play deploy demo:lancer PLAN_SEULEMENT=1
+</code></pre>
+<pre><code>played demo:lancer (job #406) with 1 variable(s)
+</code></pre>
+<p>四个作业日志的真实结尾：</p>
+<pre><code>Mode of this launch:
+APP_LAB=demo
+APP_MODE=plan
+</code></pre>
+<pre><code>In plain words: 0 resource(s) to create or change, of which 0 to destroy or replace.
+===== 2/2 Terraform: apply =====
+Plan only (PLAN_SEULEMENT=1): nothing is applied.
+</code></pre>
+<pre><code>lab demo · mode plan · release 1.1.0 (front:sha-206e9b28 back:sha-4627c4cb) · 2 copies of each
+===== 1/1 Ansible: socle =====
+Plan only: nothing to do.
+</code></pre>
+<pre><code>lab demo · mode plan · release 1.1.0 (front:sha-206e9b28 back:sha-4627c4cb) · 2 copies of each
+===== 1/1 Ansible: deploy release 1.1.0 =====
+Plan only: nothing to do.
+</code></pre>
+<p>四个都是绿色，而实验室没有被碰过：同样的四个容器继续运行，站点继续回应。在任何你没有把握的发布之前都先用它：在 <code>main</code> 上修改 <code>instance.yml</code> 或一个发布版本，启动一次只看计划的发布，读 <code>demo:infra</code>，然后才真正发布。</p>
+<p>有一个副作用要知道：GitLab 把绿色的 <code>demo:deployer</code> 算作一次部署，所以 <strong>Operate ▸ Environments ▸ prod-demo</strong> 也会列出这次运行，尽管什么都没有部署。作业的日志写着 <code>mode plan</code>。</p>
+<blockquote>
+<p><strong>速查 — 第 9 步</strong></p>
+<ul>
+<li>👀 <strong>PLAN_SEULEMENT=1：</strong> infra 显示计划，什么都不应用，socle 和 deployer 什么都不做</li>
+<li>🧪 <strong>没有把握时先用它</strong></li>
+<li>✅ <strong>记住：</strong> 环境页面会把它列为一次部署；日志写着 <code>mode plan</code></li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-10-步--socle-和-deployer到达-vm">第 10 步 — <code>socle</code> 和 <code>deployer</code>：到达 VM</h2>
+<p><img src="../../diagrams/pc-04-reach-vm.zh.svg" alt="socle 和 deployer 通过网关到达 VM" loading="lazy" /></p>
+<p>Ansible 通过 SSH 连接服务器。实验室的 VM 不发布任何端口：它的 SSH 服务器要经过网关、在实验室的 <code>ssh_port</code> 上才能到达。脚本在每个 Ansible 步骤之前准备好这一点：</p>
+<pre><code class="language-sh">  printf 'app-%s ansible_host=127.0.0.1 ansible_port=%s ansible_user=deploy ansible_ssh_private_key_file=%s\n' \
+    &quot;$LAB&quot; &quot;$SSH_PORT&quot; &quot;$HOME/.ssh/lab_key&quot; &gt; inventory.ini
+</code></pre>
+<ul>
+<li>私钥，也就是文件变量 <code>PROD_DEPLOY_SSH_KEY</code>，被复制到 <code>~/.ssh/lab_key</code>，只有它的所有者能读。</li>
+<li><code>inventory.ini</code>，也就是 Ansible 的服务器清单，只有一行：服务器 <code>app-demo</code> 在 <code>127.0.0.1</code>，端口 <code>2222</code>，用户 <code>deploy</code>。网关把连接转给 <code>app-demo-vm</code>（<a href="GATEWAY.zh.html">网关指南</a>，第 8 步）。</li>
+</ul>
+<p><strong><code>socle</code></strong> 运行 <code>ansible/socle.yml</code>。最近一次运行的真实结尾：</p>
+<pre><code>TASK [Show the Compose version] ************************************************
+ok: [app-demo] =&gt; 
+    msg: Docker Compose 2.40.3+ds1-0ubuntu1~24.04.1 is ready on app-demo
+PLAY RECAP *********************************************************************
+app-demo                   : ok=9    changed=0    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0   
+</code></pre>
+<p><strong>recap</strong>（回顾）是 Ansible 的总结：<code>ok</code> 的任务发现一切都如它应该的样子，<code>changed</code> 的任务不得不改变了某些东西，<code>skipped</code> 的任务不适用。<code>changed=0</code>：VM 已经准备好了。</p>
+<p><strong><code>deployer</code></strong> 需要更多东西：只读的镜像仓库令牌、实验室的数据库密码和 S3 密钥（通过<strong>环境变量</strong>传给 Ansible，从不放在它的命令行上，因为命令行任何进程都能读到），以及作业的 <code>/etc/hosts</code> 中的一行，让它最后的检查能像访客一样访问 <code>https://demo.localhost</code>。然后：</p>
+<pre><code class="language-sh">    ansible-playbook -i inventory.ini ansible/deployer.yml \
+</code></pre>
+<p>第 5 步中的每个事实都以 <code>-e 名字=值</code> 的形式给出。最近一次运行的真实结尾：</p>
+<pre><code>TASK [Show what was migrated] **************************************************
+ok: [app-demo] =&gt; 
+    msg: 'No pending migration: no backup, nothing applied.'
+TASK [Start or update the stack] ***********************************************
+changed: [app-demo]
+…
+TASK [Report] ******************************************************************
+ok: [app-demo] =&gt; 
+    msg: 'Lab demo serves release 1.1.0 (front sha-206e9b28, back sha-4627c4cb) on https://demo.localhost.
+        Database and storage: {&quot;status&quot;:&quot;ok&quot;,&quot;version&quot;:&quot;sha-4627c4cb&quot;,&quot;database&quot;:{&quot;status&quot;:&quot;ok&quot;,&quot;migrations&quot;:2,&quot;visits&quot;:7},&quot;storage&quot;:{&quot;status&quot;:&quot;ok&quot;}}'
+PLAY RECAP *********************************************************************
+app-demo                   : ok=12   changed=3    unreachable=0    failed=0    skipped=2    rescued=0    ignored=0   
+</code></pre>
+<p>有三个任务改变了东西（Compose 文件、带有新副本数的实验室设置、正在运行的栈）；备份和迁移被跳过，因为没有待执行的迁移。每个任务做什么在 <a href="DEPLOY.zh.html">deploy 仓库指南</a>第 6 步中。</p>
+<blockquote>
+<p><strong>速查 — 第 10 步</strong></p>
+<ul>
+<li>🔑 <strong>密钥：</strong> <code>PROD_DEPLOY_SSH_KEY</code> → <code>~/.ssh/lab_key</code></li>
+<li>📋 <strong>inventory.ini：</strong> <code>127.0.0.1</code>、实验室的 <code>ssh_port</code>、用户 <code>deploy</code></li>
+<li>📊 <strong>recap：</strong> ok · changed · skipped · failed</li>
+<li>✅ <strong>记住：</strong> 秘密通过环境变量传递，从不经过命令行</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-11-步--阅读代码一个脚本三个步骤">第 11 步 — 阅读代码：一个脚本，三个步骤</h2>
+<p>脚本的骨架是一个针对第二个参数的 <code>case</code>：</p>
+<pre><code class="language-sh">LAB=&quot;${1:?usage: prod-chaine.sh &lt;lab&gt; &lt;step&gt;}&quot;
+STEP=&quot;${2:?usage: prod-chaine.sh &lt;lab&gt; &lt;step&gt;}&quot;
+</code></pre>
+<pre><code class="language-sh">case &quot;$STEP&quot; in
+  infra)
+</code></pre>
+<p><code>case</code> 之前的一切（模式、发布版本、秘密）由三个步骤共用；每个分支只做它自己的那部分。它不认识的步骤名会以 <code>unknown step '&lt;step&gt;'</code>（未知步骤）结束。三个作业用一个脚本，意味着只有一个地方要读，而且三个作业对发布版本和模式的理解总是一致的。</p>
+<blockquote>
+<p><strong>速查 — 第 11 步</strong></p>
+<ul>
+<li>🧩 <strong>共用部分：</strong> 模式、发布版本、秘密 · <strong>case：</strong> infra、socle、deployer</li>
+<li>✅ <strong>记住：</strong> <code>prod-chaine.sh &lt;lab&gt; &lt;step&gt;</code></li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-12-步--动手试试">第 12 步 — 动手试试</h2>
+<ol>
+<li><strong>读最近一次发布。</strong> 在 <code>devops-lab</code> 中：<code>python status.py --log deploy demo:infra 20</code>，然后对 <code>demo:socle</code> 和 <code>demo:deployer</code> 做同样的事。找到第 5 步的第一行和每个 recap。</li>
+<li><strong>打开 Terraform 的记忆。</strong> 在 GitLab 中，deploy 项目，<strong>Operate ▸ Terraform states</strong>：状态 <code>demo</code>。</li>
+<li><strong>打开环境。</strong> <strong>Operate ▸ Environments ▸ prod-demo</strong>：每一次走到 <code>deployer</code> 的发布。</li>
+<li><strong>只看不碰。</strong> 在 <code>main</code> 的最后一条流水线上：<code>python status.py --play deploy demo:lancer PLAN_SEULEMENT=1</code>，然后 <code>python status.py --wait</code>。读 <code>demo:infra</code>：它写着 <code>Plan only</code> 吗？</li>
+<li><strong>读模式文件。</strong> 在 GitLab 中打开那条流水线的作业 <code>demo:lancer</code>，然后 <strong>Browse</strong>（浏览）它的产物：<code>lancer.env</code>。</li>
+</ol>
+<hr />
+<h2 id="第-13-步--命令速查表">第 13 步 — 命令速查表</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>我想要……</th>
+<th>怎么做</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>发布实验室</td>
+<td>在 <code>main</code> 的最后一条流水线上点击 ▶ <code>demo:lancer</code>，或者 <code>python status.py --play deploy demo:lancer</code></td>
+</tr>
+<tr>
+<td>只看 Terraform 的计划</td>
+<td>同上，加上 <code>PLAN_SEULEMENT=1</code></td>
+</tr>
+<tr>
+<td>接受一个会替换 VM 的计划</td>
+<td>同上，读过计划之后加上 <code>PROD_REPLACE_VM=1</code></td>
+</tr>
+<tr>
+<td>读某一步的日志</td>
+<td><code>python status.py --log deploy demo:infra</code>（或 <code>demo:socle</code>、<code>demo:deployer</code>）</td>
+</tr>
+<tr>
+<td>等这条链结束</td>
+<td><code>python status.py --wait</code></td>
+</tr>
+<tr>
+<td>查看 Terraform 的状态</td>
+<td>GitLab：Operate ▸ Terraform states</td>
+</tr>
+<tr>
+<td>查看实验室的部署</td>
+<td>GitLab：Operate ▸ Environments ▸ prod-demo</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="第-14-步--术语">第 14 步 — 术语</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>术语</th>
+<th>含义</th>
+<th>在实验环境中</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>手动作业（manual job）</td>
+<td>等待点击的作业</td>
+<td>▶ <code>demo:lancer</code></td>
+</tr>
+<tr>
+<td>产物（artifact）</td>
+<td>作业留给后面作业的文件</td>
+<td><code>lancer.env</code></td>
+</tr>
+<tr>
+<td>模式（mode）</td>
+<td>这次发布可以做什么</td>
+<td><code>appliquer</code>、<code>plan</code></td>
+</tr>
+<tr>
+<td>状态（state）</td>
+<td>Terraform 对它创建过的东西的记忆</td>
+<td>GitLab，Operate ▸ Terraform states</td>
+</tr>
+<tr>
+<td>计划（plan）</td>
+<td>在改变之前，Terraform 会改变什么</td>
+<td><code>tfplan</code>、<code>plan.json</code></td>
+</tr>
+<tr>
+<td>替换（replacement）</td>
+<td>先销毁，再重新创建</td>
+<td><code>-/+</code>，没有 <code>PROD_REPLACE_VM=1</code> 时被拒绝</td>
+</tr>
+<tr>
+<td>清单（inventory）</td>
+<td>Ansible 的服务器清单</td>
+<td><code>inventory.ini</code></td>
+</tr>
+<tr>
+<td>回顾（recap）</td>
+<td>Ansible 对一次运行的总结</td>
+<td><code>ok=12 changed=3 …</code></td>
+</tr>
+<tr>
+<td><code>eval</code></td>
+<td>运行脚本在运行时拼出的命令</td>
+<td>读取 <code>PROD_&lt;LAB&gt;_…</code></td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="第-15-步--每个初学者都会犯的错误">第 15 步 — 每个初学者都会犯的错误</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>症状</th>
+<th>原因</th>
+<th>解决办法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>推送之后实验室没有变化</td>
+<td>实验室只在点击时才改变</td>
+<td>点击 ▶ <code>demo:lancer</code></td>
+</tr>
+<tr>
+<td><code>MODE INCONNU : RIEN N'EST APPLIQUÉ (lancer.env missing: relaunch demo:lancer)</code></td>
+<td>某一步在它的产物过期（7 天）之后才被重试</td>
+<td>再点击一次 ▶ <code>demo:lancer</code></td>
+</tr>
+<tr>
+<td><code>This plan destroys or replaces N resource(s). …</code></td>
+<td>计划会替换 VM 或别的东西</td>
+<td>读计划；只有确实需要时才用 <code>PROD_REPLACE_VM=1</code> 重新发布</td>
+</tr>
+<tr>
+<td><code>variable PROD_DEMO_S3_SECRET missing</code>（或 <code>…_DB_PASSWORD</code>）</td>
+<td>实验室的秘密从未创建</td>
+<td>运行 <code>python bootstrap.py</code>（<a href="BOOTSTRAP.zh.html">搭建 GitLab</a>）</td>
+</tr>
+<tr>
+<td><code>File variable PROD_DEPLOY_SSH_KEY missing</code></td>
+<td>缺少部署密钥</td>
+<td>运行 <code>python bootstrap.py</code></td>
+</tr>
+<tr>
+<td><code>unknown lab 'x' (no clients/x/instance.yml)</code></td>
+<td>作业指定了一个没有文件夹的实验室</td>
+<td>添加 <code>clients/x/instance.yml</code>，或修正 <code>.gitlab-ci.yml</code> 中的 include</td>
+</tr>
+<tr>
+<td>Ansible：<code>UNREACHABLE</code></td>
+<td><code>127.0.0.1:&lt;ssh_port&gt;</code> 上没有任何回应</td>
+<td>网关在运行吗？有这个实验室的 SSH 路由吗？<code>docker ps</code>；<a href="GATEWAY-APPLY.zh.html">让网关保持最新</a></td>
+</tr>
+<tr>
+<td>一次发布在开始之前一直等待</td>
+<td>同一个实验室的另一次发布正在运行（<code>resource_group</code>）</td>
+<td>等它结束</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="在真实项目中">在真实项目中</h2>
+<p>大多数公司里的组成部分都是一样的。一次<strong>手动批准</strong>（一个受保护的环境、一个“部署到生产环境”的按钮，有时需要两个人）启动发布。<strong>Terraform</strong> 先运行 <code>plan</code>，由一个人阅读，然后才 <code>apply</code>，通常借助 Atlantis 或 Terraform Cloud 之类的工具，把计划贴到合并请求上。一个会销毁东西的计划需要明确的批准，就像这里的 <code>PROD_REPLACE_VM=1</code>。<strong>Ansible</strong>（或其他配置工具）准备服务器并部署发布版本，通过一台<strong>跳板机</strong>（bastion）到达服务器，就像实验环境通过网关到达它的 VM 一样，使用的密钥来自秘密管理器。而且每一次生产环境的改变都会留下痕迹：谁点击了，哪个发布版本，哪个计划，例如对于 <code>app.example.com</code>。本指南的规则不变：一次点击，安全的默认值，一个你能读懂的计划，以及没有什么会被意外销毁。</p>
+
+<footer>由 <code>docs/local/PROD-CHAINE.zh.md</code> 生成。请修改 Markdown 文件，然后重新运行 <code>python docs/html/build_html.py</code>。</footer>
+</main>
+</div>
+</body>
+</html>

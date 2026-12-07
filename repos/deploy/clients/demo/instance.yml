@@ -1,0 +1,16 @@
+# One client lab = one file. The pipeline reads everything about the lab from here.
+# Flat `key: value` lines only (scripts/lib.sh reads them with sed).
+name: Demo Lab
+release: 1.1.0
+# "VM" of the lab: a container made from this template by Terraform, reached by SSH like a real server.
+vm_template: applab/vm-template:24.04
+# Port of the GATEWAY that leads to this VM's SSH server. The VM itself publishes nothing.
+ssh_port: 2222
+# Public name of the lab's site: https://demo.localhost (the gateway sends this name to the lab's front).
+host: demo.localhost
+# S3 bucket of the lab's media, created by Terraform in MinIO.
+bucket: app-demo-media
+# Copies of the front and of the back that a deployment starts. devops-lab/autoscale.py adds copies under load, up to
+# max_replicas, and removes them when the load is gone, down to replicas. Optional: 1 and 1 when absent.
+replicas: 2
+max_replicas: 4

@@ -1,0 +1,103 @@
+# The monitoring of the whole installation, on the ops VM (the VM that also holds the lab's runner).
+# Copied to /opt/ops by ansible/ops.yml (job ops:apply), with its settings in /opt/ops/.env.
+#   prometheus    keeps the numbers; the agents of the VMs push theirs; it probes the sites itself
+#   blackbox      asks each site "do you answer over HTTPS, and until when is your certificate valid?"
+#   alertmanager  receives the alerts Prometheus raises, and groups them
+#   loki          keeps the containers' logs the agents push
+#   grafana       shows all of it; the only part a person opens
+# Published ports: 9090 and 3100 for the agents of the private network, 3000 for the gateway. Alertmanager stays on
+# 127.0.0.1: reach it through an SSH tunnel.
+name: app-ops
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  prometheus:
+    image: prom/prometheus:v3.15.1
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=30d
+      # A guard for the disk: past this size, the oldest numbers go before the 30 days.
+      - --storage.tsdb.retention.size=${OPS_PROMETHEUS_MAX_SIZE:-5GB}
+      # The agents of the VMs push their numbers here (POST /api/v1/write).
+      - --web.enable-remote-write-receiver
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus:/etc/prometheus:ro
+      - prometheus-data:/prometheus
+    networks: [ops]
+    logging: *logging
+
+  blackbox:
+    image: prom/blackbox-exporter:v0.29.1
+    restart: unless-stopped
+    command: ["--config.file=/etc/blackbox/blackbox.yml"]
+    volumes:
+      - ./blackbox:/etc/blackbox:ro
+    networks: [ops]
+    logging: *logging
+
+  alertmanager:
+    image: prom/alertmanager:v0.34.2
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+      - --cluster.listen-address=
+    ports:
+      - "127.0.0.1:9093:9093"
+    volumes:
+      - ./alertmanager:/etc/alertmanager:ro
+      - alertmanager-data:/alertmanager
+    networks: [ops]
+    logging: *logging
+
+  loki:
+    image: grafana/loki:3.6.19
+    restart: unless-stopped
+    command: ["-config.file=/etc/loki/loki.yml"]
+    ports:
+      - "3100:3100"
+    volumes:
+      - ./loki:/etc/loki:ro
+      - loki-data:/loki
+    networks: [ops]
+    logging: *logging
+
+  grafana:
+    image: grafana/grafana:13.2.5
+    restart: unless-stopped
+    environment:
+      GF_SERVER_DOMAIN: ${GRAFANA_HOST:?GRAFANA_HOST required}
+      GF_SERVER_ROOT_URL: https://${GRAFANA_HOST}/
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?GRAFANA_ADMIN_PASSWORD required}
+      GF_SECURITY_COOKIE_SECURE: "true"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/etc/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    networks: [ops]
+    logging: *logging
+
+networks:
+  ops:
+
+volumes:
+  prometheus-data:
+  alertmanager-data:
+  loki-data:
+  grafana-data:

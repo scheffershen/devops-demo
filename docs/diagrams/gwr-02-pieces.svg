@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 -44 1000 514" width="1000" height="514" role="img" aria-label="The 91 lines, piece by piece: where each one comes from">
+<title>The 91 lines, piece by piece: where each one comes from</title>
+<defs>
+<marker id="arrow-default" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4B5563"/></marker>
+<marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D0342C"/></marker>
+<marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1A8F4C"/></marker>
+<marker id="arrow-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6E49CB"/></marker>
+</defs>
+<rect x="0" y="-44" width="1000" height="514" fill="#FFFFFF"/>
+<style>@media (prefers-reduced-motion: reduce){.dot{display:none}}</style>
+<text x="500.0" y="-13.0" font-size="21" fill="#20262E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">The 91 lines, piece by piece: where each one comes from</text>
+<style>@media (prefers-reduced-motion: no-preference) {.tour-stop { animation: focus 13s linear infinite; animation-delay: var(--delay) }@keyframes focus { 0%, 7.692%, 100% { stroke-width: 1.6 } 1.538%, 6.154% { stroke-width: 5 } } }</style>
+<rect x="20" y="16" width="500" height="40" rx="9" fill="#EEF0F3" stroke="#5B6573" stroke-width="1.6" class="tour-stop" style="--delay:0s"/>
+<text x="270.0" y="40.8" font-size="14.5" fill="#20262E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">global · defaults · resolvers docker</text>
+<rect x="20" y="64" width="500" height="40" rx="9" fill="#EEF0F3" stroke="#5B6573" stroke-width="1.6" class="tour-stop" style="--delay:1s"/>
+<text x="270.0" y="88.8" font-size="14.5" fill="#20262E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">frontend http</text>
+<rect x="20" y="112" width="500" height="40" rx="9" fill="#E7F0FD" stroke="#2F6FDB" stroke-width="1.6" class="tour-stop" style="--delay:2s"/>
+<text x="270.0" y="136.8" font-size="14.5" fill="#0F2C5C" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">frontend https</text>
+<rect x="20" y="160" width="500" height="40" rx="9" fill="#F0EAFD" stroke="#6E49CB" stroke-width="1.6" class="tour-stop" style="--delay:3s"/>
+<text x="270.0" y="184.8" font-size="14.5" fill="#2C1A5E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">    use_backend lab-&lt;lab&gt; if { … &lt;host&gt; }</text>
+<rect x="20" y="208" width="500" height="40" rx="9" fill="#EEF0F3" stroke="#5B6573" stroke-width="1.6" class="tour-stop" style="--delay:4s"/>
+<text x="270.0" y="232.8" font-size="14.5" fill="#20262E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">backend no-site</text>
+<rect x="20" y="256" width="500" height="40" rx="9" fill="#E7F0FD" stroke="#2F6FDB" stroke-width="1.6" class="tour-stop" style="--delay:5s"/>
+<text x="270.0" y="280.8" font-size="14.5" fill="#0F2C5C" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">backend staging</text>
+<rect x="20" y="304" width="500" height="40" rx="9" fill="#F0EAFD" stroke="#6E49CB" stroke-width="1.6" class="tour-stop" style="--delay:6s"/>
+<text x="270.0" y="328.8" font-size="14.5" fill="#2C1A5E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">backend lab-&lt;lab&gt;</text>
+<rect x="20" y="352" width="500" height="40" rx="9" fill="#F0EAFD" stroke="#6E49CB" stroke-width="1.6" class="tour-stop" style="--delay:7s"/>
+<text x="270.0" y="376.8" font-size="14.5" fill="#2C1A5E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">listen ssh-&lt;lab&gt;   bind :&lt;ssh_port&gt;</text>
+<rect x="20" y="400" width="500" height="40" rx="9" fill="#E7F0FD" stroke="#2F6FDB" stroke-width="1.6" class="tour-stop" style="--delay:8s"/>
+<text x="270.0" y="424.8" font-size="14.5" fill="#0F2C5C" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">frontend stats</text>
+<rect x="840" y="40" width="140" height="44" rx="9" fill="#EEF0F3" stroke="#5B6573" stroke-width="1.6" class="tour-stop" style="--delay:9s"/>
+<text x="910.0" y="66.8" font-size="14.5" fill="#20262E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">fixed text</text>
+<rect x="840" y="100" width="140" height="44" rx="9" fill="#E7F0FD" stroke="#2F6FDB" stroke-width="1.6" class="tour-stop" style="--delay:10s"/>
+<text x="910.0" y="126.8" font-size="14.5" fill="#0F2C5C" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">+ a variable</text>
+<rect x="840" y="160" width="140" height="44" rx="9" fill="#F0EAFD" stroke="#6E49CB" stroke-width="1.6" class="tour-stop" style="--delay:11s"/>
+<text x="910.0" y="186.8" font-size="14.5" fill="#2C1A5E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">a loop over labs</text>
+<text x="540.0" y="41.0" font-size="12.5" fill="#555" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="start" font-style="italic">fixed text</text>
+<text x="540.0" y="89.0" font-size="12.5" fill="#555" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="start" font-style="italic">fixed text</text>
+<text x="540.0" y="137.0" font-size="12.5" fill="#555" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="start" font-style="italic">$GATEWAY_CONF · $STAGING_HOST</text>
+<text x="540.0" y="185.0" font-size="12.5" fill="#555" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="start" font-style="italic">loop 1: one line per lab</text>
+<text x="540.0" y="233.0" font-size="12.5" fill="#555" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="start" font-style="italic">fixed text</text>
+<text x="540.0" y="281.0" font-size="12.5" fill="#555" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="start" font-style="italic">$GATEWAY_SLOTS</text>
+<text x="540.0" y="329.0" font-size="12.5" fill="#555" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="start" font-style="italic">loop 2: one section per lab</text>
+<text x="540.0" y="377.0" font-size="12.5" fill="#555" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="start" font-style="italic">loop 3: one section per lab</text>
+<text x="540.0" y="425.0" font-size="12.5" fill="#555" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="start" font-style="italic">$GATEWAY_STATS_PORT</text>
+</svg>

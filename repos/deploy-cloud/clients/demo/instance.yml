@@ -1,0 +1,18 @@
+# One client lab = one file. The pipeline reads everything about the lab from here.
+# Flat `key: value` lines only (scripts/lib.sh reads them with sed).
+name: Demo Lab
+release: 1.1.0
+# The lab's server: a VM of its own, created by Terraform (job <lab>:infra) with this address and this size.
+# The gateway, the DNS server and the place in vSphere are the same for every VM: they are in site.env.
+vm_ip: 10.10.0.30
+vm_cpu: 2
+vm_memory_mb: 4096
+vm_disk_gb: 40
+# Public name of the lab's site, a route of the gateway.
+host: demo.example.com
+# S3 bucket of the lab's media, in the Object Storage.
+bucket: app-demo-media
+# Copies of the front and of the back that a deployment starts, at most max_replicas. Each copy of the front takes one
+# of the ports 3000 to 3003 of the VM, the four servers the gateway knows for this lab. Optional: 1 and 1 when absent.
+replicas: 2
+max_replicas: 4

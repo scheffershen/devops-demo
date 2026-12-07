@@ -1,0 +1,70 @@
+# Jobs of ONE lab, included once per lab by .gitlab-ci.yml (include: local: ci/labo.yml, inputs: lab: <lab>).
+# Column "prod": the button <lab>:lancer, the ONLY manual job of the chain.
+# Column "prod:<lab>": <lab>:infra -> <lab>:socle -> <lab>:deployer, which start by themselves after <lab>:lancer (needs:).
+# Options of <lab>:lancer ("Run job with variables"):
+#   PLAN_SEULEMENT=1   infra shows the Terraform plan and applies nothing; socle and deployer do nothing
+#   PROD_REPLACE_VM=1  accepts a plan that destroys or replaces something
+spec:
+  inputs:
+    lab:
+      description: Lab identifier (folder name under clients/)
+      regex: ^[a-z][a-z0-9]*(-[a-z0-9]+)*$
+---
+.labo-$[[ inputs.lab ]]:
+  tags: [deploy-runner]
+  image:
+    name: hashicorp/terraform:1.9
+    entrypoint: [""]
+  # A lab never runs twice at the same time; two labs can run in parallel (one group per lab).
+  resource_group: prod-$[[ inputs.lab ]]
+  environment:
+    name: prod-$[[ inputs.lab ]]
+    action: prepare
+  variables:
+    LAB: $[[ inputs.lab ]]
+  before_script:
+    - apk add --no-cache python3 ansible-core openssh-client jq openssl >/dev/null
+
+$[[ inputs.lab ]]:lancer:
+  extends: .labo-$[[ inputs.lab ]]
+  stage: prod
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE != "merge_request_event"'
+      when: manual
+      allow_failure: true
+  script:
+    - apk add --no-cache docker-cli docker-cli-compose >/dev/null
+    - sh scripts/validate.sh
+    - terraform -chdir=terraform fmt -check -recursive
+    - ANSIBLE_CONFIG=ansible/ansible.cfg ansible-playbook --syntax-check -i localhost, ansible/socle.yml ansible/deployer.yml
+    - sh scripts/lancer-mode.sh "$LAB"
+  artifacts:
+    paths: [lancer.env]
+    expire_in: 7 days
+
+.chaine-$[[ inputs.lab ]]:
+  extends: .labo-$[[ inputs.lab ]]
+  stage: prod:$[[ inputs.lab ]]
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE != "merge_request_event"'
+
+$[[ inputs.lab ]]:infra:
+  extends: .chaine-$[[ inputs.lab ]]
+  needs: ["$[[ inputs.lab ]]:lancer"]
+  script:
+    - sh scripts/prod-chaine.sh "$LAB" infra
+
+$[[ inputs.lab ]]:socle:
+  extends: .chaine-$[[ inputs.lab ]]
+  needs: ["$[[ inputs.lab ]]:infra", "$[[ inputs.lab ]]:lancer"]
+  script:
+    - sh scripts/prod-chaine.sh "$LAB" socle
+
+$[[ inputs.lab ]]:deployer:
+  extends: .chaine-$[[ inputs.lab ]]
+  needs: ["$[[ inputs.lab ]]:socle", "$[[ inputs.lab ]]:lancer"]
+  environment:
+    name: prod-$[[ inputs.lab ]]
+    action: start
+  script:
+    - sh scripts/prod-chaine.sh "$LAB" deployer

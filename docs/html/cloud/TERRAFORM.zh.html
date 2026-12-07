@@ -1,0 +1,1741 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terraform 入门：从零到实验环境的虚拟机</title>
+<style>
+:root { --fg:#1f2328; --muted:#59636e; --line:#d1d9e0; --soft:#f6f8fa; --accent:#0969da; --quote:#eef6ff; }
+* { box-sizing: border-box; }
+html { scroll-padding-top: 16px; }
+body { margin: 0; color: var(--fg); background: #fff; line-height: 1.75; font-size: 16px;
+  font-family: -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC",
+  "Helvetica Neue", Arial, sans-serif; }
+.layout { display: flex; max-width: 1400px; margin: 0 auto; }
+nav.toc { position: sticky; top: 0; align-self: flex-start; width: 270px; flex: none; max-height: 100vh; overflow: auto;
+  padding: 24px 16px 24px 24px; font-size: 14px; border-right: 1px solid var(--line); }
+nav.toc .home { display: block; margin-bottom: 12px; font-weight: 600; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; }
+nav.toc li { margin: 4px 0; line-height: 1.45; }
+nav.toc a { color: var(--muted); text-decoration: none; }
+nav.toc a:hover { color: var(--accent); }
+main { flex: 1; min-width: 0; padding: 24px 48px 64px; max-width: 1100px; }
+h1, h2, h3, h4 { line-height: 1.35; margin: 1.6em 0 .6em; }
+h1 { font-size: 2em; margin-top: .4em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h2 { font-size: 1.5em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h3 { font-size: 1.25em; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+p, ul, ol, blockquote, pre, .table { margin: 0 0 1em; }
+code { font-family: Consolas, "SFMono-Regular", Menlo, "Microsoft YaHei", monospace; font-size: .88em;
+  background: rgba(175,184,193,.2); padding: .15em .35em; border-radius: 5px; }
+pre { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow: auto;
+  line-height: 1.5; }
+pre code { background: none; padding: 0; font-size: .86em; }
+blockquote { margin-left: 0; padding: 10px 16px; background: var(--quote); border-left: 4px solid var(--accent);
+  border-radius: 0 8px 8px 0; }
+blockquote > :last-child { margin-bottom: 0; }
+.table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .95em; }
+th, td { border: 1px solid var(--line); padding: 6px 12px; vertical-align: top; text-align: left; }
+th { background: var(--soft); font-weight: 600; }
+tr:nth-child(2n) td { background: #fbfcfd; }
+img { max-width: 100%; height: auto; }
+p > img:only-child { display: block; margin: 8px auto; border: 1px solid var(--line); border-radius: 10px; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
+@media (max-width: 900px) { nav.toc { display: none; } main { padding: 16px 20px 48px; } }
+@media print { nav.toc { display: none; } main { max-width: none; padding: 0; } a { color: inherit; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc"><a class="home" href="../index.html">← 全部指南</a>
+<ol>
+<li><a href="#第-1-步--terraform-是什么用来做什么">第 1 步 — Terraform 是什么，用来做什么</a></li>
+<li><a href="#第-2-步--terraform-的十个词">第 2 步 — Terraform 的十个词</a></li>
+<li><a href="#第-3-步--在电脑上装好-terraform">第 3 步 — 在电脑上装好 Terraform</a></li>
+<li><a href="#第-4-步--你的第一个-terraform-文件逐行讲解">第 4 步 — 你的第一个 Terraform 文件，逐行讲解</a></li>
+<li><a href="#第-5-步--工作流程initplanapplydestroy">第 5 步 — 工作流程：init、plan、apply、destroy</a></li>
+<li><a href="#第-6-步--读懂-plan">第 6 步 — 读懂 plan</a></li>
+<li><a href="#第-7-步--状态terraform-的记忆">第 7 步 — 状态：Terraform 的记忆</a></li>
+<li><a href="#第-8-步--变量输入类型检查">第 8 步 — 变量：输入、类型、检查</a></li>
+<li><a href="#第-9-步--八种块以及表达式">第 9 步 — 八种块，以及表达式</a></li>
+<li><a href="#第-10-步--实验环境的根目录terraformvm逐行讲解">第 10 步 — 实验环境的根目录：terraform/vm，逐行讲解</a></li>
+<li><a href="#第-11-步--实验环境的模块terraformmodulesinstance逐行讲解">第 11 步 — 实验环境的模块：terraform/modules/instance，逐行讲解</a></li>
+<li><a href="#第-12-步--流水线作业怎样安全地运行-terraform">第 12 步 — 流水线作业怎样安全地运行 Terraform</a></li>
+<li><a href="#第-13-步--每个初学者都会犯的错误">第 13 步 — 每个初学者都会犯的错误</a></li>
+<li><a href="#第-14-步--一页看完全部内容">第 14 步 — 一页看完全部内容</a></li>
+</ol>
+</nav>
+<main>
+<h1 id="terraform-入门从零到实验环境的虚拟机">Terraform 入门：从零到实验环境的虚拟机</h1>
+<p><a href="../../cloud/TERRAFORM.md">English</a> · <strong>中文</strong> · 速查表：<a href="TERRAFORM-CHEATSHEET.zh.html">TERRAFORM-CHEATSHEET.zh.md</a> · 返回<a href="CLOUD.zh.html">把实验环境的站点装到 vSphere</a></p>
+<p>在<a href="CLOUD.zh.html">把实验环境的站点装到 vSphere</a>里，你从来不会为 <code>staging</code> 或 <code>prod</code> 点击“新建虚拟机”：一个作业运行
+<strong>Terraform</strong>，虚拟机就出现在 vSphere 里。本页从零讲解这个工具。你会学到 Terraform 是什么、它用来做什么、怎样自己写一个
+Terraform 文件，以及每一行的意思。然后你会逐行阅读 <code>repos/deploy-cloud/terraform/</code> 里真实的文件，正是它们创建了实验环境的虚拟机。</p>
+<p>跟着做第 1 步到第 9 步，你不需要任何 Terraform 知识，也不需要 vSphere：你在自己的电脑上练习，用的文件只会创建一个文本文件，
+别的什么都不做。第 10 步到第 12 步阅读实验环境的文件；在编辑器里打开文件夹 <code>repos\deploy-cloud\terraform</code>，把它放在本页旁边。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>步骤</th>
+<th>你学到</th>
+<th>你要做的</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Terraform 是什么，用来做什么</td>
+<td>阅读</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Terraform 的十个词</td>
+<td>阅读</td>
+</tr>
+<tr>
+<td>3</td>
+<td>怎样在电脑上装好 Terraform</td>
+<td>安装它，或者用 Docker</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>.tf</code> 文件怎么写，逐行讲解</td>
+<td>写你的第一个文件</td>
+</tr>
+<tr>
+<td>5</td>
+<td>工作流程：<code>init</code>、<code>plan</code>、<code>apply</code>、<code>destroy</code></td>
+<td>运行它</td>
+</tr>
+<tr>
+<td>6</td>
+<td>怎样读懂 plan</td>
+<td>改一个值，看到一次替换</td>
+</tr>
+<tr>
+<td>7</td>
+<td>状态（state）：Terraform 的记忆</td>
+<td>看看它里面有什么</td>
+</tr>
+<tr>
+<td>8</td>
+<td>变量：输入、类型、检查、值从哪里来</td>
+<td>加一个 <code>variables.tf</code></td>
+</tr>
+<tr>
+<td>9</td>
+<td>八种块，以及表达式</td>
+<td>阅读</td>
+</tr>
+<tr>
+<td>10</td>
+<td>实验环境的根目录 <code>terraform/vm</code>，逐行讲解</td>
+<td>阅读</td>
+</tr>
+<tr>
+<td>11</td>
+<td>实验环境的模块 <code>terraform/modules/instance</code>，逐行讲解</td>
+<td>阅读</td>
+</tr>
+<tr>
+<td>12</td>
+<td>流水线作业怎样安全地运行 Terraform</td>
+<td>阅读</td>
+</tr>
+<tr>
+<td>13</td>
+<td>每个初学者都会犯的错误</td>
+<td>留着以后查</td>
+</tr>
+<tr>
+<td>14</td>
+<td>一页看完全部内容</td>
+<td><a href="TERRAFORM-CHEATSHEET.zh.html">速查表</a></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>怎样阅读本页。</strong> 图是会动的：小圆点沿着箭头移动，一遍遍重演整个过程。每张图的底部都说明了颜色的含义。名为<strong>行</strong>的表格
+指向编辑器里显示的行号。每个命令块都说明在哪里运行。每一步结尾都有一个<strong>速查</strong>框；第 14 步和<a href="TERRAFORM-CHEATSHEET.zh.html">速查表页面</a>
+把它们汇总在一起。</p>
+<hr />
+<h2 id="第-1-步--terraform-是什么用来做什么">第 1 步 — Terraform 是什么，用来做什么</h2>
+<p><strong>没有 Terraform 时</strong>，一台新服务器就是一串点击：打开 vSphere Client，克隆模板，输入名称，选 2 个 CPU 和 4 GB 内存，选网络，
+启动。下个月有人要做第二台<em>一模一样</em>的，却只记得一半的点击。没人能审查一次点击，也没人说得清上次之后改了什么。</p>
+<p><strong>有了 Terraform</strong>，你在一个文本文件里写下<strong>应该存在什么</strong>：“一台名为 <code>app-staging</code> 的虚拟机，2 个 CPU，4 GB 内存，在网络
+<code>VLAN10</code> 上，从 <code>ubuntu-24.04-cloud</code> 克隆”。Terraform 读取文件，查看已经存在的东西，然后<strong>只做缺少的部分</strong>。这叫做
+<strong>基础设施即代码</strong>（infrastructure as code）：服务器写在文件里，文件放在 git 里，对服务器的一次修改就是一次提交，在它发生之前
+就有人能读到。</p>
+<p><img src="../../diagrams/tf-01-idea.zh.svg" alt="一张图看懂 Terraform：你描述应该存在什么，它让现实变成那样" loading="lazy" /></p>
+<p>三个想法构成了 Terraform：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>想法</th>
+<th>用大白话说</th>
+<th>它带给你什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>声明式</strong></td>
+<td>你说<em>要什么</em>，不说<em>怎么做</em>（“2 个 CPU”，而不是“点这里，再点那里”）</td>
+<td>同一个文件既用于第一次创建，也用于之后的每一次修改</td>
+</tr>
+<tr>
+<td><strong>幂等</strong></td>
+<td>用同一个文件再运行一次，什么都不改变</td>
+<td>流水线可以在每次推送时安全地运行它：第二次运行会说 <code>No changes.</code></td>
+</tr>
+<tr>
+<td><strong>先 plan 再 apply</strong></td>
+<td>它总是先显示<em>将要</em>做什么，再去做</td>
+<td>在任何真实的东西改变之前，你会先读到 <code>+ create</code>、<code>~ change</code> 或 <code>- destroy</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Terraform 用来做什么，不用来做什么。</strong> Terraform 创建和修改<strong>可以通过 API 创建的东西</strong>：虚拟机、网络、DNS 名称、存储桶、
+数据库、云平台的用户。它不负责在虚拟机<em>里面</em>安装软件：那是 <strong>Ansible</strong> 这类工具的工作。在实验环境里，工作是这样分工的，
+一个工具接着一个工具（<a href="CLOUD.zh.html">把实验环境的站点装到 vSphere</a>）：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>工具</th>
+<th>它的问题</th>
+<th>在实验环境里</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Terraform</strong></td>
+<td>“什么必须存在？”</td>
+<td>在 vSphere 里克隆模板：虚拟机、它的大小、它的地址</td>
+</tr>
+<tr>
+<td><strong>cloud-init</strong></td>
+<td>“我是谁？”，只在第一次启动时问一次</td>
+<td>创建用户 <code>deploy</code>，设置固定地址</td>
+</tr>
+<tr>
+<td><strong>Ansible</strong></td>
+<td>“必须安装什么？”</td>
+<td>Docker、MySQL、每晚的备份、监控代理</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Terraform 怎样和 vSphere（或任何东西）对话。</strong> Terraform 本身不认识任何云平台。它会下载一个 <strong>provider</strong>，一个为某个 API
+写的插件：vSphere 用 <code>vmware/vsphere</code>，AWS 用 <code>hashicorp/aws</code>，Azure 用 <code>hashicorp/azurerm</code>，本机磁盘上的文件用 <code>hashicorp/local</code>。
+<a href="https://registry.terraform.io" target="_blank" rel="noopener">Terraform Registry</a> 上有成千上万个。语言始终一样，只有 provider 和它的资源名称会变。</p>
+<p><strong>Terraform 是一个程序，不是服务器。</strong> 它是一个可执行文件 <code>terraform</code>（Windows 上是 <code>terraform.exe</code>），在命令行里使用，就像
+<code>git</code> 或 <code>docker</code> 一样。它没有窗口，也没有网页，而且不会一直运行：你输入一条命令，它完成工作，打印结果，然后退出。两次运行之间
+它什么都不记得。它的记忆是<strong>状态</strong>，一个它在开始时读取、在结束时写入的文件（第 7 步）。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th></th>
+<th>Terraform</th>
+<th>vCenter、GitLab</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>它是什么</td>
+<td>一个你运行的程序</td>
+<td>一台一直开着的服务器</td>
+</tr>
+<tr>
+<td>什么时候运行</td>
+<td>只在一条命令（<code>plan</code>、<code>apply</code>……）运行期间，然后就停止</td>
+<td>一直在运行，等待请求</td>
+</tr>
+<tr>
+<td>在哪里运行</td>
+<td>你在哪里启动它就在哪里：你的电脑，或者作业的容器</td>
+<td>在它自己的机器上</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>在 vSphere 上，Terraform 在哪里运行：在 <code>applab</code> 上，而且只在作业期间。</strong> 它<strong>没有</strong>安装在任何一台虚拟机上。需要它的作业
+（<code>infra:staging</code>、<code>&lt;lab&gt;:infra</code>）使用 Docker 镜像 <code>hashicorp/terraform:1.9</code>，镜像里已经带着这个程序。<code>applab</code> 上的实验环境
+runner 用这个镜像启动一个容器，在里面运行 <code>terraform init</code>、<code>plan</code> 和 <code>apply</code>，作业结束时删除容器。镜像会留在 <code>applab</code> 的
+Docker 里，所以下一个作业启动得更快。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>vSphere 上的虚拟机</th>
+<th>有 Terraform 吗？</th>
+<th>它在一次 Terraform 运行中的角色</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>applab</code>（<code>10.10.0.10</code>）</td>
+<td><strong>有，只在作业期间</strong>，在一个之后会被删除的容器里</td>
+<td>运行它；它发往 vCenter 的请求经过 pfSense 出去</td>
+</tr>
+<tr>
+<td>公司的 GitLab</td>
+<td>没有</td>
+<td>保存<strong>状态</strong>（📍 <strong>deploy › Operate › Terraform states</strong>），作业期间给它加锁</td>
+</tr>
+<tr>
+<td>vCenter（由你的服务商或 IT 团队运行）</td>
+<td>没有</td>
+<td>接收请求，克隆模板</td>
+</tr>
+<tr>
+<td><code>app-staging</code>、<code>app-demo</code></td>
+<td>没有</td>
+<td>它们是 Terraform <strong>创建</strong>出来的东西；上面不运行任何 Terraform</td>
+</tr>
+<tr>
+<td><code>pfsense</code></td>
+<td>没有</td>
+<td>让 <code>applab</code> 的请求出去，到达 vCenter</td>
+</tr>
+</tbody>
+</table></div>
+<p>要自己运行 Terraform（在你的电脑上，或在 <code>applab</code> 上），就安装它（第 3 步）。实验环境本身不需要这样做：作业会自带它。</p>
+<blockquote>
+<p><strong>速查 — 第 1 步</strong></p>
+<ul>
+<li>📜 <strong>Terraform：</strong> 你在 <code>.tf</code> 文件里描述什么必须存在；它让现实世界与之一致</li>
+<li>🔁 <strong>幂等：</strong> 同一个文件运行两次 = <code>No changes.</code></li>
+<li>👀 <strong>先 plan 再 apply：</strong> 一定先读它将要做什么</li>
+<li>🧩 <strong>分工：</strong> Terraform 创建虚拟机；cloud-init 给它命名；Ansible 往里面装东西</li>
+<li>🖥️ <strong>是程序，不是服务器：</strong> 在 vSphere 上，它在 <code>applab</code> 上、作业的容器 <code>hashicorp/terraform:1.9</code> 里运行，只在作业期间</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-2-步--terraform-的十个词">第 2 步 — Terraform 的十个词</h2>
+<p>在 Terraform 的每一页、每一条错误信息里，你都会遇到这些词：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>词</th>
+<th>意思</th>
+<th>实验环境里的例子</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>HCL</strong></td>
+<td><code>.tf</code> 文件的语言（HashiCorp Configuration Language）：块、<code>name = value</code>、<code>{ }</code></td>
+<td><code>terraform/</code> 里的每个文件</td>
+</tr>
+<tr>
+<td><strong>configuration（配置）</strong></td>
+<td><strong>一个文件夹</strong>里所有的 <code>.tf</code> 文件，作为一个整体一起读取</td>
+<td><code>terraform/vm/</code></td>
+</tr>
+<tr>
+<td><strong>provider</strong></td>
+<td>和某一个 API 对话的插件</td>
+<td><code>vmware/vsphere</code></td>
+</tr>
+<tr>
+<td><strong>resource（资源）</strong></td>
+<td>Terraform 创建、修改和删除的一样东西</td>
+<td><code>vsphere_virtual_machine.vm</code></td>
+</tr>
+<tr>
+<td><strong>data source（数据源）</strong></td>
+<td>Terraform 只<strong>读取</strong>的一样东西，为了找到它的 id</td>
+<td><code>data.vsphere_network.net</code></td>
+</tr>
+<tr>
+<td><strong>variable（变量）</strong></td>
+<td>配置的一个输入</td>
+<td><code>var.name</code> = <code>app-staging</code></td>
+</tr>
+<tr>
+<td><strong>output（输出）</strong></td>
+<td>最后打印出来、或交给调用者的结果</td>
+<td><code>output &quot;ip&quot;</code></td>
+</tr>
+<tr>
+<td><strong>module（模块）</strong></td>
+<td>被另一个文件夹使用的一个 <code>.tf</code> 文件夹，像一个函数</td>
+<td><code>terraform/modules/instance</code></td>
+</tr>
+<tr>
+<td><strong>state（状态）</strong></td>
+<td>Terraform 的记忆：哪个真实对象属于哪个资源</td>
+<td>保存在 GitLab 里，每个环境一份</td>
+</tr>
+<tr>
+<td><strong>plan / apply</strong></td>
+<td>plan = “会改变什么”；apply = “去做”</td>
+<td>作业 <code>infra:staging</code>、<code>&lt;lab&gt;:infra</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>后面还会遇到两个词：**backend（后端）**是状态保存的<em>地方</em>（一个本地文件，或 GitLab）；**root module（根模块）**是你运行
+<code>terraform</code> 的那个文件夹（<code>terraform/vm</code>），与它所调用的模块相对。</p>
+<blockquote>
+<p><strong>速查 — 第 2 步</strong></p>
+<ul>
+<li>🧱 <strong>resource</strong> = 创建 · <strong>data</strong> = 读取 · <strong>variable</strong> = 输入 · <strong>output</strong> = 结果</li>
+<li>📁 <strong>一个文件夹 = 一份配置</strong>：其中所有 <code>.tf</code> 文件一起读取，顺序无关</li>
+<li>🧠 <strong>state</strong> = 记忆；<strong>backend</strong> = 记忆存放的地方</li>
+<li>📦 <strong>module</strong> = 被另一个文件夹复用的文件夹，有输入也有输出</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-3-步--在电脑上装好-terraform">第 3 步 — 在电脑上装好 Terraform</h2>
+<p>两种方式<strong>选一种</strong>。实验环境的流水线使用镜像 <code>hashicorp/terraform:1.9</code>，所以你需要 1.9 或更新的版本。</p>
+<p><strong>方式 A — 安装它。</strong> 在<strong>你的 Windows 电脑</strong>上，打开 PowerShell：</p>
+<pre><code class="language-powershell">winget install --id Hashicorp.Terraform -e
+</code></pre>
+<p>关闭再重新打开 PowerShell，然后：</p>
+<pre><code class="language-powershell">terraform version
+</code></pre>
+<p>它会打印 <code>Terraform v1.x.y</code> 以及你的平台。在<strong>一台 Linux 虚拟机</strong>上（Ubuntu，比如 <code>applab</code>），使用 HashiCorp 自己的软件包仓库：</p>
+<pre><code class="language-bash">wget -O- https://apt.releases.hashicorp.com/gpg | sudo gpg --dearmor -o /usr/share/keyrings/hashicorp-archive-keyring.gpg
+echo &quot;deb [signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] https://apt.releases.hashicorp.com $(lsb_release -cs) main&quot; | sudo tee /etc/apt/sources.list.d/hashicorp.list
+sudo apt update &amp;&amp; sudo apt install terraform
+terraform version
+</code></pre>
+<p><strong>方式 B — 不安装，用 Docker Desktop。</strong> 实验环境的电脑上已经有 Docker。在<strong>你的 Windows 电脑</strong>上，在 PowerShell 里定义一个
+简短的命令 <code>tf</code>，它在当前文件夹里运行和流水线相同的镜像：</p>
+<pre><code class="language-powershell">function tf { docker run --rm -it -v &quot;${PWD}:/work&quot; -w /work hashicorp/terraform:1.9 @args }
+</code></pre>
+<pre><code class="language-powershell">tf version
+</code></pre>
+<p>这个函数在你关闭 PowerShell 之前一直有效。下文中，如果你选了方式 B，凡是页面写 <code>terraform</code> 的地方都输入 <code>tf</code>。</p>
+<p><strong>你的编辑器。</strong> 在 VS Code 里安装扩展 <strong>HashiCorp Terraform</strong>：它给 <code>.tf</code> 文件着色，补全资源和参数的名称，并在你输入时显示错误。</p>
+<blockquote>
+<p><strong>速查 — 第 3 步</strong></p>
+<ul>
+<li>🪟 <strong>Windows：</strong> <code>winget install --id Hashicorp.Terraform -e</code></li>
+<li>🐧 <strong>Ubuntu：</strong> HashiCorp 的 apt 仓库，然后 <code>sudo apt install terraform</code></li>
+<li>🐳 <strong>不安装：</strong> <code>docker run --rm -it -v &quot;${PWD}:/work&quot; -w /work hashicorp/terraform:1.9 …</code></li>
+<li>✅ <strong>检查：</strong> <code>terraform version</code> 显示 1.9 或更新</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-4-步--你的第一个-terraform-文件逐行讲解">第 4 步 — 你的第一个 Terraform 文件，逐行讲解</h2>
+<p>你要写一份配置，它在磁盘上创建<strong>一个文本文件</strong>。它没有任何危害，不需要任何账号，却展示了实验环境虚拟机所需的每一个概念：
+一个 provider、一个变量、一个资源、一个输出。</p>
+<p>在<strong>你的电脑</strong>上，建一个文件夹并进入它：</p>
+<pre><code class="language-powershell">mkdir $HOME\tf-hello; cd $HOME\tf-hello
+</code></pre>
+<p>在里面创建一个名为 <code>main.tf</code> 的文件，内容一字不差地写成这样：</p>
+<pre><code class="language-hcl"># My first configuration: one text file, made by Terraform.
+terraform {
+  required_version = &quot;&gt;= 1.9&quot;
+
+  required_providers {
+    local = {
+      source  = &quot;hashicorp/local&quot;
+      version = &quot;~&gt; 2.5&quot;
+    }
+  }
+}
+
+variable &quot;name&quot; {
+  description = &quot;Who the file says hello to&quot;
+  type        = string
+  default     = &quot;lab&quot;
+}
+
+resource &quot;local_file&quot; &quot;hello&quot; {
+  filename = &quot;${path.module}/hello.txt&quot;
+  content  = &quot;Hello, ${var.name}!\n&quot;
+}
+
+output &quot;file&quot; {
+  value = local_file.hello.filename
+}
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>代码</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code># My first …</code></td>
+<td><strong>注释</strong>：给人看的说明。Terraform 会跳过一行中 <code>#</code>（或 <code>//</code>）之后的所有内容</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>terraform {</code></td>
+<td>打开 <strong><code>terraform</code> 块</strong>：Terraform 自身的设置，而不是要创建的东西</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>required_version = &quot;&gt;= 1.9&quot;</code></td>
+<td>拒绝用比 1.9 更旧的 Terraform 运行。<code>name = value</code> 这样的一行叫做<strong>参数</strong>（argument）</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>required_providers {</code></td>
+<td>一个<strong>嵌套块</strong>：这个文件夹需要的 provider 列表。嵌套块没有 <code>=</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>local = {</code></td>
+<td>provider 的<strong>本地名称</strong>：<code>local</code>。它的资源都叫 <code>local_…</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>source = &quot;hashicorp/local&quot;</code></td>
+<td>从哪里下载它：Terraform Registry 上，发布者 <code>hashicorp</code> 的 provider <code>local</code></td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>version = &quot;~&gt; 2.5&quot;</code></td>
+<td>接受哪些版本。<code>~&gt; 2.5</code> 表示“2.5 或更新，但低于 3.0”：接受修复，不接受破坏性变更</td>
+</tr>
+<tr>
+<td>9–11</td>
+<td><code>}</code></td>
+<td>每个 <code>{</code> 都由一个 <code>}</code> 关闭。缩进（2 个空格）是给人看的；<code>terraform fmt</code> 会替你调整</td>
+</tr>
+<tr>
+<td>13</td>
+<td><code>variable &quot;name&quot; {</code></td>
+<td>一个名为 <code>name</code> 的<strong>输入</strong>。其他行用 <code>var.name</code> 读取它</td>
+</tr>
+<tr>
+<td>14</td>
+<td><code>description = …</code></td>
+<td>给人看的一句话；Terraform 询问缺少的值时会显示它</td>
+</tr>
+<tr>
+<td>15</td>
+<td><code>type = string</code></td>
+<td>值必须是文本。其他类型：<code>number</code>、<code>bool</code>、<code>list(…)</code>、<code>map(…)</code>、<code>object({…})</code></td>
+</tr>
+<tr>
+<td>16</td>
+<td><code>default = &quot;lab&quot;</code></td>
+<td>没人给值时使用的值。<strong>没有 default 的变量是必填的</strong></td>
+</tr>
+<tr>
+<td>19</td>
+<td><code>resource &quot;local_file&quot; &quot;hello&quot; {</code></td>
+<td>一个<strong>资源</strong>：Terraform 创建并管理的东西。<code>local_file</code> 是它的<strong>类型</strong>（provider <code>local</code> + 种类 <code>file</code>）；<code>hello</code> 是它的<strong>本地名称</strong>，只在代码内部使用</td>
+</tr>
+<tr>
+<td>20</td>
+<td><code>filename = &quot;${path.module}/hello.txt&quot;</code></td>
+<td>文件写到哪里。<code>&quot;…${…}…&quot;</code> 是一个<strong>模板</strong>：<code>${ }</code> 里的表达式会被替换成它的值。<code>path.module</code> 是这个文件夹</td>
+</tr>
+<tr>
+<td>21</td>
+<td><code>content = &quot;Hello, ${var.name}!\n&quot;</code></td>
+<td>往里面写什么。<code>var.name</code> 读取第 13 行的变量；<code>\n</code> 是换行</td>
+</tr>
+<tr>
+<td>24</td>
+<td><code>output &quot;file&quot; {</code></td>
+<td>一个<strong>结果</strong>，在 <code>apply</code> 之后打印</td>
+</tr>
+<tr>
+<td>25</td>
+<td><code>value = local_file.hello.filename</code></td>
+<td>读取第 19 行资源的一个属性：<code>&lt;类型&gt;.&lt;名称&gt;.&lt;属性&gt;</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><img src="../../diagrams/tf-03-anatomy.zh.svg" alt="逐个部分读懂一个 Terraform 块" loading="lazy" /></p>
+<p><strong>你刚才用到的三条 HCL 规则。</strong> 文本写在双引号 <code>&quot;…&quot;</code> 里；数字和 <code>true</code>/<code>false</code> 不用。每个块的形状都是
+<code>类型 &quot;标签&quot; &quot;标签&quot; { … }</code>，根据类型有零个、一个或两个标签。还有，<strong>块的顺序无关紧要</strong>：Terraform 读取文件夹里的每个 <code>.tf</code>
+文件，然后根据引用自己算出顺序（<code>local_file.hello</code> 被输出用到，所以先创建它）。</p>
+<blockquote>
+<p><strong>速查 — 第 4 步</strong></p>
+<ul>
+<li>🧱 <strong>块：</strong> <code>类型 &quot;标签&quot; &quot;标签&quot; { … }</code> · <strong>参数：</strong> <code>name = value</code> · <strong>注释：</strong> <code>#</code></li>
+<li>🔗 <strong>读取一个值：</strong> <code>var.&lt;名称&gt;</code> · <code>&lt;类型&gt;.&lt;名称&gt;.&lt;属性&gt;</code> · <code>&quot;文本 ${表达式}&quot;</code></li>
+<li>📌 <strong>固定 provider：</strong> <code>source = &quot;hashicorp/local&quot;</code>、<code>version = &quot;~&gt; 2.5&quot;</code></li>
+<li>✅ <strong>记住：</strong> 块的顺序无关紧要；引用决定工作的顺序</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-5-步--工作流程initplanapplydestroy">第 5 步 — 工作流程：init、plan、apply、destroy</h2>
+<p><img src="../../diagrams/tf-02-workflow.zh.svg" alt="Terraform 的工作流程：编写、init、plan、apply" loading="lazy" /></p>
+<p>下面所有命令都在<strong>你的电脑</strong>上、文件夹 <code>tf-hello</code> 里运行。输出取自 Terraform 1.9.8 和 provider <code>hashicorp/local</code> 2.9.1，并做了删减（<code>…</code>）；你看到的会是你自己的版本号和 id。</p>
+<p><strong>1. <code>terraform init</code>：做好准备。</strong> 它读取 <code>terraform</code> 块，把 provider 下载到隐藏文件夹 <code>.terraform/</code>，并写入
+<code>.terraform.lock.hcl</code>，记录所选的确切版本和它的校验值。每个文件夹运行一次；添加了 provider 或模块之后再运行一次。</p>
+<pre><code class="language-powershell">terraform init
+</code></pre>
+<pre><code class="language-text">Initializing the backend...
+Initializing provider plugins...
+- Finding hashicorp/local versions matching &quot;~&gt; 2.5&quot;...
+- Installing hashicorp/local v2.…
+…
+Terraform has been successfully initialized!
+</code></pre>
+<p><strong>2. <code>terraform fmt</code> 和 <code>terraform validate</code>：整理和检查。</strong> <code>fmt</code> 用标准格式重写文件（对齐 <code>=</code>，两个空格缩进）。<code>validate</code>
+检查语法和名称，不碰任何真实的东西。</p>
+<pre><code class="language-powershell">terraform fmt
+terraform validate
+</code></pre>
+<pre><code class="language-text">Success! The configuration is valid.
+</code></pre>
+<p><strong>3. <code>terraform plan</code>：三思而后行。</strong> Terraform 比较三样东西：<strong>代码</strong>、<strong>状态</strong>（目前是空的）和<strong>现实世界</strong>。它打印出它会做
+什么，但什么都不做。</p>
+<pre><code class="language-powershell">terraform plan
+</code></pre>
+<pre><code class="language-text">Terraform will perform the following actions:
+
+  # local_file.hello will be created
+  + resource &quot;local_file&quot; &quot;hello&quot; {
+      + content              = &lt;&lt;-EOT
+            Hello, lab!
+        EOT
+      + filename             = &quot;./hello.txt&quot;
+      + id                   = (known after apply)
+      …
+    }
+
+Plan: 1 to add, 0 to change, 0 to destroy.
+
+Changes to Outputs:
+  + file = &quot;./hello.txt&quot;
+</code></pre>
+<p><code>+</code> 表示<em>创建</em>。<code>(known after apply)</code> 是一个现在还没人知道的值（这里是根据内容计算出的 id）：这很正常，不是错误。</p>
+<p><strong>4. <code>terraform apply</code>：去做。</strong> 它重新生成一份 plan，显示出来，然后询问。只有输入 <code>yes</code> 才会继续。</p>
+<pre><code class="language-powershell">terraform apply
+</code></pre>
+<pre><code class="language-text">…
+Do you want to perform these actions?
+  Enter a value: yes
+
+local_file.hello: Creating...
+local_file.hello: Creation complete after 0s [id=…]
+
+Apply complete! Resources: 1 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+file = &quot;./hello.txt&quot;
+</code></pre>
+<p>打开 <code>hello.txt</code>：里面写着 <code>Hello, lab!</code>。它旁边多了一个新文件 <code>terraform.tfstate</code>：这就是<strong>状态</strong>（第 7 步）。</p>
+<p><strong>5. 再运行一次。</strong> 同样的文件，同样的世界：</p>
+<pre><code class="language-powershell">terraform apply
+</code></pre>
+<pre><code class="language-text">local_file.hello: Refreshing state... [id=…]
+
+No changes. Your infrastructure matches the configuration.
+…
+Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
+</code></pre>
+<p>这就是<strong>幂等</strong>。实验环境的作业正是因此在每次流水线中都运行 Terraform：第二次运行只花几秒钟，什么都不改变。</p>
+<p><strong>6. <code>terraform destroy</code>：删除这个文件夹创建的一切。</strong> 它显示一份全是 <code>-</code> 的 plan，并要求输入 <code>yes</code>。</p>
+<pre><code class="language-powershell">terraform destroy
+</code></pre>
+<pre><code class="language-text">Plan: 0 to add, 0 to change, 1 to destroy.
+…
+Destroy complete! Resources: 1 destroyed.
+</code></pre>
+<p><code>hello.txt</code> 不见了。再运行一次 <code>terraform apply</code> 把它找回来：第 6 步要用到它。</p>
+<blockquote>
+<p><strong>速查 — 第 5 步</strong></p>
+<ul>
+<li>📦 <strong><code>init</code>：</strong> 每个文件夹一次；下载 provider；写入 <code>.terraform/</code> 和 <code>.terraform.lock.hcl</code></li>
+<li>🧹 <strong><code>fmt</code> · <code>validate</code>：</strong> 格式 · 语法；不碰任何真实的东西</li>
+<li>👀 <strong><code>plan</code>：</strong> 比较代码、状态和现实世界；什么都不改</li>
+<li>✍️ <strong><code>apply</code>：</strong> 显示 plan，等你输入 <code>yes</code>，然后执行 · <strong><code>destroy</code>：</strong> 删除它创建的一切</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-6-步--读懂-plan">第 6 步 — 读懂 plan</h2>
+<p>plan 会在它要碰的每样东西前面放一个符号。学会这五个符号；它们就是“安静的流水线”和“丢失的数据库”之间的全部区别。</p>
+<p><img src="../../diagrams/tf-06-plan.zh.svg" alt="读懂 plan：每样东西前面的符号" loading="lazy" /></p>
+<p><strong>亲眼看一次替换。</strong> 在命令行上给变量另一个值：</p>
+<pre><code class="language-powershell">terraform plan -var=&quot;name=Lab&quot;
+</code></pre>
+<pre><code class="language-text">  # local_file.hello must be replaced
+-/+ resource &quot;local_file&quot; &quot;hello&quot; {
+      ~ content              = &lt;&lt;-EOT # forces replacement
+          - Hello, lab!
+          + Hello, Lab!
+        EOT
+      ~ id                   = &quot;…&quot; -&gt; (known after apply)
+      …
+    }
+
+Plan: 1 to add, 0 to change, 1 to destroy.
+</code></pre>
+<p><code>-/+</code> 和 <code># forces replacement</code>：这个 provider 不能原地修改文件内容，所以它删除文件，再写一个新的。对一个文本文件来说，这没问题。
+<strong>对一台虚拟机来说，替换意味着一块全新的空磁盘</strong>：实验环境的数据库就在那块磁盘上。所以实验环境的作业在 apply 之前会先读 plan，
+一看到删除就停下（第 12 步）。</p>
+<p><strong>看一次漂移。</strong> 在资源管理器里手动删掉 <code>hello.txt</code>，然后：</p>
+<pre><code class="language-powershell">terraform plan
+</code></pre>
+<p>Terraform 发现文件不见了（在 Terraform 之外做的修改，叫做<strong>漂移</strong>，drift），于是计划 <code>+ create</code> 把它找回来。在 vSphere 里有人
+手动改了一台虚拟机时，也是一样：下一次 plan 会显示怎样把它改回文件描述的样子。</p>
+<p><strong>读 plan 的三种方式。</strong></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>怎么读</th>
+<th>命令</th>
+<th>什么时候用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>在屏幕上</td>
+<td><code>terraform plan</code></td>
+<td>学习和编写的时候</td>
+</tr>
+<tr>
+<td>先保存，再<strong>原样</strong>应用</td>
+<td><code>terraform plan -out=tfplan</code>，然后 <code>terraform apply tfplan</code></td>
+<td>在流水线里：应用的正是显示过的那份，不会是更新的</td>
+</tr>
+<tr>
+<td>以 JSON 形式，给脚本读</td>
+<td><code>terraform show -json tfplan</code></td>
+<td>自动数出删除的数量（实验环境用 <code>jq</code> 做这件事）</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p><strong>速查 — 第 6 步</strong></p>
+<ul>
+<li>➕ <strong><code>+</code></strong> 创建 · 🔧 <strong><code>~</code></strong> 原地修改 · ♻️ <strong><code>-/+</code></strong> 替换 · ❌ <strong><code>-</code></strong> 销毁</li>
+<li>🧮 <strong>最后一行：</strong> <code>Plan: A to add, C to change, D to destroy.</code> — 先看 D</li>
+<li>⚠️ <strong><code># forces replacement</code></strong> 指出导致替换的那个参数</li>
+<li>🌊 <strong>漂移：</strong> 手动做的修改；下一次 plan 会把它改回来</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-7-步--状态terraform-的记忆">第 7 步 — 状态：Terraform 的记忆</h2>
+<p>在编辑器里打开 <code>terraform.tfstate</code>。它是 JSON。删减后：</p>
+<pre><code class="language-json">{
+  &quot;version&quot;: 4,
+  &quot;terraform_version&quot;: &quot;1.9.…&quot;,
+  &quot;serial&quot;: 3,
+  &quot;resources&quot;: [
+    {
+      &quot;mode&quot;: &quot;managed&quot;,
+      &quot;type&quot;: &quot;local_file&quot;,
+      &quot;name&quot;: &quot;hello&quot;,
+      &quot;instances&quot;: [ { &quot;attributes&quot;: { &quot;filename&quot;: &quot;./hello.txt&quot;, &quot;content&quot;: &quot;Hello, lab!\n&quot;, &quot;id&quot;: &quot;…&quot; } } ]
+    }
+  ]
+}
+</code></pre>
+<p><strong>状态用来做什么。</strong> 它把代码里的每个资源（<code>local_file.hello</code>）和一个真实对象（这个文件；在实验环境里，是 vSphere id 为 <code>42…</code>
+的那台虚拟机）连接起来。没有它，Terraform 就不知道 vSphere 里的虚拟机 <code>app-staging</code> 是<em>它自己的</em>：它会尝试再创建一台。</p>
+<p><strong>关于状态的四条规则。</strong></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>规则</th>
+<th>为什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>绝不手动编辑</strong></td>
+<td>用 <code>terraform state …</code> 命令；状态坏了，Terraform 就会忘记已经存在的东西</td>
+</tr>
+<tr>
+<td><strong>绝不提交到 git</strong></td>
+<td>它以明文保存每个属性，包括密码（<code>sensitive</code> 只是在屏幕上隐藏它们）</td>
+</tr>
+<tr>
+<td><strong>绝不删除</strong></td>
+<td>Terraform 会以为什么都不存在，然后在旧的旁边把一切重新创建一遍</td>
+</tr>
+<tr>
+<td><strong>每个环境一份状态</strong></td>
+<td><code>staging</code> 和 <code>demo</code> 绝不能共用一份：给其中一个做的 plan 会删掉另一个</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>读取状态的命令。</strong> 在 <code>tf-hello</code> 里试试：</p>
+<pre><code class="language-powershell">terraform state list
+terraform state show local_file.hello
+terraform output
+</code></pre>
+<p><code>state list</code> 打印 <code>local_file.hello</code>；<code>state show</code> 打印它的属性；<code>output</code> 再次打印输出。</p>
+<p><strong>实验环境把状态放在哪里：GitLab。</strong> 笔记本上的状态会随笔记本一起丢失，而且两个人可能同时执行 apply。所以
+<code>terraform/vm/main.tf</code> 写的是 <code>backend &quot;http&quot; {}</code>，由作业提供一个<strong>保存在 GitLab 里的状态</strong>的地址，每个环境一份
+（📍 <strong>deploy › Operate › Terraform states</strong>：<code>staging</code>、<code>demo</code>）。作业使用一份状态时，GitLab 会<strong>锁住</strong>它：第二个作业会等待，
+或以 <code>Error acquiring the state lock</code> 失败，绝不会同时写入。</p>
+<blockquote>
+<p><strong>速查 — 第 7 步</strong></p>
+<ul>
+<li>🧠 <strong>状态</strong> = 哪个真实对象对应哪个资源；JSON 格式，明文保存机密</li>
+<li>🚫 <strong>绝不：</strong> 编辑、提交、删除它，或在环境之间共用</li>
+<li>🔍 <strong>读取它：</strong> <code>terraform state list</code> · <code>terraform state show &lt;地址&gt;</code> · <code>terraform output</code></li>
+<li>🦊 <strong>实验环境：</strong> <code>backend &quot;http&quot; {}</code>，GitLab 里每个环境一份状态，作业运行期间加锁</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-8-步--变量输入类型检查">第 8 步 — 变量：输入、类型、检查</h2>
+<p>实验环境用同一个文件夹 <code>terraform/vm</code> 创建<strong>每一台</strong>虚拟机；只有输入不同。在 <code>tf-hello</code> 里练习一下。像实验环境那样把变量放到
+单独的文件里：把 <code>variable &quot;name&quot;</code> 块从 <code>main.tf</code> 里剪切出来，连同一个检查，放进新文件 <code>variables.tf</code>：</p>
+<pre><code class="language-hcl">variable &quot;name&quot; {
+  description = &quot;Who the file says hello to: lower case letters only&quot;
+  type        = string
+  default     = &quot;lab&quot;
+
+  validation {
+    condition     = can(regex(&quot;^[a-z]+$&quot;, var.name))
+    error_message = &quot;name: lower case letters only, like lab or staging.&quot;
+  }
+}
+
+variable &quot;greeting&quot; {
+  description = &quot;The first word of the file&quot;
+  type        = string
+  sensitive   = false
+}
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>代码</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>6</td>
+<td><code>validation {</code></td>
+<td>在任何 plan 之前运行的<strong>检查</strong>。值不对时，Terraform 带着你自己写的信息停下</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>condition = can(regex(&quot;^[a-z]+$&quot;, var.name))</code></td>
+<td>文本不匹配时 <code>regex</code> 会失败；<code>can(…)</code> 把“失败”变成 <code>false</code>，把“成功”变成 <code>true</code></td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>error_message = …</code></td>
+<td>条件为 <code>false</code> 时打印的句子</td>
+</tr>
+<tr>
+<td>12</td>
+<td><code>variable &quot;greeting&quot; {</code></td>
+<td>第二个输入，<strong>没有 default</strong>：它是<strong>必填的</strong></td>
+</tr>
+<tr>
+<td>15</td>
+<td><code>sensitive = false</code></td>
+<td>对密码设为 <code>true</code>：Terraform 就会打印 <code>(sensitive value)</code> 代替它</td>
+</tr>
+</tbody>
+</table></div>
+<p>在 <code>main.tf</code> 里使用新变量：<code>content = &quot;${var.greeting}, ${var.name}!\n&quot;</code>。现在 <code>terraform plan</code> 会询问 <code>greeting</code>（它没有 default）。
+用 Ctrl+C 停下：给值有更好的方法。</p>
+<p><strong>给值的五种方式，从弱到强</strong>（强的覆盖弱的）：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>在哪里</th>
+<th>例子</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>variable</code> 块里的 <code>default</code></td>
+<td><code>default = &quot;lab&quot;</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>环境变量 <strong><code>TF_VAR_&lt;名称&gt;</code></strong></td>
+<td><code>$env:TF_VAR_greeting = &quot;Hello&quot;</code>（PowerShell），<code>export TF_VAR_greeting=Hello</code>（bash）</td>
+</tr>
+<tr>
+<td>3</td>
+<td>文件夹里的 <strong><code>terraform.tfvars</code></strong> 文件，自动读取</td>
+<td><code>greeting = &quot;Hello&quot;</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong><code>*.auto.tfvars</code></strong> 文件，自动读取，按字母顺序</td>
+<td><code>dev.auto.tfvars</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td>命令行上的 <code>-var</code> 或 <code>-var-file</code></td>
+<td><code>terraform plan -var=&quot;greeting=Hi&quot; -var-file=prod.tfvars</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>试试方式 2 和方式 5：</p>
+<pre><code class="language-powershell">$env:TF_VAR_greeting = &quot;Hello&quot;
+terraform plan
+terraform plan -var=&quot;name=Lab1&quot;
+</code></pre>
+<p>第一个 plan 不再询问就能运行，并显示 <code>No changes.</code>：文件内容仍然是 <code>Hello, lab!</code>。第二个被你的检查拦下：
+<code>Error: Invalid value for variable … name: lower case letters only, like lab or staging.</code>（不允许数字 <code>1</code> 和大写字母）。</p>
+<p><strong>实验环境只用方式 2。</strong> 作业从不写 <code>.tfvars</code> 文件：<code>scripts/lib.sh</code> 把 <code>site.env</code>、<code>clients/&lt;lab&gt;/instance.yml</code> 和 CI/CD 变量
+变成 <code>TF_VAR_name</code>、<code>TF_VAR_vm</code>、<code>TF_VAR_vsphere</code>……类型为 <code>object</code> 的变量接收一段 JSON 文本：
+<code>TF_VAR_vm='{&quot;ip&quot;:&quot;10.10.0.20&quot;,&quot;cpu&quot;:2,…}'</code>。</p>
+<blockquote>
+<p><strong>速查 — 第 8 步</strong></p>
+<ul>
+<li>🔤 <strong>类型：</strong> <code>string</code> <code>number</code> <code>bool</code> <code>list(string)</code> <code>map(string)</code> <code>object({ … })</code> <code>optional(类型, 默认值)</code></li>
+<li>❗ <strong>没有 <code>default</code></strong> = 必填 · <strong><code>validation {}</code></strong> = 你自己的检查 · <strong><code>sensitive = true</code></strong> = 屏幕上隐藏</li>
+<li>🏆 <strong>谁说了算：</strong> <code>-var</code> &gt; <code>*.auto.tfvars</code> &gt; <code>terraform.tfvars</code> &gt; <code>TF_VAR_…</code> &gt; <code>default</code></li>
+<li>🦊 <strong>实验环境：</strong> 只用 <code>TF_VAR_…</code>，由 <code>scripts/lib.sh</code> 导出；object 用 JSON</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-9-步--八种块以及表达式">第 9 步 — 八种块，以及表达式</h2>
+<p>每个 <code>.tf</code> 文件都由这八种块组成。你已经用过五种；实验环境八种都用到了。</p>
+<p><img src="../../diagrams/tf-04-blocks.zh.svg" alt="八种块，以及每一种回答的问题" loading="lazy" /></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>块</th>
+<th>标签</th>
+<th>别处怎么读取</th>
+<th>例子</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>terraform</code></td>
+<td>无</td>
+<td>—</td>
+<td><code>terraform { required_version = &quot;&gt;= 1.9&quot; }</code></td>
+</tr>
+<tr>
+<td><code>provider</code></td>
+<td>provider 的名称</td>
+<td>—</td>
+<td><code>provider &quot;vsphere&quot; { … }</code></td>
+</tr>
+<tr>
+<td><code>variable</code></td>
+<td>它的名称</td>
+<td><code>var.&lt;名称&gt;</code></td>
+<td><code>variable &quot;vm&quot; { type = object({ … }) }</code></td>
+</tr>
+<tr>
+<td><code>locals</code></td>
+<td>无</td>
+<td><code>local.&lt;名称&gt;</code></td>
+<td><code>locals { netplan = yamlencode({ … }) }</code></td>
+</tr>
+<tr>
+<td><code>data</code></td>
+<td>类型、名称</td>
+<td><code>data.&lt;类型&gt;.&lt;名称&gt;.&lt;属性&gt;</code></td>
+<td><code>data &quot;vsphere_network&quot; &quot;net&quot; { name = &quot;VLAN10&quot; }</code></td>
+</tr>
+<tr>
+<td><code>resource</code></td>
+<td>类型、名称</td>
+<td><code>&lt;类型&gt;.&lt;名称&gt;.&lt;属性&gt;</code></td>
+<td><code>resource &quot;vsphere_virtual_machine&quot; &quot;vm&quot; { … }</code></td>
+</tr>
+<tr>
+<td><code>module</code></td>
+<td>它的名称</td>
+<td><code>module.&lt;名称&gt;.&lt;输出&gt;</code></td>
+<td><code>module &quot;instance&quot; { source = &quot;../modules/instance&quot; }</code></td>
+</tr>
+<tr>
+<td><code>output</code></td>
+<td>它的名称</td>
+<td>（由调用者）<code>module.&lt;m&gt;.&lt;名称&gt;</code></td>
+<td><code>output &quot;ip&quot; { value = var.vm.ip }</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong><code>resource</code> 还是 <code>data</code>？</strong> <code>resource</code> 是<strong>拥有的</strong>：Terraform 创建它、修改它，也可能删除它。<code>data</code> 是<strong>借来的</strong>：它已经存在
+（数据中心、网络、模板），Terraform 只是查出它的 id，从不碰它。删掉一个 <code>data</code> 块不会删除任何真实的东西。</p>
+<p><strong>表达式：<code>=</code> 右边可以写什么。</strong></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>种类</th>
+<th>例子</th>
+<th>得到</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>文本、数字、布尔</td>
+<td><code>&quot;VLAN10&quot;</code>、<code>2</code>、<code>true</code></td>
+<td>它自己</td>
+</tr>
+<tr>
+<td>列表、map/object</td>
+<td><code>[&quot;10.10.0.1&quot;]</code>、<code>{ ip = &quot;10.10.0.20&quot;, cpu = 2 }</code></td>
+<td>它自己</td>
+</tr>
+<tr>
+<td>引用</td>
+<td><code>var.vm.cpu</code>、<code>data.vsphere_datacenter.dc.id</code></td>
+<td>来自别处的值</td>
+</tr>
+<tr>
+<td>模板</td>
+<td><code>&quot;${var.vm.ip}/${var.vm.prefix_len}&quot;</code></td>
+<td><code>&quot;10.10.0.20/24&quot;</code></td>
+</tr>
+<tr>
+<td>条件</td>
+<td><code>var.vsphere.folder == &quot;&quot; ? null : var.vsphere.folder</code></td>
+<td>“如果为空，就不放文件夹；否则放那个文件夹”</td>
+</tr>
+<tr>
+<td>函数调用</td>
+<td><code>max(40, 10)</code>、<code>base64encode(&quot;…&quot;)</code></td>
+<td><code>40</code>、base64 编码后的文本</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong><code>null</code></strong> 表示“就当这个参数没写”。实验环境用到的函数（任何一个都可以在 <code>terraform console</code> 里试，用 <code>exit</code> 退出）：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>函数</th>
+<th>做什么</th>
+<th>例子</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>yamlencode(x)</code></td>
+<td>把一个值写成 YAML 文本</td>
+<td>netplan 文件和 cloud-init 文本</td>
+</tr>
+<tr>
+<td><code>join(sep, list)</code></td>
+<td>用分隔符把文本粘在一起</td>
+<td><code>join(&quot;\n&quot;, [&quot;#cloud-config&quot;, &quot;…&quot;])</code></td>
+</tr>
+<tr>
+<td><code>trimspace(s)</code></td>
+<td>去掉两端的空格和换行</td>
+<td>从文件里读出的 SSH 密钥</td>
+</tr>
+<tr>
+<td><code>base64encode(s)</code></td>
+<td>把文本编码成 base64</td>
+<td>交给 vSphere 的 <code>user-data</code></td>
+</tr>
+<tr>
+<td><code>sha256(s)</code></td>
+<td>一段文本的指纹</td>
+<td>文本一变，指纹就变</td>
+</tr>
+<tr>
+<td><code>substr(s, start, len)</code></td>
+<td>文本的一段</td>
+<td>指纹的前 8 个字符</td>
+</tr>
+<tr>
+<td><code>max(a, b)</code></td>
+<td>较大的数</td>
+<td>磁盘：绝不比模板的小</td>
+</tr>
+<tr>
+<td><code>regex(re, s)</code> / <code>can(x)</code></td>
+<td>匹配一个模式 / “这样行得通吗？”</td>
+<td><code>variables.tf</code> 里的检查</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>一个元参数：<code>lifecycle</code>。</strong> 任何资源都可以包含一个 <code>lifecycle { … }</code> 块，改变 Terraform 对待它的方式。
+<code>ignore_changes = [a, b]</code>：忽略这些参数上的差异。<code>prevent_destroy = true</code>：任何删除它的 plan 都会失败。
+<code>create_before_destroy = true</code>：替换时先创建新的。实验环境用的是第一个（第 11 步）。</p>
+<blockquote>
+<p><strong>速查 — 第 9 步</strong></p>
+<ul>
+<li>🧱 <strong>8 种块：</strong> terraform · provider · variable · locals · data · resource · module · output</li>
+<li>🔗 <strong>读取：</strong> <code>var.x</code> · <code>local.x</code> · <code>data.T.N.attr</code> · <code>T.N.attr</code> · <code>module.M.out</code></li>
+<li>🏷️ <strong>resource</strong> = 拥有，可能被删除 · <strong>data</strong> = 借来，从不碰</li>
+<li>🧪 <strong>试表达式：</strong> <code>terraform console</code></li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-10-步--实验环境的根目录terraformvm逐行讲解">第 10 步 — 实验环境的根目录：<code>terraform/vm</code>，逐行讲解</h2>
+<p>现在看真东西。<code>repos/deploy-cloud/terraform/</code> 里有两个文件夹：</p>
+<pre><code class="language-text">terraform/
+├── vm/                    根目录：作业在这里运行 terraform
+│   ├── main.tf            terraform 块、provider、一次模块调用、两个输出
+│   └── variables.tf       输入，由 scripts/lib.sh 以 TF_VAR_… 的形式给出
+└── modules/
+    └── instance/          模块：怎样创建「一台」虚拟机（staging 和每个实验室都用它）
+        ├── versions.tf
+        ├── variables.tf
+        ├── main.tf
+        └── outputs.tf
+</code></pre>
+<p>为什么分成两个文件夹？<code>vm/</code> 知道东西从<strong>哪里</strong>来（GitLab 里的状态、vCenter 账号）；<code>instance/</code> 知道虚拟机<strong>怎么</strong>创建。
+同一个 <code>vm/</code> 文件夹创建 <code>app-staging</code> 和 <code>app-demo</code>：变的只有输入和状态的名称。下面是一个值（CPU 数量）从 git 到 vSphere 的
+传递过程：</p>
+<p><img src="../../diagrams/tf-05-values.zh.svg" alt="一个值怎样传递：虚拟机的 CPU 数量，从 git 到 vSphere" loading="lazy" /></p>
+<h3 id="terraformvmmaintf"><code>terraform/vm/main.tf</code></h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>代码</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1–5</td>
+<td><code># The VM of ONE environment…</code></td>
+<td>注释：所有环境共用一个根目录；环境由变量 <code>name</code> 决定；每个环境有自己的状态；Terraform 只管虚拟机（存储桶手动创建，MySQL 由 Ansible 安装）</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>terraform {</code></td>
+<td>Terraform 自身的设置</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>required_version = &quot;&gt;= 1.9&quot;</code></td>
+<td>作业的镜像是 <code>hashicorp/terraform:1.9</code>；更旧的版本会被拒绝</td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>backend &quot;http&quot; {}</code></td>
+<td>状态放在一个 HTTP 地址后面。这个块<strong>故意是空的</strong>：地址、登录和锁都来自环境变量（<code>TF_HTTP_…</code>，第 12 步），所以 git 里不写任何 URL 和令牌</td>
+</tr>
+<tr>
+<td>12–17</td>
+<td><code>required_providers { vsphere = { source = &quot;vmware/vsphere&quot;, version = &quot;~&gt; 2.10&quot; } }</code></td>
+<td>一个 provider，VMware 官方的，2.10 起的任何 2.x 版本</td>
+</tr>
+<tr>
+<td>21</td>
+<td><code>provider &quot;vsphere&quot; {</code></td>
+<td>怎样连上 vCenter</td>
+</tr>
+<tr>
+<td>22</td>
+<td><code>vsphere_server = var.vsphere_server</code></td>
+<td>它的地址，来自 <code>site.env</code> 的 <code>VSPHERE_SERVER</code></td>
+</tr>
+<tr>
+<td>23–24</td>
+<td><code>user = …</code>、<code>password = …</code></td>
+<td>为 Terraform 创建的 vSphere 账号 <code>terraform</code>，来自 CI/CD 变量 <code>VSPHERE_USER</code> 和 <code>VSPHERE_PASSWORD</code>：绝不写进 git</td>
+</tr>
+<tr>
+<td>25</td>
+<td><code>allow_unverified_ssl = …</code></td>
+<td>只有当 vCenter 显示的证书没有任何机构签发时才设为 <code>true</code></td>
+</tr>
+<tr>
+<td>28</td>
+<td><code>module &quot;instance&quot; {</code></td>
+<td>调用模块：“用这些输入创建一台虚拟机”</td>
+</tr>
+<tr>
+<td>29</td>
+<td><code>source = &quot;../modules/instance&quot;</code></td>
+<td>模块就是一个文件夹；这个路径相对于 <code>vm/</code></td>
+</tr>
+<tr>
+<td>31–34</td>
+<td><code>name = var.name</code>、<code>vm = var.vm</code>、…</td>
+<td>把根目录的输入原样交给模块的输入</td>
+</tr>
+<tr>
+<td>37–39</td>
+<td><code>output &quot;name&quot; { value = module.instance.name }</code></td>
+<td>最后打印虚拟机的名称，读自模块的输出</td>
+</tr>
+<tr>
+<td>41–43</td>
+<td><code>output &quot;ip&quot; { value = module.instance.ip }</code></td>
+<td>打印它的地址</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="terraformvmvariablestf"><code>terraform/vm/variables.tf</code></h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>代码</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1–8</td>
+<td><code>variable &quot;name&quot;</code> + <code>validation</code></td>
+<td>文本；必须匹配 <code>^app-[a-z0-9][a-z0-9-]*$</code>：<code>app-staging</code> 能通过，<code>App_Staging</code> 会在调用 vCenter 之前就让作业停下</td>
+</tr>
+<tr>
+<td>10–21</td>
+<td><code>variable &quot;vm&quot;</code>，<code>type = object({ ip, prefix_len, gateway, dns, cpu, memory_mb, disk_gb })</code></td>
+<td>一个值里装着地址和大小。<code>object</code> 列出每个字段和它的类型：缺字段、或在要数字的地方给了文本，plan 都会停下</td>
+</tr>
+<tr>
+<td>23–34</td>
+<td><code>variable &quot;vsphere&quot;</code>，<code>object({ datacenter, cluster, … folder = optional(string, &quot;&quot;) })</code></td>
+<td>vSphere 把虚拟机放在哪里：<code>site.env</code> 里的七个名称。<code>optional(string, &quot;&quot;)</code>：这个字段可以不写，不写时就是 <code>&quot;&quot;</code></td>
+</tr>
+<tr>
+<td>36–39</td>
+<td><code>variable &quot;deploy_ssh_public_key&quot;</code></td>
+<td>部署密钥的<strong>公钥</strong>一半；作业根据私钥计算出它</td>
+</tr>
+<tr>
+<td>41–49</td>
+<td><code>vsphere_server</code>、<code>vsphere_user</code></td>
+<td>文本，没有 default：必填</td>
+</tr>
+<tr>
+<td>51–55</td>
+<td><code>variable &quot;vsphere_password&quot;</code> … <code>sensitive = true</code></td>
+<td>在 plan 和日志里，Terraform 打印 <code>(sensitive value)</code> 代替密码</td>
+</tr>
+<tr>
+<td>57–61</td>
+<td><code>vsphere_allow_unverified_ssl</code>，<code>type = bool</code>，<code>default = false</code></td>
+<td>除非你另有说明，否则用安全的值</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p><strong>速查 — 第 10 步</strong></p>
+<ul>
+<li>📁 <strong>根目录 <code>terraform/vm</code>：</strong> backend、provider、一个 <code>module &quot;instance&quot;</code>、两个输出</li>
+<li>🕳️ <strong><code>backend &quot;http&quot; {}</code> 故意是空的：</strong> 地址和令牌来自 <code>TF_HTTP_…</code></li>
+<li>🔐 <strong>机密：</strong> 用户和密码来自 CI/CD 变量；密码上有 <code>sensitive = true</code></li>
+<li>🧪 <strong><code>validation</code>：</strong> 名称不对时，在调用 vCenter 之前作业就停下</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-11-步--实验环境的模块terraformmodulesinstance逐行讲解">第 11 步 — 实验环境的模块：<code>terraform/modules/instance</code>，逐行讲解</h2>
+<h3 id="versionstfvariablestfoutputstf"><code>versions.tf</code>、<code>variables.tf</code>、<code>outputs.tf</code></h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>文件 · 行</th>
+<th>代码</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>versions.tf</code> 1–9</td>
+<td><code>terraform { required_version …, required_providers { vsphere … } }</code></td>
+<td>模块和根目录一样，要说明它需要哪些 provider。它<strong>没有</strong> <code>backend</code>，也<strong>没有</strong> <code>provider</code> 块：它们属于根目录</td>
+</tr>
+<tr>
+<td><code>variables.tf</code> 1–30</td>
+<td><code>name</code>、<code>vm</code>、<code>vsphere</code></td>
+<td>和根目录相同的三个输入；第 26–27 行的注释说明了 <code>network</code> 和 <code>template</code> 是什么</td>
+</tr>
+<tr>
+<td><code>variables.tf</code> 32–36</td>
+<td><code>variable &quot;deploy_user&quot;</code>，<code>default = &quot;deploy&quot;</code></td>
+<td>虚拟机唯一的用户。根目录不传它，所以使用默认值</td>
+</tr>
+<tr>
+<td><code>variables.tf</code> 38–41</td>
+<td><code>deploy_ssh_public_key</code></td>
+<td>描述里写着“绝不是私钥”</td>
+</tr>
+<tr>
+<td><code>outputs.tf</code> 1–3</td>
+<td><code>output &quot;name&quot; { value = vsphere_virtual_machine.vm.name }</code></td>
+<td>名称，读自资源：资源存在后才知道</td>
+</tr>
+<tr>
+<td><code>outputs.tf</code> 5–7</td>
+<td><code>output &quot;ip&quot; { value = var.vm.ip }</code></td>
+<td>地址是我们固定的，所以直接读输入</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="maintf第-1-部分locals第-168-行"><code>main.tf</code>，第 1 部分：<code>locals</code>（第 1–68 行）</h3>
+<p>第 1–6 行是注释：虚拟机从 Ubuntu 24.04 cloud 模板克隆，并在第一次启动时由 <strong>cloud-init</strong> 配置，cloud-init 读取一段叫
+<strong>user-data</strong> 的文本。第 8–68 行把这段文本作为本地值计算出来，只计算一次。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>代码</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>8</td>
+<td><code>locals {</code></td>
+<td>根据输入计算出的值，用 <code>local.&lt;名称&gt;</code> 读取</td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>netplan = yamlencode({</code></td>
+<td>把一个 netplan 文件（Ubuntu 的网络设置）构造成一个值，再写成 YAML</td>
+</tr>
+<tr>
+<td>14–21</td>
+<td><code>lan = { match = { name = &quot;en*&quot; }, dhcp4 = false, … }</code></td>
+<td>名称以 <code>en</code> 开头的网卡使用固定地址：不用 DHCP</td>
+</tr>
+<tr>
+<td>18</td>
+<td><code>addresses = [&quot;${var.vm.ip}/${var.vm.prefix_len}&quot;]</code></td>
+<td>一个模板：<code>&quot;10.10.0.20/24&quot;</code></td>
+</tr>
+<tr>
+<td>19</td>
+<td><code>routes = [{ to = &quot;default&quot;, via = var.vm.gateway }]</code></td>
+<td>其他所有流量都经过网关（pfSense）</td>
+</tr>
+<tr>
+<td>20</td>
+<td><code>nameservers = { addresses = var.vm.dns }</code></td>
+<td>DNS 服务器：一个 <code>list(string)</code></td>
+</tr>
+<tr>
+<td>27</td>
+<td><code>userdata = join(&quot;\n&quot;, [</code></td>
+<td>user-data 是用换行粘起来的两段……</td>
+</tr>
+<tr>
+<td>28</td>
+<td><code>&quot;#cloud-config&quot;,</code></td>
+<td>……第一行是 cloud-init 要求的……</td>
+</tr>
+<tr>
+<td>29</td>
+<td><code>yamlencode({</code></td>
+<td>……然后是设置，由 Terraform 写成 YAML：没有引号问题，连 SSH 密钥也没问题</td>
+</tr>
+<tr>
+<td>30–31</td>
+<td><code>hostname = var.name</code>、<code>manage_etc_hosts = true</code></td>
+<td>虚拟机自己的名称</td>
+</tr>
+<tr>
+<td>33–40</td>
+<td><code>users = [{ name = var.deploy_user, … ssh_authorized_keys = [trimspace(…)] }]</code></td>
+<td>一个用户 <code>deploy</code>，属于 <code>sudo</code> 组，没有密码（<code>lock_passwd = true</code>），一把 SSH 密钥。列表里没有 <code>&quot;default&quot;</code>，所以没有 <code>ubuntu</code> 账号</td>
+</tr>
+<tr>
+<td>41–43</td>
+<td><code>ssh_pwauth = false</code>、<code>disable_root = true</code>、<code>package_update = false</code></td>
+<td>不允许密码登录，不允许 <code>root</code> 登录；更新软件包是 Ansible 的工作</td>
+</tr>
+<tr>
+<td>44–61</td>
+<td><code>write_files = [ … ]</code></td>
+<td>第一次启动时写入的三个文件：一个 SSH 加固文件，一个阻止 cloud-init 重写网络的文件，以及第 10 行的 netplan（<code>content = local.netplan</code>）</td>
+</tr>
+<tr>
+<td>62–65</td>
+<td><code>runcmd = [ [&quot;rm&quot;, &quot;-f&quot;, …], [&quot;netplan&quot;, &quot;apply&quot;] ]</code></td>
+<td>第一次启动时的两条命令：删除 cloud-init 自己的网络文件，应用我们的</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="maintf第-2-部分data-数据源第-7098-行"><code>main.tf</code>，第 2 部分：<code>data</code> 数据源（第 70–98 行）</h3>
+<p>六次查询。每一次都把你在 <code>site.env</code> 里写的<strong>名称</strong>变成 vSphere 需要的 <strong>id</strong>。Terraform 一个都不创建，也从不修改它们。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>块</th>
+<th>找到什么</th>
+<th>用来做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>71–73</td>
+<td><code>data &quot;vsphere_datacenter&quot; &quot;dc&quot;</code></td>
+<td>数据中心，按名称</td>
+<td>其余五个的 <code>datacenter_id</code></td>
+</tr>
+<tr>
+<td>75–78</td>
+<td><code>data &quot;vsphere_compute_cluster&quot; &quot;cluster&quot;</code></td>
+<td>集群</td>
+<td>（查一下，让错误的名称尽早失败）</td>
+</tr>
+<tr>
+<td>80–83</td>
+<td><code>data &quot;vsphere_resource_pool&quot; &quot;pool&quot;</code></td>
+<td>资源池</td>
+<td>虚拟机的 <code>resource_pool_id</code></td>
+</tr>
+<tr>
+<td>85–88</td>
+<td><code>data &quot;vsphere_datastore&quot; &quot;ds&quot;</code></td>
+<td>数据存储</td>
+<td>磁盘放在哪里</td>
+</tr>
+<tr>
+<td>90–93</td>
+<td><code>data &quot;vsphere_network&quot; &quot;net&quot;</code></td>
+<td>端口组 <code>VLAN10</code></td>
+<td>虚拟机的网卡</td>
+</tr>
+<tr>
+<td>95–98</td>
+<td><code>data &quot;vsphere_virtual_machine&quot; &quot;template&quot;</code></td>
+<td>模板 <code>ubuntu-24.04-cloud</code></td>
+<td>克隆的来源、客户机类型、固件、磁盘大小</td>
+</tr>
+</tbody>
+</table></div>
+<p>第 77 行 <code>datacenter_id = data.vsphere_datacenter.dc.id</code> 是一个引用：Terraform 先读取数据中心，因为其他几个需要它的 id。
+名称错了一个字母，就会在这里失败，错误信息里带着这个名称。</p>
+<h3 id="maintf第-3-部分resource第-100153-行"><code>main.tf</code>，第 3 部分：<code>resource</code>（第 100–153 行）</h3>
+<p>这份配置唯一<strong>拥有</strong>的东西：一台虚拟机。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>代码</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>101</td>
+<td><code>resource &quot;vsphere_virtual_machine&quot; &quot;vm&quot; {</code></td>
+<td>一台虚拟机；在代码里它叫 <code>vsphere_virtual_machine.vm</code></td>
+</tr>
+<tr>
+<td>102</td>
+<td><code>name = var.name</code></td>
+<td>它在 vSphere 里的名称：<code>app-staging</code></td>
+</tr>
+<tr>
+<td>103</td>
+<td><code>annotation = &quot;App Lab: ${var.name}. Created by Terraform…&quot;</code></td>
+<td>vSphere Client 里显示的备注：“不要手动修改”</td>
+</tr>
+<tr>
+<td>104–105</td>
+<td><code>resource_pool_id = data…pool.id</code>、<code>datastore_id = data…ds.id</code></td>
+<td>来自查询的 id</td>
+</tr>
+<tr>
+<td>106</td>
+<td><code>folder = var.vsphere.folder == &quot;&quot; ? null : var.vsphere.folder</code></td>
+<td>一个<strong>条件</strong>：没给文件夹 → <code>null</code> → “就当没写”</td>
+</tr>
+<tr>
+<td>107–108</td>
+<td><code>num_cpus = var.vm.cpu</code>、<code>memory = var.vm.memory_mb</code></td>
+<td>大小，来自 <code>site.env</code> 或 <code>instance.yml</code></td>
+</tr>
+<tr>
+<td>109–111</td>
+<td><code>guest_id</code>、<code>firmware</code>、<code>scsi_type</code> = 模板的</td>
+<td>复制模板自己的设置，让克隆像模板一样启动</td>
+</tr>
+<tr>
+<td>115</td>
+<td><code>wait_for_guest_net_timeout = 5</code></td>
+<td>最多等 5 分钟，让 VMware Tools 报告地址；之后由 Ansible 等待 SSH</td>
+</tr>
+<tr>
+<td>117–120</td>
+<td><code>network_interface { network_id = …, adapter_type = …[0] }</code></td>
+<td>一块网卡，在 <code>VLAN10</code> 上，类型与模板相同。<code>[0]</code> 取列表的第一项</td>
+</tr>
+<tr>
+<td>124–126</td>
+<td><code>cdrom { client_device = true }</code></td>
+<td>保留一个光驱：vSphere 通过它把 user-data 交给虚拟机</td>
+</tr>
+<tr>
+<td>128–132</td>
+<td><code>disk { label = &quot;disk0&quot;, size = max(var.vm.disk_gb, …template.disks[0].size), thin_provisioned = true }</code></td>
+<td>一块磁盘，绝不比模板的小；精简置备：写满多少才占多少空间</td>
+</tr>
+<tr>
+<td>134–137</td>
+<td><code>clone { template_uuid = data…template.id }</code></td>
+<td><strong>这就是 vSphere Client 里的“克隆模板”</strong>。没有 <code>customize {}</code>：这部分工作由 cloud-init 来做</td>
+</tr>
+<tr>
+<td>140–146</td>
+<td><code>vapp { properties = { &quot;instance-id&quot; = …, &quot;hostname&quot; = …, &quot;user-data&quot; = base64encode(local.userdata) } }</code></td>
+<td>Ubuntu cloud 镜像在第一次启动时读取的三个值。<code>instance-id</code> 里带有 user-data 的指纹（<code>substr(sha256(…), 0, 8)</code>）</td>
+</tr>
+<tr>
+<td>148–152</td>
+<td><code>lifecycle { ignore_changes = [clone, vapp] }</code></td>
+<td>第一次启动之后，这两项就用完了：以后再改它们对虚拟机没有作用，所以 Terraform <strong>不能</strong>因为它们而计划替换。要重新配置虚拟机，用 Ansible</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>为什么 <code>ignore_changes</code> 和你有关。</strong> 没有第 151 行，<code>PROD_DEPLOY_SSH_KEY</code> 换了新的 SSH 密钥就会改变 user-data，也就改变了
+<code>vapp</code> 块，于是每次 plan 都会显示一个修改，可它对一台已经启动过的虚拟机毫无作用。更糟的是，<code>site.env</code> 里换了新模板会改变
+<code>clone</code> 块，而新的克隆意味着 <code>-/+ must be replaced</code>：一台新虚拟机，一块空磁盘，数据库丢失。有了第 151 行，两种情况都得到
+<code>No changes.</code>；Ansible 在运行中的虚拟机上更换密钥，新模板只用于之后创建的虚拟机。</p>
+<blockquote>
+<p><strong>速查 — 第 11 步</strong></p>
+<ul>
+<li>🧮 <strong><code>locals</code>：</strong> netplan + cloud-init user-data，用 <code>yamlencode</code>、<code>join</code>、<code>trimspace</code> 构造</li>
+<li>🔎 <strong>6 个 <code>data</code>：</strong> 数据中心、集群、资源池、数据存储、网络、模板：名称 → id，从不修改</li>
+<li>🖥️ <strong>1 个 <code>resource</code>：</strong> 虚拟机：大小、网络、磁盘、<code>clone</code>、<code>vapp</code></li>
+<li>🛡️ <strong><code>lifecycle.ignore_changes = [clone, vapp]</code>：</strong> 首次启动的设置永远不会导致新建虚拟机</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-12-步--流水线作业怎样安全地运行-terraform">第 12 步 — 流水线作业怎样安全地运行 Terraform</h2>
+<p>没有人在实验环境的虚拟机上手动运行 <code>terraform apply</code>。作业 <code>infra:staging</code>（每次推送到 <code>main</code> 时）和作业 <code>&lt;lab&gt;:infra</code>
+（点击 <code>&lt;lab&gt;:lancer</code> 之后）都在镜像 <code>hashicorp/terraform:1.9</code> 里调用 <code>scripts/lib.sh</code> 的同一个函数 <code>vm_terraform</code>。</p>
+<p><img src="../../diagrams/tf-07-pipeline.zh.svg" alt="vm_terraform 在一个作业里做的八个步骤" loading="lazy" /></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th><code>lib.sh</code> 的行</th>
+<th>代码</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>95–96</td>
+<td><code>: &quot;${VSPHERE_USER:?…}&quot; …</code></td>
+<td>缺少某个机密时，立刻带着清楚的信息停下</td>
+</tr>
+<tr>
+<td>98</td>
+<td><code>export TF_HTTP_ADDRESS=&quot;$CI_API_V4_URL/projects/$CI_PROJECT_ID/terraform/state/$2&quot;</code></td>
+<td>GitLab 里状态的地址；<code>$2</code> 是它的名称：<code>staging</code> 或实验室的名称</td>
+</tr>
+<tr>
+<td>99–100</td>
+<td><code>TF_HTTP_LOCK_ADDRESS</code>、<code>…_METHOD=POST</code>、<code>…UNLOCK_METHOD=DELETE</code></td>
+<td>怎样加锁和解锁：一次只有一个作业</td>
+</tr>
+<tr>
+<td>101</td>
+<td><code>TF_HTTP_USERNAME=gitlab-ci-token TF_HTTP_PASSWORD=&quot;$CI_JOB_TOKEN&quot;</code></td>
+<td>用作业自己的令牌登录，只在作业运行期间有效</td>
+</tr>
+<tr>
+<td>102</td>
+<td><code>export TF_IN_AUTOMATION=1</code></td>
+<td>信息更简短，不再给出“现在运行 terraform apply”这类写给人看的提示</td>
+</tr>
+<tr>
+<td>103–107</td>
+<td><code>export TF_VAR_name=…</code>、<code>TF_VAR_vm='{…}'</code>、<code>TF_VAR_vsphere='{…}'</code>、…</td>
+<td><code>variables.tf</code> 的每个输入，来自 <code>site.env</code>、<code>instance.yml</code> 和 CI/CD 变量</td>
+</tr>
+<tr>
+<td>110–112</td>
+<td><code>TF_VAR_deploy_ssh_public_key=&quot;$(ssh-keygen -y -f …)&quot;</code></td>
+<td>根据私钥计算出公钥</td>
+</tr>
+<tr>
+<td>114</td>
+<td><code>cd terraform/vm</code></td>
+<td>根目录</td>
+</tr>
+<tr>
+<td>116</td>
+<td><code>terraform init -input=false -no-color</code></td>
+<td>下载 provider，连接 GitLab 里的状态。<code>-input=false</code>：绝不等人输入；<code>-no-color</code>：作业日志是纯文本</td>
+</tr>
+<tr>
+<td>117</td>
+<td><code>terraform plan … -out=tfplan</code></td>
+<td>生成 plan 并<strong>保存</strong>下来</td>
+</tr>
+<tr>
+<td>118–121</td>
+<td><code>terraform show -json tfplan &gt; plan.json</code>，然后 <code>jq …</code></td>
+<td>数出修改和删除的数量，用一句大白话说出来</td>
+</tr>
+<tr>
+<td>124</td>
+<td><code>if [ &quot;$7&quot; = plan ]; then … exit 0</code></td>
+<td>模式 <code>plan</code>（在 <code>&lt;lab&gt;:lancer</code> 上设 <code>PLAN_SEULEMENT=1</code>）在这里停下：显示了，但什么都没应用</td>
+</tr>
+<tr>
+<td>125</td>
+<td><code>if [ &quot;$changes&quot; -eq 0 ]</code></td>
+<td>没什么可做：说明一下就停下</td>
+</tr>
+<tr>
+<td>126–128</td>
+<td><code>if [ &quot;$deletes&quot; -gt 0 ] &amp;&amp; [ &quot;${8:-}&quot; != 1 ]; then … exit 1</code></td>
+<td><strong>保险</strong>：会销毁或替换虚拟机的 plan 会让作业停下，除非给了 <code>PROD_REPLACE_VM=1</code></td>
+</tr>
+<tr>
+<td>130</td>
+<td><code>terraform apply -input=false -no-color tfplan</code></td>
+<td>应用<strong>保存的那份 plan</strong>：正好是上面日志里显示的，之后的任何变化都不包括</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>在 GitLab 里哪里能看到它。</strong> 📍 <strong>deploy › Build › Jobs › <code>infra:staging</code></strong>：标题 <code>Terraform: plan of the VM app-staging</code> 和
+<code>Terraform: apply</code>、plan 本身，以及那句大白话 <code>In plain words: N resource(s) to create or change, of which D to destroy or replace.</code>
+📍 <strong>deploy › Operate › Terraform states</strong>：每个环境一行，显示上次修改的时间、是否被锁，还有一个菜单可以下载或解锁它。</p>
+<p><strong>只看不改。</strong> 在 <code>&lt;lab&gt;:lancer</code> 上，📍 <strong>Run job with variables</strong>，键 <code>PLAN_SEULEMENT</code>，值 <code>1</code>：作业 <code>&lt;lab&gt;:infra</code> 只打印 plan，
+什么都不应用。修改 <code>terraform/</code> 或某个实验室的大小之前，先这样看一遍。</p>
+<blockquote>
+<p><strong>速查 — 第 12 步</strong></p>
+<ul>
+<li>🦊 <strong>状态：</strong> <code>TF_HTTP_ADDRESS</code> → GitLab，名称为 <code>staging</code> 或 <code>&lt;lab&gt;</code>，用 <code>CI_JOB_TOKEN</code> 登录，加锁</li>
+<li>🧾 <strong>保存 plan：</strong> <code>-out=tfplan</code>，用 <code>terraform show -json</code> + <code>jq</code> 读取，原样应用</li>
+<li>🛑 <strong>保险：</strong> plan 里有删除就让作业停下；<code>PROD_REPLACE_VM=1</code> 表示接受</li>
+<li>👀 <strong>只看：</strong> 在 <code>&lt;lab&gt;:lancer</code> 上设 <code>PLAN_SEULEMENT=1</code></li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-13-步--每个初学者都会犯的错误">第 13 步 — 每个初学者都会犯的错误</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>你看到的</th>
+<th>原因</th>
+<th>怎么办</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Error: Inconsistent dependency lock file</code> 或 <code>provider … not installed</code></td>
+<td>这个文件夹没运行过 <code>init</code>，或者 provider 变了</td>
+<td><code>terraform init</code>（加 <code>-upgrade</code> 可以取一个更新的、允许范围内的版本）</td>
+</tr>
+<tr>
+<td><code>No value for required variable &quot;x&quot;</code></td>
+<td>一个没有 default 的变量没拿到值；在作业里（<code>-input=false</code>）Terraform 不能询问</td>
+<td>给它值：<code>TF_VAR_x</code>、<code>-var</code>，或 <code>.tfvars</code> 文件；在实验环境里，检查 <code>site.env</code> 和 CI/CD 变量</td>
+</tr>
+<tr>
+<td><code>Invalid value for variable</code>，带着你自己写的信息</td>
+<td>某个 <code>validation</code> 拒绝了这个值</td>
+<td>读信息：它说明了期望的格式</td>
+</tr>
+<tr>
+<td><code>Error acquiring the state lock</code></td>
+<td>另一个作业正在使用同一份状态，或者某个作业持有锁时被强行终止了</td>
+<td>等另一个作业结束；如果没有作业在运行，📍 <strong>Operate › Terraform states › ⋮ › Unlock</strong></td>
+</tr>
+<tr>
+<td><code>data</code> 块（数据中心、网络、模板）上出现 <code>… not found</code></td>
+<td><code>site.env</code> 里的名称和 vSphere 里的差了一个字母、一个空格或一个大小写</td>
+<td>从 vSphere Client 里重新复制名称</td>
+</tr>
+<tr>
+<td><code>x509: certificate signed by unknown authority</code></td>
+<td>作业不信任 vCenter 的证书</td>
+<td>最好用一个可信的证书；否则在 <code>site.env</code> 里设 <code>VSPHERE_ALLOW_UNVERIFIED_SSL=true</code></td>
+</tr>
+<tr>
+<td>plan 要修改一台 git 里没人动过的虚拟机</td>
+<td>有人在 vSphere 里手动改了它：<strong>漂移</strong></td>
+<td>让 Terraform 把它改回去，或者把新值写进 git</td>
+</tr>
+<tr>
+<td>plan 显示 <code>-/+ … must be replaced</code>，作业停下</td>
+<td>一个会导致替换的参数变了</td>
+<td>读标有 <code># forces replacement</code> 的那一行；撤销修改，或者用 <code>PROD_REPLACE_VM=1</code> 接受丢失磁盘</td>
+</tr>
+<tr>
+<td>创建虚拟机时出现 <code>already exists</code></td>
+<td>状态丢了或用错了，Terraform 不知道这台虚拟机是它自己的</td>
+<td>绝不删除状态；用 <code>terraform import</code> 把虚拟机重新纳入 Terraform 管理，或从 GitLab 恢复状态</td>
+</tr>
+<tr>
+<td><code>&lt;lab&gt;:lancer</code> 里 <code>terraform fmt -check</code> 失败</td>
+<td>某个 <code>.tf</code> 文件不是标准格式</td>
+<td>在 <code>terraform/</code> 里运行 <code>terraform fmt -recursive</code>，然后提交</td>
+</tr>
+<tr>
+<td>某次提交里出现了密码</td>
+<td>提交了 <code>terraform.tfstate</code>、<code>tfplan</code> 或 <code>plan.json</code></td>
+<td>它们都在 <code>.gitignore</code> 里；绝不强行添加。更换那个密码</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p><strong>速查 — 第 13 步</strong></p>
+<ul>
+<li>🔁 <strong>锁文件或 provider 错误：</strong> <code>terraform init</code></li>
+<li>🔤 <strong>找不到名称：</strong> 从 vSphere 里逐字母重新复制</li>
+<li>🔒 <strong>锁卡住了：</strong> Operate › Terraform states › Unlock，只在没有作业运行时</li>
+<li>♻️ <strong>plan 里有替换：</strong> 先读 <code># forces replacement</code>，再做别的</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-14-步--一页看完全部内容">第 14 步 — 一页看完全部内容</h2>
+<p><img src="../../diagrams/tf-02-workflow.zh.svg" alt="Terraform 的工作流程：编写、init、plan、apply" loading="lazy" /></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>命令</th>
+<th>记住</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>做好准备</td>
+<td><code>terraform init</code></td>
+<td>每个文件夹一次，加了新 provider 或模块之后再来一次</td>
+</tr>
+<tr>
+<td>整理 · 检查</td>
+<td><code>terraform fmt -recursive</code> · <code>terraform validate</code></td>
+<td>不碰任何真实的东西</td>
+</tr>
+<tr>
+<td>查看</td>
+<td><code>terraform plan</code> · <code>plan -out=tfplan</code></td>
+<td>读最后一行：add、change、<strong>destroy</strong></td>
+</tr>
+<tr>
+<td>执行</td>
+<td><code>terraform apply</code> · <code>apply tfplan</code></td>
+<td>读完 plan 才输入 <code>yes</code></td>
+</tr>
+<tr>
+<td>读取记忆</td>
+<td><code>terraform state list</code> · <code>state show &lt;地址&gt;</code> · <code>output</code></td>
+<td>绝不手动编辑状态</td>
+</tr>
+<tr>
+<td>删除</td>
+<td><code>terraform destroy</code></td>
+<td>删除这个文件夹创建的一切</td>
+</tr>
+<tr>
+<td>在实验环境里</td>
+<td><code>infra:staging</code>、<code>&lt;lab&gt;:infra</code></td>
+<td>状态在 GitLab 里；有删除就停下；<code>PLAN_SEULEMENT=1</code> 只看</td>
+</tr>
+</tbody>
+</table></div>
+<p>本页的每个命令、块、符号和函数，都汇总在两页可打印的**<a href="TERRAFORM-CHEATSHEET.zh.html">Terraform 速查表</a>**里
+（<a href="../../cloud/TERRAFORM-CHEATSHEET.md">English</a>）。</p>
+<p><strong>清理练习。</strong> 在 <code>tf-hello</code> 里：<code>terraform destroy</code>，然后删除这个文件夹。</p>
+<p><strong>接下来去哪里。</strong> Terraform 交给实验环境的是一台空虚拟机；<a href="ANSIBLE.zh.html">Ansible 入门</a>讲解下一步：往里面装东西
+（<a href="ANSIBLE-CHEATSHEET.zh.html">速查表</a>）。<a href="DEPLOY.zh.html">deploy-cloud 仓库：逐个文件的导览</a>展示了仓库里这些文件周围的其他部分；
+<a href="CLOUD.zh.html">把实验环境的站点装到 vSphere</a>会真正运行它们。官方教程在
+<a href="https://developer.hashicorp.com/terraform/tutorials" target="_blank" rel="noopener">developer.hashicorp.com/terraform/tutorials</a>，vSphere provider 的每个参数都在
+<a href="https://registry.terraform.io/providers/vmware/vsphere/latest/docs" target="_blank" rel="noopener">Terraform Registry</a> 上它的页面里。</p>
+
+<footer>由 <code>docs/cloud/TERRAFORM.zh.md</code> 生成。请修改 Markdown 文件，然后重新运行 <code>python docs/html/build_html.py</code>。</footer>
+</main>
+</div>
+</body>
+</html>

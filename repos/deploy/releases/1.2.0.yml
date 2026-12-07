@@ -1,0 +1,4 @@
+# Release 1.2.0: the home page says "Front build:" (the first change of the tutorial).
+# The pair validated together on staging by deploy pipeline 62. A release never changes once written.
+front: sha-bf51cf88
+back: sha-d07c2d11

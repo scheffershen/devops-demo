@@ -1,0 +1,33 @@
+# The database of ONE environment: a MySQL container on the environment's own VM, started by ansible/socle.yml.
+# Copied to /opt/app-mysql on the VM; its values come from /opt/app-mysql/.env, written by the same playbook.
+# A project of its own (app-mysql), apart from the site's: redeploying the site never restarts the database.
+# The data is a folder of the VM, /srv/app-mysql/data: it outlives the container. The backups go next to it.
+name: app-mysql
+
+services:
+  mysql:
+    image: mysql:8.4.13
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD required}
+      # On the very first start, with an empty data folder, MySQL creates this database and this user, who may do
+      # everything on this database and nothing elsewhere. Later starts change nothing.
+      MYSQL_DATABASE: ${DB_NAME:?DB_NAME required}
+      MYSQL_USER: ${DB_NAME}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD required}
+    command: ["--innodb-buffer-pool-size=${DB_BUFFER_POOL:-256M}"]
+    volumes:
+      - /srv/app-mysql/data:/var/lib/mysql
+    # No published port: only the containers of the network app-db reach it, under the name `mysql`.
+    networks:
+      db:
+        aliases: [mysql]
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_ROOT_PASSWORD\" mysqladmin ping -h 127.0.0.1 -uroot --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+networks:
+  db:
+    name: app-db

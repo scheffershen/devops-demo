@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>读懂流水线：一步一步看 .gitlab-ci.yml</title>
+<style>
+:root { --fg:#1f2328; --muted:#59636e; --line:#d1d9e0; --soft:#f6f8fa; --accent:#0969da; --quote:#eef6ff; }
+* { box-sizing: border-box; }
+html { scroll-padding-top: 16px; }
+body { margin: 0; color: var(--fg); background: #fff; line-height: 1.75; font-size: 16px;
+  font-family: -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC",
+  "Helvetica Neue", Arial, sans-serif; }
+.layout { display: flex; max-width: 1400px; margin: 0 auto; }
+nav.toc { position: sticky; top: 0; align-self: flex-start; width: 270px; flex: none; max-height: 100vh; overflow: auto;
+  padding: 24px 16px 24px 24px; font-size: 14px; border-right: 1px solid var(--line); }
+nav.toc .home { display: block; margin-bottom: 12px; font-weight: 600; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; }
+nav.toc li { margin: 4px 0; line-height: 1.45; }
+nav.toc a { color: var(--muted); text-decoration: none; }
+nav.toc a:hover { color: var(--accent); }
+main { flex: 1; min-width: 0; padding: 24px 48px 64px; max-width: 1100px; }
+h1, h2, h3, h4 { line-height: 1.35; margin: 1.6em 0 .6em; }
+h1 { font-size: 2em; margin-top: .4em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h2 { font-size: 1.5em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h3 { font-size: 1.25em; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+p, ul, ol, blockquote, pre, .table { margin: 0 0 1em; }
+code { font-family: Consolas, "SFMono-Regular", Menlo, "Microsoft YaHei", monospace; font-size: .88em;
+  background: rgba(175,184,193,.2); padding: .15em .35em; border-radius: 5px; }
+pre { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow: auto;
+  line-height: 1.5; }
+pre code { background: none; padding: 0; font-size: .86em; }
+blockquote { margin-left: 0; padding: 10px 16px; background: var(--quote); border-left: 4px solid var(--accent);
+  border-radius: 0 8px 8px 0; }
+blockquote > :last-child { margin-bottom: 0; }
+.table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .95em; }
+th, td { border: 1px solid var(--line); padding: 6px 12px; vertical-align: top; text-align: left; }
+th { background: var(--soft); font-weight: 600; }
+tr:nth-child(2n) td { background: #fbfcfd; }
+img { max-width: 100%; height: auto; }
+p > img:only-child { display: block; margin: 8px auto; border: 1px solid var(--line); border-radius: 10px; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
+@media (max-width: 900px) { nav.toc { display: none; } main { padding: 16px 20px 48px; } }
+@media print { nav.toc { display: none; } main { max-width: none; padding: 0; } a { color: inherit; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc"><a class="home" href="../index.html">← 全部指南</a>
+<ol>
+<li><a href="#第-1-步--gitlab-ciyml-是什么">第 1 步 — .gitlab-ci.yml 是什么？</a></li>
+<li><a href="#第-2-步--你需要知道的六个词">第 2 步 — 你需要知道的六个词</a></li>
+<li><a href="#第-3-步--从头到尾读-front-的文件">第 3 步 — 从头到尾读 front 的文件</a></li>
+<li><a href="#第-4-步--back-的文件形状相同测试更大">第 4 步 — back 的文件：形状相同，测试更大</a></li>
+<li><a href="#第-5-步--deploy-的文件只部署不构建">第 5 步 — deploy 的文件：只部署，不构建</a></li>
+<li><a href="#第-6-步--cilaboyml一个文件每个实验室一组按钮">第 6 步 — ci/labo.yml：一个文件，每个实验室一组按钮</a></li>
+<li><a href="#第-7-步--四个文件如何协同工作">第 7 步 — 四个文件如何协同工作</a></li>
+<li><a href="#第-8-步--自己动手试试">第 8 步 — 自己动手试试</a></li>
+<li><a href="#第-9-步--关键字速查表">第 9 步 — 关键字速查表</a></li>
+<li><a href="#第-10-步--每个初学者都会犯的错误">第 10 步 — 每个初学者都会犯的错误</a></li>
+<li><a href="#在真实项目中">在真实项目中</a></li>
+</ol>
+</nav>
+<main>
+<h1 id="读懂流水线一步一步看-gitlab-ciyml">读懂流水线：一步一步看 <code>.gitlab-ci.yml</code></h1>
+<p><a href="../../local/GITLAB-CI.md">English</a> · <strong>中文</strong> · 返回<a href="TUTORIAL.zh.html">教程</a></p>
+<p>三个仓库的根目录下各有一个名为 <code>.gitlab-ci.yml</code> 的文件。本指南先解释这个文件是什么，然后从最短的一个开始，逐行阅读这三个文件。你不需要任何 DevOps 基础。如果你已经做完了<a href="TUTORIAL.zh.html">教程</a>，本指南就是它的配套读物：教程展示 GitLab 里发生了什么，本指南展示让这些事情发生的那个文件。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>文件</th>
+<th>仓库</th>
+<th>行数</th>
+<th>一句话说明它做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>repos/front/.gitlab-ci.yml</code></td>
+<td>front</td>
+<td>64</td>
+<td>检查代码，构建 front 镜像，并把它告诉 deploy 仓库</td>
+</tr>
+<tr>
+<td><code>repos/back/.gitlab-ci.yml</code></td>
+<td>back</td>
+<td>85</td>
+<td>同上，另外还要让镜像连上真实的数据库和真实的 S3 存储进行测试</td>
+</tr>
+<tr>
+<td><code>repos/deploy/.gitlab-ci.yml</code></td>
+<td>deploy</td>
+<td>120</td>
+<td>什么都不构建：它更新网关、部署预发布环境并测试它</td>
+</tr>
+<tr>
+<td><code>repos/deploy/ci/labo.yml</code></td>
+<td>deploy</td>
+<td>70</td>
+<td>一个实验室的生产按钮，被上面那个文件引入（include）</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>怎么读这份指南。</strong> 流程图展示一段 YAML 做了什么，颜色与教程相同（黄色：人，蓝色：back 或 front，紫色：deploy，绿色：被保存或正在运行，灰色：GitLab 和 runner，红色：失败）。当指南让你去 GitLab 的某个页面时，会附上一张截图：上方有一行 <strong>📍 路径</strong>，图片的深色横条里画着同样的路径，带编号的红框标出要点击的地方。GitLab 界面是英文的，所以路径保持英文。每一步都以一个<strong>速查</strong>框结束；第 9 步和第 10 步汇总了全部内容，命令则在<a href="CHEATSHEET.zh.html">速查表</a>中。</p>
+<hr />
+<h2 id="第-1-步--gitlab-ciyml-是什么">第 1 步 — <code>.gitlab-ci.yml</code> 是什么？</h2>
+<p>它是一份<strong>菜谱</strong>。每次你推送一个提交，GitLab 就读取这个提交里的这个文件并照着执行：“先检查代码，再运行测试，再构建镜像……”。这样执行一次就叫一条<strong>流水线（pipeline）</strong>。在本实验环境中，除了生产按钮之外，你从不需要手动启动流水线：<code>git push</code> 就够了。</p>
+<p>阅读之前要知道三件事：</p>
+<ol>
+<li><strong>这个文件跟着代码走。</strong> 它和其他文件一样被提交。一个提交的流水线使用的是<em>这个提交中的</em> <code>.gitlab-ci.yml</code>，所以在某个分支上可以试验流水线的修改，而不影响 <code>main</code>。</li>
+<li><strong>文件名是固定的。</strong> GitLab 只认仓库根目录下名为 <code>.gitlab-ci.yml</code> 的文件。开头的点表示它是隐藏文件：在 Windows 资源管理器里能看到，但用 <code>ls</code> 时需要 <code>ls -a</code>。</li>
+<li><strong>它是 YAML 格式。</strong> YAML 是一种文本格式，<strong>缩进表示层级</strong>。用两个空格，绝不用 Tab。缩进错误是最常见的流水线错误。</li>
+</ol>
+<p>十秒钟 YAML 入门：</p>
+<pre><code class="language-yaml">name: value            # 一个键和它的值
+list: [a, b, c]        # 写在一行里的列表
+other_list:            # 同样的列表，每行一项
+  - a
+  - b
+group:                 # 一个键，它的值是更多的键（缩进）
+  inner: 1
+script:
+  - |                  # &quot;|&quot; = 下面几行原样保留：一小段 shell 脚本
+    echo one
+    echo two
+# 注释：GitLab 忽略 &quot;#&quot; 之后的所有内容
+</code></pre>
+<blockquote>
+<p><strong>速查 — 第 1 步</strong></p>
+<ul>
+<li>📄 <strong>文件：</strong> 名字必须是 <code>.gitlab-ci.yml</code>，放在仓库根目录，和代码一起提交</li>
+<li>↹ <strong>缩进：</strong> 两个空格，绝不用 Tab</li>
+<li>✅ <strong>记住：</strong> 一个提交的流水线使用的是<em>这个提交中的</em>文件</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-2-步--你需要知道的六个词">第 2 步 — 你需要知道的六个词</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>词</th>
+<th>含义</th>
+<th>在 GitLab 中哪里能看到</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>流水线（pipeline）</strong></td>
+<td>菜谱针对一个提交的一次执行</td>
+<td><strong>Build ▸ Pipelines</strong></td>
+</tr>
+<tr>
+<td><strong>作业（job）</strong></td>
+<td>菜谱中的一项任务，例如 <code>lint</code>。它有一个名字和一段 <code>script</code></td>
+<td>流水线中的一个方框</td>
+</tr>
+<tr>
+<td><strong>阶段（stage）</strong></td>
+<td>一列作业。各列从左到右依次运行；同一列中的作业并排同时运行</td>
+<td>流水线中的各列</td>
+</tr>
+<tr>
+<td><strong>Runner</strong></td>
+<td>真正运行作业的程序。这里是你电脑上的容器 <code>applab-runner</code></td>
+<td><strong>Admin ▸ CI/CD ▸ Runners</strong></td>
+</tr>
+<tr>
+<td><strong>镜像（image）</strong></td>
+<td>作业运行所用的 Docker 镜像：每个作业都会得到一个全新、干净的容器</td>
+<td>作业日志的开头几行</td>
+</tr>
+<tr>
+<td><strong>变量（variable）</strong></td>
+<td>交给作业的一个值，例如 <code>$CI_COMMIT_SHORT_SHA</code>（提交的短哈希）</td>
+<td><strong>Settings ▸ CI/CD ▸ Variables</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>📍 <strong>App Lab › back › Build › Pipelines › #20</strong></p>
+<p><img src="../../img/04-back-pipeline.png" alt="一条流水线：每一列是一个阶段，每个方框是一个作业" loading="lazy" /></p>
+<p>一个作业的运行顺序：</p>
+<ol>
+<li>runner 问 GitLab“有我的活吗？”，然后领到作业。</li>
+<li>它用作业的 <code>image</code> 启动一个新容器。</li>
+<li>它把仓库在流水线那个提交时的内容复制进容器。</li>
+<li>它逐行运行 <code>script</code> 中的命令。<strong>第一条失败的命令会让作业停止，作业变红。</strong></li>
+<li>它运行 <code>after_script</code>（如果有的话），即使作业失败了也会运行。</li>
+<li>它扔掉这个容器。什么都不会留下，除了作业推送到别处的东西（一个镜像、一个提交），或作为<strong>制品</strong>（artifact）保存的文件（GitLab 会保留的文件，见第 5 步）。</li>
+</ol>
+<p><img src="../../diagrams/ci-01-job-run.zh.svg" alt="一个作业从开始到结束是怎样运行的" loading="lazy" /></p>
+<p>实验环境的一个细节：runner 把你电脑上的 Docker 共享给它的作业。所以作业可以运行 <code>docker build</code> 或启动容器：它用的就是你在用的那个 Docker。</p>
+<blockquote>
+<p><strong>速查 — 第 2 步</strong></p>
+<ul>
+<li>📍 <strong>在哪里看：</strong> App Lab › <em>仓库</em> › Build › Pipelines › <em>#编号</em>；runner 在 Admin › CI/CD › Runners</li>
+<li>🔁 <strong>一个作业：</strong> 用 <code>image</code> 新建容器 → 复制仓库 → <code>script</code> → <code>after_script</code> → 删除容器</li>
+<li>✅ <strong>记住：</strong> 第一条失败的命令会让作业停止。只有推送的镜像、提交和制品会留下来。</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-3-步--从头到尾读-front-的文件">第 3 步 — 从头到尾读 front 的文件</h2>
+<p>在本页旁边打开 <code>repos/front/.gitlab-ci.yml</code>。它是三个文件中最短的。我们一块一块地读。</p>
+<p><img src="../../diagrams/ci-03-file-to-pipeline.zh.svg" alt="从文件到流水线：每一块做什么" loading="lazy" /></p>
+<h3 id="31-workflow到底要不要有流水线">3.1 <code>workflow</code>：到底要不要有流水线？</h3>
+<pre><code class="language-yaml">workflow:
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v/
+    - if: $CI_COMMIT_BRANCH
+</code></pre>
+<p><code>workflow</code> 管的是<strong>整条</strong>流水线，在任何作业之前。GitLab 从上往下检查规则，遇到第一条匹配的就停下。没有一条匹配 = 没有流水线。</p>
+<ul>
+<li><code>$CI_COMMIT_TAG =~ /^v/</code>：这次推送的是一个以 <code>v</code> 开头的标签（例如 <code>v1.2.0</code>）。<code>=~</code> 表示“符合这个模式”。</li>
+<li><code>$CI_COMMIT_BRANCH</code>：这次推送是在某个分支上，任何分支都行。单独写一个变量表示“它已设置且不为空”。</li>
+</ul>
+<p>所以：每个分支和每个 <code>v…</code> 标签都有流水线，其他情况（例如别的标签）都没有。</p>
+<h3 id="32-stages各列">3.2 <code>stages</code>：各列</h3>
+<pre><code class="language-yaml">stages: [quality, test, image, staging]
+</code></pre>
+<p>四列，按这个顺序。作业用 <code>stage:</code> 说明自己属于哪一列。一列只有在它前面那一列全部变绿后才开始。如果 <code>lint</code>（<code>quality</code> 列）失败，测试根本不会运行：不会浪费时间去测试连语法都不对的代码。</p>
+<h3 id="33-default所有作业共用的设置">3.3 <code>default</code>：所有作业共用的设置</h3>
+<pre><code class="language-yaml">default:
+  tags: [front-runner]
+</code></pre>
+<p><code>default</code> 下的所有内容都会复制到每个作业里。<code>tags</code> 用来选择 runner：只有带 <code>front-runner</code> 标签的 runner 才会接这些作业。在实验环境中，一个 runner 带着全部四个标签（<code>back-runner</code>、<code>front-runner</code>、<code>staging-runner</code>、<code>deploy-runner</code>）。在真实项目中它们是四台机器，这样 front 的构建永远不用排在一次部署后面等待。</p>
+<p>📍 <strong>Admin › CI/CD › Runners</strong></p>
+<p><img src="../../img/20-runner.png" alt="实验环境的 runner 和它的四个标签" loading="lazy" /></p>
+<h3 id="34-两个最小的作业">3.4 两个最小的作业</h3>
+<pre><code class="language-yaml">lint:
+  stage: quality
+  image: node:20-alpine
+  script:
+    - npm run lint
+
+test:unit:
+  stage: test
+  image: node:20-alpine
+  script:
+    - npm test
+</code></pre>
+<p>这就是一个完整的作业：一个<strong>名字</strong>（<code>lint</code>）、一个<strong>列</strong>（<code>stage</code>）、一个<strong>容器</strong>（<code>image</code>）和若干<strong>命令</strong>（<code>script</code>）。<code>node:20-alpine</code> 是官方的 Node 20 镜像（精简版）。<code>npm run lint</code> 和 <code>npm test</code> 运行的是 <code>package.json</code> 中定义的内容，和在你电脑上一模一样。</p>
+<blockquote>
+<p><code>test:unit</code> 中的冒号只是名字的一部分。GitLab 不会赋予它任何含义；这只是一种给名字分组的习惯（<code>test:unit</code>、<code>test:e2e</code>……）。</p>
+</blockquote>
+<h3 id="35-imagebuild只构建一次证明它能用再推送">3.5 <code>image:build</code>：只构建一次，证明它能用，再推送</h3>
+<p>这个作业产出交付物：一个 Docker 镜像。</p>
+<pre><code class="language-yaml">image:build:
+  stage: image
+  image: docker:29.9.3-cli
+  variables:
+    IMAGE_SHA_TAG: &quot;sha-${CI_COMMIT_SHORT_SHA}&quot;
+    PROBE_NAME: &quot;front-ci-${CI_JOB_ID}&quot;
+</code></pre>
+<ul>
+<li><code>image: docker:29.9.3-cli</code>：一个只带 <code>docker</code> 命令的容器。它和你电脑上的 Docker 通信。</li>
+<li><code>variables</code>：只对这个作业设置的值。<code>IMAGE_SHA_TAG</code> 会变成例如 <code>sha-206e9b28</code>：<strong>镜像以提交命名</strong>，所以你总能知道里面是哪份代码。<code>CI_JOB_ID</code> 每个作业都不同，所以两个作业永远不会用到同一个容器名。</li>
+</ul>
+<p>然后是 <code>script</code>，逐行来看：</p>
+<pre><code class="language-yaml">    - export APP_VERSION=&quot;${CI_COMMIT_TAG:-$IMAGE_SHA_TAG}&quot;
+</code></pre>
+<p>页面上将显示的版本号。<code>${A:-B}</code> 表示“如果 A 已设置就用 A，否则用 B”：在标签 <code>v1.2.0</code> 上，版本就是 <code>v1.2.0</code>；在分支上，就是 <code>sha-…</code>。</p>
+<pre><code class="language-yaml">    - echo &quot;$CI_REGISTRY_PASSWORD&quot; | docker login -u &quot;$CI_REGISTRY_USER&quot; --password-stdin &quot;$CI_REGISTRY&quot;
+</code></pre>
+<p>登录镜像仓库（<code>localhost:5050</code>）。这三个变量由 GitLab 提供给每个作业；没有人在文件里写过密码。<code>--password-stdin</code> 让密码不出现在命令行中，因此它永远不会出现在日志里。</p>
+<pre><code class="language-yaml">    - docker build --build-arg APP_VERSION=&quot;$APP_VERSION&quot; -t &quot;$CI_REGISTRY_IMAGE:$IMAGE_SHA_TAG&quot; .
+</code></pre>
+<p>根据 <code>Dockerfile</code> 构建镜像，并命名为 <code>localhost:5050/app-lab/front:sha-…</code>。版本号是唯一被写进镜像的东西；各种地址（<code>API_BASE</code>……）在容器启动时才读取。</p>
+<pre><code class="language-yaml">    - docker run -d --name &quot;$PROBE_NAME&quot; -e API_BASE=http://127.0.0.1:9/ &quot;$CI_REGISTRY_IMAGE:$IMAGE_SHA_TAG&quot;
+</code></pre>
+<p>把镜像启动一次，故意给它一个不通的 API 地址。front 仍然必须能回应 <code>/health</code>。</p>
+<pre><code class="language-yaml">    - |
+      ok=0
+      for i in $(seq 1 30); do
+        if body=$(docker exec &quot;$PROBE_NAME&quot; wget -qO- http://127.0.0.1:3000/health 2&gt;/dev/null); then ok=1; break; fi
+        sleep 1
+      done
+      ...
+</code></pre>
+<p>一小段 shell 脚本（这正是 <code>|</code> 的用处）：每秒请求一次 <code>/health</code>，最多 30 秒。如果始终没有回应，就打印容器的日志并 <code>exit 1</code>，作业因此变红。接着检查 <code>/health</code> 报告的是不是刚刚构建的版本。<strong>一个启动不了的镜像永远不会被推送。</strong></p>
+<pre><code class="language-yaml">    - docker push &quot;$CI_REGISTRY_IMAGE:$IMAGE_SHA_TAG&quot;
+    - |
+      if [ -n &quot;${CI_COMMIT_TAG:-}&quot; ]; then
+        docker tag ... &quot;$CI_REGISTRY_IMAGE:$CI_COMMIT_TAG&quot;
+        docker push &quot;$CI_REGISTRY_IMAGE:$CI_COMMIT_TAG&quot;
+      fi
+</code></pre>
+<p>把镜像推送到镜像仓库（GitLab 中的 <strong>Deploy ▸ Container Registry</strong>）。在 <code>v…</code> 标签上，同一个镜像会多一个名字 <code>v1.2.0</code>。它是同一个镜像，不是重新构建的。</p>
+<p>📍 <strong>App Lab › back › Deploy › Container registry › back</strong></p>
+<p><img src="../../img/06-registry.png" alt="镜像仓库：每次构建过的提交一个标签" loading="lazy" /></p>
+<pre><code class="language-yaml">  after_script:
+    - docker rm -f &quot;front-ci-${CI_JOB_ID}&quot; &gt;/dev/null 2&gt;&amp;1 || true
+</code></pre>
+<p>收尾清理：无论作业成功还是失败，都删除测试容器。<code>|| true</code> 表示“这里永远不要失败”。注意 <code>after_script</code> 运行在一个新的 shell 中：<code>script</code> 里 <code>export</code> 的值已经没有了，但 <code>variables:</code> 中的值还在。</p>
+<h3 id="36-stagingbump通往-deploy-仓库的桥">3.6 <code>staging:bump</code>：通往 deploy 仓库的桥</h3>
+<pre><code class="language-yaml">staging:bump:
+  stage: staging
+  image: alpine:3.20
+  rules:
+    - if: $CI_COMMIT_BRANCH == &quot;dev&quot;
+  needs: [&quot;image:build&quot;]
+  script:
+    - apk add --no-cache curl jq &gt;/dev/null
+    - sh scripts/staging-bump.sh
+</code></pre>
+<ul>
+<li>作业上的 <code>rules</code>：<strong>只有</strong>某条规则匹配时，这个作业才会被加入流水线。这里是：只在 <code>dev</code> 分支上。在其他分支上，流水线在 <code>image:build</code> 之后就结束了。</li>
+<li><code>needs: [&quot;image:build&quot;]</code>：<code>image:build</code> 一变绿就开始，不用等它那一列的其他作业。名字加了引号，因为它含有冒号；加引号是稳妥的习惯。</li>
+<li><code>apk add</code>：Alpine 的软件包安装器。作业容器是全新的，所以每次运行都要安装工具。</li>
+<li><code>scripts/staging-bump.sh</code> 使用群组变量 <code>DEPLOY_REPO_TOKEN</code> 调用 GitLab API，把新标签写到 <strong>deploy 仓库</strong>中 <code>staging.yml</code> 的 <code>front:</code> 那一行。这次提交会启动 deploy 流水线（第 5 步）。</li>
+</ul>
+<p>把长的逻辑放在 <code>scripts/</code> 里是一种选择：YAML 说明<em>什么时候</em>、<em>在哪里</em>，脚本说明<em>怎么做</em>，而且 shell 脚本可以单独阅读和测试。</p>
+<p><strong>一行概括 front 流水线：</strong>
+<code>lint</code> → <code>test:unit</code> → <code>image:build</code> → <code>staging:bump</code>（仅在 <code>dev</code> 上）。</p>
+<blockquote>
+<p><strong>速查 — 第 3 步</strong></p>
+<ul>
+<li>🧱 <strong>一个作业</strong> = 一个名字 + <code>stage</code> + <code>image</code> + <code>script</code></li>
+<li>🏷️ <strong>镜像名：</strong> <code>sha-${CI_COMMIT_SHORT_SHA}</code>，在标签上再加一个 <code>v1.2.0</code>（同一个镜像，不是重新构建）</li>
+<li>🚦 <strong>只在 dev 上：</strong> <code>rules: - if: $CI_COMMIT_BRANCH == &quot;dev&quot;</code> · <strong>提前开始：</strong> <code>needs: [&quot;image:build&quot;]</code></li>
+<li>✅ <strong>记住：</strong> YAML 说明<em>什么时候</em>、<em>在哪里</em>，<code>scripts/</code> 说明<em>怎么做</em></li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-4-步--back-的文件形状相同测试更大">第 4 步 — back 的文件：形状相同，测试更大</h2>
+<p>打开 <code>repos/back/.gitlab-ci.yml</code>。第 1 到 22 行就是换了工具的 front 文件：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th></th>
+<th>front</th>
+<th>back</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>runner 标签</td>
+<td><code>front-runner</code></td>
+<td><code>back-runner</code></td>
+</tr>
+<tr>
+<td><code>lint</code> 和 <code>test:unit</code> 的镜像</td>
+<td><code>node:20-alpine</code></td>
+<td><code>php:8.3-cli-alpine</code></td>
+</tr>
+<tr>
+<td><code>lint</code></td>
+<td><code>npm run lint</code></td>
+<td>对每个 PHP 文件执行 <code>php -l</code>（遍历 <code>public/</code>、<code>src/</code>、<code>bin/</code>、<code>tests/</code> 的循环）</td>
+</tr>
+<tr>
+<td><code>test:unit</code></td>
+<td><code>npm test</code></td>
+<td><code>php tests/run.php</code></td>
+</tr>
+<tr>
+<td><code>staging:bump</code></td>
+<td>写 <code>front:</code></td>
+<td>写 <code>back:</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>区别在于 <code>image:build</code>。back 掌管数据，所以“镜像能启动”还不足以证明它没问题：它还必须<strong>连得上数据库和存储</strong>。这个作业为自己搭建一个小世界，在里面测试镜像，然后把它拆掉：</p>
+<ol>
+<li><strong>一个私有网络</strong>，只给这个作业用：<code>docker network create &quot;$NETWORK&quot;</code>（<code>back-ci-net-&lt;作业 id&gt;</code>）。</li>
+<li><strong>一个临时的 MySQL</strong>，在这个网络上，使用 <code>docker/ci.env</code> 中的假值。它们不是密钥：这个数据库只存在几分钟，谁也访问不到。</li>
+<li><strong>一个临时的 MinIO</strong>（S3 存储），在同一个网络上。它在启动时创建自己的存储桶。</li>
+<li><strong>由镜像自己运行数据库迁移</strong>，运行两次：<pre><code class="language-yaml">- docker run --rm --network &quot;$NETWORK&quot; -e DATABASE_URL &quot;$BUILT&quot; php bin/migrate.php
+- docker run --rm --network &quot;$NETWORK&quot; -e DATABASE_URL &quot;$BUILT&quot; php bin/migrate.php | grep &quot;Nothing to migrate&quot;
+</code></pre>
+第二次运行必须发现无事可做。这证明同一个迁移永远不会执行两次，这在真实数据库上很重要。</li>
+<li><strong>启动 back 本身</strong>，然后做三项检查：<code>/api/v1/health?db=1&amp;storage=1</code> 回应了正确的版本；记录一次访问确实写入了 <code>{&quot;visits&quot;:1}</code>；<code>php bin/smoke.php</code> 在数据库<strong>和</strong>存储桶中创建、读取、替换并删除一个文档。</li>
+<li>只有到这时，才执行 <code>docker push</code>。</li>
+<li><code>after_script</code> 删除三个容器和网络，即使前面失败了也会删除。</li>
+</ol>
+<p><img src="../../diagrams/ci-04-back-image-build.zh.svg" alt="back 的 image:build：搭起一个小世界，用完拆掉" loading="lazy" /></p>
+<p>这和 front 是同一个思路，只是走得更远：<strong>绝不发布一个你没亲眼看到能正常工作的镜像</strong>。</p>
+<p>📍 <strong>App Lab › back › Build › Jobs › image:build</strong></p>
+<p><img src="../../img/05-back-job-image-build.png" alt="back 的 image:build 日志：迁移、健康检查、推送" loading="lazy" /></p>
+<p><strong>一行概括 back 流水线：</strong>
+<code>lint</code> → <code>test:unit</code> → <code>image:build</code>（带 MySQL + MinIO）→ <code>staging:bump</code>（仅在 <code>dev</code> 上）。</p>
+<blockquote>
+<p><strong>速查 — 第 4 步</strong></p>
+<ul>
+<li>📍 <strong>在哪里看：</strong> back 流水线中 <code>image:build</code> 的日志</li>
+<li>🔎 <strong>找什么：</strong> <code>applied …</code>，然后 <code>Nothing to migrate</code>，然后 <code>{&quot;status&quot;:&quot;ok&quot;,…}</code>，然后 <code>docker push</code></li>
+<li>✅ <strong>记住：</strong> 绝不发布一个你没亲眼看到能正常工作的镜像</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-5-步--deploy-的文件只部署不构建">第 5 步 — deploy 的文件：只部署，不构建</h2>
+<p>打开 <code>repos/deploy/.gitlab-ci.yml</code>。这个仓库没有应用代码。它的文件说明<strong>什么在哪里运行</strong>：<code>staging.yml</code>（预发布环境上的那一对镜像）、<code>releases/*.yml</code>、<code>clients/&lt;lab&gt;/instance.yml</code>，以及 Terraform 和 Ansible。它的流水线把这些文件变成正在运行的网站。这里会出现很多新关键字；一次看一个。先看全景图：</p>
+<p><img src="../../diagrams/ci-05-deploy-jobs.zh.svg" alt="deploy 流水线：哪些作业存在，它们传递什么" loading="lazy" /></p>
+<h3 id="51-带合并请求的-workflow">5.1 带合并请求的 <code>workflow</code></h3>
+<pre><code class="language-yaml">workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == &quot;merge_request_event&quot;'
+    - if: '$CI_COMMIT_BRANCH &amp;&amp; $CI_OPEN_MERGE_REQUESTS'
+      when: never
+    - if: '$CI_COMMIT_BRANCH'
+</code></pre>
+<p>按顺序阅读这些规则：</p>
+<ol>
+<li>打开或更新了一个合并请求 → 有流水线。</li>
+<li>推送到一个<strong>已经有</strong>打开的合并请求的分支 → <code>when: never</code>，没有流水线。没有这条规则，一次推送会得到两条一样的流水线（一条给分支，一条给合并请求）。</li>
+<li>其他任何分支上的推送 → 有流水线。</li>
+</ol>
+<p>这些规则加了引号，因为里面有 <code>&quot;</code> 和 <code>&amp;&amp;</code>：给整行加引号可以避免 YAML 误读。</p>
+<p><img src="../../diagrams/ci-02-workflow-rules.zh.svg" alt="workflow: rules，从上往下检查" loading="lazy" /></p>
+<h3 id="52-stagesincludevariablesdefault">5.2 Stages、<code>include</code>、<code>variables</code>、<code>default</code></h3>
+<pre><code class="language-yaml">stages: [validate, prepare, gateway, storage, deploy, e2e, prod, prod:demo]
+
+include:
+  - local: ci/labo.yml
+    inputs:
+      lab: demo
+
+variables:
+  STAGING_HOST: staging.localhost
+
+default:
+  image: docker:29.9.3-cli
+</code></pre>
+<ul>
+<li>八列。最后两列是生产；<code>prod:demo</code> 是实验室 <code>demo</code> 的那一列。</li>
+<li><code>include</code> 在创建流水线时把另一个文件粘贴进来。<code>ci/labo.yml</code> 存放<strong>一个</strong>实验室的作业；<code>inputs: lab: demo</code> 填好它的空白（第 6 步）。新增一个实验室 = 再加一个 <code>include</code> 和一个阶段。</li>
+<li>顶层的 <code>variables</code> 会提供给每个作业。</li>
+<li><code>default: image</code>：除非另有说明，每个作业都在 Docker CLI 镜像中运行。</li>
+</ul>
+<h3 id="53-隐藏作业和-reference规则只写一次">5.3 隐藏作业和 <code>!reference</code>：规则只写一次</h3>
+<pre><code class="language-yaml">.on-main:
+  rules:
+    - if: '$CI_COMMIT_BRANCH == &quot;main&quot; &amp;&amp; $CI_PIPELINE_SOURCE != &quot;merge_request_event&quot;'
+</code></pre>
+<p>以点开头的名字是一个<strong>隐藏作业</strong>：GitLab 永远不会运行它。它是一段可以复用的配置。后面的作业这样写：</p>
+<pre><code class="language-yaml">  rules: !reference [.on-main, rules]
+</code></pre>
+<p>意思是“把 <code>.on-main</code> 的 <code>rules</code> 放在这里”。五个作业共用一条规则：<strong>它们只在 <code>main</code> 上存在</strong>。在合并请求或其他分支上，流水线只有 <code>validate</code>。</p>
+<h3 id="54-validate不需要任何服务器的检查">5.4 <code>validate</code>：不需要任何服务器的检查</h3>
+<pre><code class="language-yaml">validate:
+  stage: validate
+  tags: [staging-runner]
+  before_script:
+    - apk add --no-cache openssl &gt;/dev/null
+  script:
+    - sh scripts/validate.sh
+</code></pre>
+<p>没有 <code>rules</code>，所以它在每条流水线上都会运行，包括合并请求。它读取仓库中的文件，在拼写错误到达服务器之前就把它挡下来。<code>before_script</code> 在 <code>script</code> 之前、在同一个 shell 中运行；它通常是安装工具的地方。<a href="VALIDATE.zh.html">部署之前先检查</a>讲解它的每一项检查。</p>
+<h3 id="55-prepare把值传给后面的作业">5.5 <code>prepare</code>：把值传给后面的作业</h3>
+<pre><code class="language-yaml">prepare:
+  stage: prepare
+  tags: [staging-runner]
+  rules: !reference [.on-main, rules]
+  timeout: 20m
+  script:
+    - sh scripts/staging-wait-images.sh
+  after_script:
+    - rm -rf &quot;$CI_PROJECT_DIR/.docker-config&quot;
+  artifacts:
+    reports:
+      dotenv: tags.env
+    expire_in: 1 day
+</code></pre>
+<ul>
+<li>脚本读取 <code>staging.yml</code>，然后等待两个镜像都出现在镜像仓库中。为什么要等？back 和 front 是分别推送到 <code>dev</code> 的；先完成的那个的 <code>staging:bump</code> 提交到这里时，另一个镜像可能还没准备好。</li>
+<li><code>timeout: 20m</code>：20 分钟后 GitLab 会终止这个作业（默认是一小时）。</li>
+<li><code>artifacts</code>：容器被扔掉之后 GitLab 仍会保留的文件。<code>dotenv</code> 报告比较特殊：GitLab 读取 <code>tags.env</code>（<code>FRONT_TAG=sha-…</code>、<code>BACK_TAG=sha-…</code>），并<strong>把每一行变成一个变量</strong>，交给 <code>needs: [prepare]</code> 的作业。一个作业就是这样把值交给下一个作业的。</li>
+<li><code>expire_in: 1 day</code>：制品一天后删除。</li>
+<li><code>after_script</code> 删除脚本写在磁盘上的镜像仓库登录信息。</li>
+</ul>
+<h3 id="56-gatewayapply一次只运行一个以及环境environment">5.6 <code>gateway:apply</code>：一次只运行一个，以及环境（environment）</h3>
+<pre><code class="language-yaml">gateway:apply:
+  stage: gateway
+  tags: [deploy-runner]
+  rules: !reference [.on-main, rules]
+  resource_group: gateway
+  environment:
+    name: gateway
+    url: http://localhost:8404
+</code></pre>
+<ul>
+<li><code>resource_group: gateway</code>：在所有流水线中，这个组同一时间只运行一个作业。如果两次推送同时到达，第二个 <code>gateway:apply</code> 会等第一个结束。两个程序同时改写同一份 HAProxy 配置会把它弄坏。</li>
+<li><code>environment</code>：GitLab 把这个作业记录为一次对 “gateway” 的部署，并在 <strong>Operate ▸ Environments</strong> 中显示，附带一个指向 <code>url</code>（HAProxy 状态页）的链接。</li>
+</ul>
+<p>📍 <strong>App Lab › deploy › Operate › Environments</strong></p>
+<p><img src="../../img/12-environments.png" alt="环境：每个环境最近一次部署了什么、由谁部署" loading="lazy" /></p>
+<h3 id="57-storagestaging一个换了启动命令的镜像">5.7 <code>storage:staging</code>：一个换了启动命令的镜像</h3>
+<pre><code class="language-yaml">storage:staging:
+  stage: storage
+  tags: [staging-runner]
+  rules: !reference [.on-main, rules]
+  needs: [&quot;gateway:apply&quot;]
+  resource_group: storage-staging
+  image:
+    name: hashicorp/terraform:1.9
+    entrypoint: [&quot;&quot;]
+</code></pre>
+<ul>
+<li><code>image</code> 的完整写法，带 <code>name</code> 和 <code>entrypoint</code>。Terraform 镜像被设计成一启动就运行 <code>terraform</code>。而 runner 想运行它自己的 shell 脚本，所以用 <code>entrypoint: [&quot;&quot;]</code> 取消这个启动命令。任何“工具型”镜像（Terraform 以及许多其他镜像）都需要这个技巧。</li>
+<li>脚本用 Terraform 创建<strong>预发布环境的数据存储</strong>：它在 MinIO 中的存储桶、用户和策略，以及它在共享 MySQL 上的数据库、用户和授权。然后证明预发布环境的密钥和用户能访问预发布环境的存储桶和数据库，而且只能访问它们。它的 <code>before_script</code> 会加上 <code>docker-cli</code>：数据库检查要运行一个临时的 MySQL 客户端容器。</li>
+</ul>
+<h3 id="58-deploystaging-和-e2estaging">5.8 <code>deploy:staging</code> 和 <code>e2e:staging</code></h3>
+<pre><code class="language-yaml">deploy:staging:
+  needs: [prepare, &quot;gateway:apply&quot;, &quot;storage:staging&quot;]
+  resource_group: staging
+  environment:
+    name: staging
+    url: https://staging.localhost
+  ...
+
+e2e:staging:
+  needs: [prepare, &quot;deploy:staging&quot;]
+  resource_group: staging
+  allow_failure:
+    exit_codes: [3]
+  artifacts:
+    when: always
+    expire_in: 7 days
+    paths: [e2e-results/]
+    reports:
+      junit: e2e-results/junit.xml
+</code></pre>
+<ul>
+<li><code>deploy:staging</code> 需要三个作业：来自 <code>prepare</code> 的标签、一个认识预发布环境的网关，以及已经存在的存储桶和数据库。它拉取这一对镜像，迁移数据库，并重启有变化的部分。它不启动任何数据库：预发布环境的数据库在共享的 MySQL 上，一直在运行。</li>
+<li>两者共用 <code>resource_group: staging</code>：对预发布环境的部署和测试永远不会同时进行。</li>
+<li><code>allow_failure: exit_codes: [3]</code>：如果脚本以退出码 3 结束，作业显示橙色警告而不是红色，流水线仍然通过。退出码 3 表示“更新的流水线已经把另一对镜像放到了预发布环境上，现在测试会评判错误的版本”。其他任何失败仍然是红色。</li>
+<li><code>artifacts: when: always</code>：<strong>即使作业失败</strong>也保留结果。那恰恰是你最想看它们的时候。</li>
+<li><code>reports: junit</code>：GitLab 读取这个 XML 文件，并在流水线的 <strong>Tests</strong> 标签页中显示每一项检查。</li>
+</ul>
+<p>📍 <strong>App Lab › deploy › Build › Pipelines › #49 › Tests</strong></p>
+<p><img src="../../img/11-tests-report.png" alt="Tests 标签页：e2e:staging 的 junit 报告" loading="lazy" /></p>
+<p><strong><code>main</code> 上的 deploy 流水线：</strong>
+<code>validate</code> → <code>prepare</code> → <code>gateway:apply</code> → <code>storage:staging</code> → <code>deploy:staging</code> → <code>e2e:staging</code>，然后是每个实验室的生产按钮（第 6 步），它会等一个人来点。</p>
+<blockquote>
+<p><strong>速查 — 第 5 步</strong></p>
+<ul>
+<li>📍 <strong>在哪里看：</strong> App Lab › deploy › Build › Pipelines › <em>#编号</em>（作业和 Tests 标签页），以及 App Lab › deploy › Operate › Environments</li>
+<li>🔑 <strong>关键字：</strong> <code>!reference</code> 复用规则 · <code>dotenv</code> 传递值 · <code>resource_group</code> 一次只运行一个 · <code>entrypoint: [&quot;&quot;]</code> 用于工具型镜像 · <code>environment</code> 记录一次部署</li>
+<li>✅ <strong>记住：</strong> 在合并请求或其他分支上，只运行 <code>validate</code></li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-6-步--cilaboyml一个文件每个实验室一组按钮">第 6 步 — <code>ci/labo.yml</code>：一个文件，每个实验室一组按钮</h2>
+<p>这个文件被 <code>.gitlab-ci.yml</code> 为每个实验室引入一次。它是一个<strong>带空白的模板</strong>。</p>
+<p><img src="../../diagrams/ci-06-labo-template.zh.svg" alt="ci/labo.yml：一个模板，每个实验室一组作业" loading="lazy" /></p>
+<h3 id="61-空白spec-inputs">6.1 空白：<code>spec: inputs</code></h3>
+<pre><code class="language-yaml">spec:
+  inputs:
+    lab:
+      description: Lab identifier (folder name under clients/)
+      regex: ^[a-z][a-z0-9]*(-[a-z0-9]+)*$
+---
+</code></pre>
+<ul>
+<li><code>---</code> 上面的部分声明空白。这里只有一个：<code>lab</code>。<code>regex</code> 会在创建流水线时拒绝不合规的名字（例如含有大写字母或空格）。</li>
+<li><code>---</code> 下面，每个 <code>$[[ inputs.lab ]]</code> 都会被替换成 <code>include</code> 中给出的值（<code>demo</code>）。所以 <code>$[[ inputs.lab ]]:lancer</code> 就变成了作业 <code>demo:lancer</code>。</li>
+</ul>
+<blockquote>
+<p>不要把 <code>$[[ inputs.lab ]]</code> 和 <code>$LAB</code> 弄混。前者在<strong>创建流水线时</strong>填入，只填一次。后者是普通变量，在<strong>作业运行时</strong>读取。</p>
+</blockquote>
+<h3 id="62-共用的基础然后-extends">6.2 共用的基础，然后 <code>extends</code></h3>
+<pre><code class="language-yaml">.labo-$[[ inputs.lab ]]:
+  tags: [deploy-runner]
+  image:
+    name: hashicorp/terraform:1.9
+    entrypoint: [&quot;&quot;]
+  resource_group: prod-$[[ inputs.lab ]]
+  environment:
+    name: prod-$[[ inputs.lab ]]
+    action: prepare
+  variables:
+    LAB: $[[ inputs.lab ]]
+  before_script:
+    - apk add --no-cache python3 ansible-core openssh-client jq openssl &gt;/dev/null
+</code></pre>
+<p>又是一个隐藏作业：这个实验室所有作业的基础。作业中写 <code>extends: .labo-demo</code> 就会把它全部复制过来，作业再添加或覆盖自己需要的部分。注意三点：</p>
+<ul>
+<li><code>resource_group: prod-demo</code>：实验室 <code>demo</code> 永远不会同时运行两次；另一个实验室有它自己的组，所以两个实验室可以并行运行。</li>
+<li><code>environment</code> 带 <code>action: prepare</code>：作业属于环境 <code>prod-demo</code>，但<strong>不算作一次部署</strong>。只有最后一个作业写的是 <code>action: start</code>。</li>
+<li>一个镜像包含三种工具：Terraform（镜像自带），加上 Python 和 Ansible（由 <code>before_script</code> 安装）。</li>
+</ul>
+<h3 id="63-按钮when-manual">6.3 按钮：<code>when: manual</code></h3>
+<pre><code class="language-yaml">$[[ inputs.lab ]]:lancer:
+  extends: .labo-$[[ inputs.lab ]]
+  stage: prod
+  rules:
+    - if: '$CI_COMMIT_BRANCH == &quot;main&quot; &amp;&amp; $CI_PIPELINE_SOURCE != &quot;merge_request_event&quot;'
+      when: manual
+      allow_failure: true
+  script:
+    - ...
+    - sh scripts/lancer-mode.sh &quot;$LAB&quot;
+  artifacts:
+    paths: [lancer.env]
+    expire_in: 7 days
+</code></pre>
+<ul>
+<li><code>when: manual</code>：作业会被创建，但要等一个人点击 ▶。<strong>它是整条交付链中唯一的手动作业。</strong> 生产环境永远不会自己改变。</li>
+<li><code>allow_failure: true</code>：没有它，等待中的按钮会让流水线处于 “blocked”（阻塞）状态。有了它，流水线显示为绿色，按钮只是在等待它的时机。</li>
+<li>脚本把所有检查再做一遍（文件、Terraform 格式、Ansible 语法），然后把这次启动的<strong>模式</strong>写入 <code>lancer.env</code>。通过 <strong>Run job with variables</strong>，你可以传入 <code>PLAN_SEULEMENT=1</code>（显示 Terraform 计划，什么都不应用）或 <code>PROD_REPLACE_VM=1</code>（接受一个会替换虚拟机的计划）。</li>
+<li>为什么用文件而不用变量？在作业之间传递的变量，会输给同名的项目变量或群组变量。放在 <code>artifacts</code> 中的文件不会被这样覆盖。</li>
+</ul>
+<p>📍 <strong>App Lab › deploy › Build › Pipelines › #32</strong></p>
+<p><img src="../../img/13-pipeline-manual-button.png" alt="prod 列中 demo:lancer 的手动按钮" loading="lazy" /></p>
+<p>📍 <strong>App Lab › deploy › Build › Jobs › demo:lancer</strong></p>
+<p><img src="../../img/14-lancer-run-with-variables.png" alt="带变量运行作业：PLAN_SEULEMENT=1" loading="lazy" /></p>
+<h3 id="64-自动接着运行的链条needs">6.4 自动接着运行的链条：<code>needs</code></h3>
+<pre><code class="language-yaml">$[[ inputs.lab ]]:infra:
+  needs: [&quot;$[[ inputs.lab ]]:lancer&quot;]
+$[[ inputs.lab ]]:socle:
+  needs: [&quot;$[[ inputs.lab ]]:infra&quot;, &quot;$[[ inputs.lab ]]:lancer&quot;]
+$[[ inputs.lab ]]:deployer:
+  needs: [&quot;$[[ inputs.lab ]]:socle&quot;, &quot;$[[ inputs.lab ]]:lancer&quot;]
+  environment:
+    name: prod-$[[ inputs.lab ]]
+    action: start
+</code></pre>
+<p>这三个作业没有 <code>when: manual</code>，却也在等待。<code>needs</code> 让每个作业在前一个变绿时开始，所以点击 <code>demo:lancer</code> 就会启动整条链：</p>
+<ol>
+<li><code>demo:infra</code> — Terraform 创建或更新实验室的虚拟机、它的 S3 存储桶，以及它在共享 MySQL 上的数据库。</li>
+<li><code>demo:socle</code> — Ansible 准备虚拟机。</li>
+<li><code>demo:deployer</code> — Ansible 安装 <code>clients/demo/instance.yml</code> 中指定的发布版本并检查它。它的 <code>action: start</code> 会在 <strong>Operate ▸ Environments</strong> 中记录一次真正的部署。</li>
+</ol>
+<p>每个作业还都 <code>needs</code> 了 <code>demo:lancer</code>。在 GitLab 中，<code>needs</code> 还意味着“下载那个作业的制品”，所以每个作业都能拿到 <code>lancer.env</code>。</p>
+<blockquote>
+<p><strong>速查 — 第 6 步</strong></p>
+<ul>
+<li>📍 <strong>在哪里看：</strong> App Lab › deploy › Build › Pipelines › <em>#编号</em>，<code>prod</code> 列（<code>demo:lancer</code> 的 ▸）</li>
+<li>🧩 <strong>模板：</strong> <code>include</code> + <code>inputs: lab: demo</code> 在创建流水线时把每个 <code>$[[ inputs.lab ]]</code> 填好，只填一次</li>
+<li>🖱️ <strong>唯一的手动作业：</strong> <code>when: manual</code> + <code>allow_failure: true</code>；其余作业通过 <code>needs</code> 自动接着运行</li>
+<li>✅ <strong>记住：</strong> <code>$[[ inputs.lab ]]</code> = 创建流水线时，<code>$LAB</code> = 作业运行时</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-7-步--四个文件如何协同工作">第 7 步 — 四个文件如何协同工作</h2>
+<p><img src="../../diagrams/00-whole-chain.zh.svg" alt="完整的交付链" loading="lazy" /></p>
+<p>front 和 back 的文件从不部署。deploy 的文件从不构建。<strong>它们之间唯一的联系，是对 <code>staging.yml</code> 的一行提交。</strong> 这种分工正是整个设计的要点：构建和部署由不同的部分负责，也分别受到检查。</p>
+<hr />
+<h2 id="第-8-步--自己动手试试">第 8 步 — 自己动手试试</h2>
+<p>每个练习只需几分钟。在 <code>devops-lab/</code> 中运行 <code>python status.py --wait</code> 观察结果，或者查看 <strong>Build ▸ Pipelines</strong>。</p>
+<ol>
+<li><strong>添加你的第一个作业。</strong> 在 <code>repos/front</code> 中新建一个分支，并在 <code>.gitlab-ci.yml</code> 末尾加上：<pre><code class="language-yaml">hello:
+  stage: quality
+  image: alpine:3.20
+  script:
+    - echo &quot;Hello from commit $CI_COMMIT_SHORT_SHA on branch $CI_COMMIT_BRANCH&quot;
+</code></pre>
+<pre><code class="language-powershell">cd repos/front
+git switch dev
+git switch -c try-ci
+# 加上这个作业，然后：
+git commit -am &quot;ci: try a hello job&quot;
+git push -u origin try-ci
+</code></pre>
+<code>hello</code> 和 <code>lint</code> 在同一列中并排运行。没有 <code>staging:bump</code> 方框：因为分支不是 <code>dev</code>。之后用 <code>git switch dev</code>、<code>git branch -D try-ci</code> 和 <code>git push origin --delete try-ci</code> 删除这个分支。</li>
+<li><strong>故意弄坏它。</strong> 在同一个分支上，把 <code>hello</code> 的 <code>script:</code> 用 Tab 而不是空格缩进，然后推送。GitLab 会拒绝这个文件，并显示一条标着 “yaml invalid”、没有任何作业的流水线：YAML 错误就是这个样子。</li>
+<li><strong>看一列停下来。</strong> 让 <code>lint</code> 失败（在 <code>script</code> 第一行加上 <code>exit 1</code>）并推送。<code>test:unit</code> 和 <code>image:build</code> 保持灰色：一列只有在前一列变绿后才会开始。</li>
+<li><strong>读一读 GitLab 真正使用的文件。</strong> 在 deploy 项目中打开 <strong>Build ▸ Pipeline editor</strong> 的 <strong>Full configuration</strong> 标签页（📍 App Lab › deploy › Build › Pipeline editor）。你会看到已经粘贴进 <code>ci/labo.yml</code>、并且每个 <code>$[[ inputs.lab ]]</code> 都被替换成 <code>demo</code> 的 <code>.gitlab-ci.yml</code>。</li>
+<li><strong>只看计划，不应用。</strong> 在 deploy 的一条 <code>main</code> 流水线上（其中 <code>demo:lancer</code> 还没运行过），点击这个作业的名字（不是 ▶）。它的页面可以添加变量：添加 <code>PLAN_SEULEMENT</code> = <code>1</code> 并运行。<code>demo:infra</code> 会显示 Terraform 计划，什么都不会改变（教程第 5 课有这个页面的截图）。</li>
+</ol>
+<hr />
+<h2 id="第-9-步--关键字速查表">第 9 步 — 关键字速查表</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>关键字</th>
+<th>含义</th>
+<th>实验环境中的例子</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>workflow: rules</code></td>
+<td>这次推送到底要不要有流水线？</td>
+<td>三个文件都有</td>
+</tr>
+<tr>
+<td><code>stages</code></td>
+<td>各列，按顺序</td>
+<td><code>[quality, test, image, staging]</code></td>
+</tr>
+<tr>
+<td><code>default</code></td>
+<td>复制到每个作业中的设置</td>
+<td><code>tags: [front-runner]</code></td>
+</tr>
+<tr>
+<td><code>stage</code></td>
+<td>作业所在的列</td>
+<td><code>stage: test</code></td>
+</tr>
+<tr>
+<td><code>image</code></td>
+<td>作业运行所在的容器</td>
+<td><code>node:20-alpine</code></td>
+</tr>
+<tr>
+<td><code>image: entrypoint: [&quot;&quot;]</code></td>
+<td>取消镜像自带的启动命令</td>
+<td>Terraform 作业</td>
+</tr>
+<tr>
+<td><code>tags</code></td>
+<td>哪个 runner 可以接这个作业</td>
+<td><code>deploy-runner</code></td>
+</tr>
+<tr>
+<td><code>variables</code></td>
+<td>交给作业的值</td>
+<td><code>IMAGE_SHA_TAG</code></td>
+</tr>
+<tr>
+<td><code>before_script</code> / <code>script</code> / <code>after_script</code></td>
+<td>安装工具 / 做事 / 收尾清理（失败后也会运行）</td>
+<td><code>apk add</code> / <code>sh scripts/…</code> / <code>docker rm</code></td>
+</tr>
+<tr>
+<td><code>rules</code>（作业上）</td>
+<td>只有条件成立时才加入这个作业</td>
+<td><code>dev</code> 上的 <code>staging:bump</code></td>
+</tr>
+<tr>
+<td><code>when: manual</code></td>
+<td>作业等待一次点击</td>
+<td><code>demo:lancer</code></td>
+</tr>
+<tr>
+<td><code>when: never</code></td>
+<td>明确地说“不”</td>
+<td>deploy 的 <code>workflow</code></td>
+</tr>
+<tr>
+<td><code>needs</code></td>
+<td>这些作业一通过就开始，并接收它们的制品</td>
+<td><code>deploy:staging</code></td>
+</tr>
+<tr>
+<td><code>allow_failure</code></td>
+<td>失败不会让流水线失败（或者只对某些退出码如此）</td>
+<td><code>e2e:staging</code>、<code>demo:lancer</code></td>
+</tr>
+<tr>
+<td><code>timeout</code></td>
+<td>超过这个时长就终止作业</td>
+<td><code>prepare: 20m</code></td>
+</tr>
+<tr>
+<td><code>artifacts: paths</code></td>
+<td>作业结束后 GitLab 保留的文件</td>
+<td><code>lancer.env</code>、<code>e2e-results/</code></td>
+</tr>
+<tr>
+<td><code>artifacts: reports: dotenv</code></td>
+<td><code>KEY=value</code> 形式的行变成后续作业的变量</td>
+<td><code>tags.env</code></td>
+</tr>
+<tr>
+<td><code>artifacts: reports: junit</code></td>
+<td>显示在 <strong>Tests</strong> 标签页中的测试结果</td>
+<td><code>e2e-results/junit.xml</code></td>
+</tr>
+<tr>
+<td><code>resource_group</code></td>
+<td>这个组同一时间只运行一个作业</td>
+<td><code>staging</code>、<code>gateway</code>、<code>prod-demo</code></td>
+</tr>
+<tr>
+<td><code>environment</code></td>
+<td>记录一次部署，显示在 <strong>Operate ▸ Environments</strong> 中</td>
+<td><code>staging</code>、<code>prod-demo</code></td>
+</tr>
+<tr>
+<td><code>include</code> + <code>spec: inputs</code></td>
+<td>粘贴一个模板文件并填好它的空白</td>
+<td>带 <code>lab: demo</code> 的 <code>ci/labo.yml</code></td>
+</tr>
+<tr>
+<td><code>.隐藏作业</code> + <code>extends</code></td>
+<td>一个自己永远不会运行的可复用基础</td>
+<td><code>.labo-demo</code></td>
+</tr>
+<tr>
+<td><code>!reference [作业, 键]</code></td>
+<td>复用另一个作业的某个键</td>
+<td><code>!reference [.on-main, rules]</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>GitLab 提供给每个作业、本实验环境用到的变量：<code>CI_COMMIT_BRANCH</code>、<code>CI_COMMIT_TAG</code>、<code>CI_COMMIT_SHORT_SHA</code>、<code>CI_JOB_ID</code>、<code>CI_PIPELINE_SOURCE</code>、<code>CI_OPEN_MERGE_REQUESTS</code>、<code>CI_PROJECT_DIR</code>、<code>CI_REGISTRY</code>、<code>CI_REGISTRY_IMAGE</code>、<code>CI_REGISTRY_USER</code>、<code>CI_REGISTRY_PASSWORD</code>、<code>CI_API_V4_URL</code>。绝不要自己定义它们。</p>
+<p><strong>在 GitLab 中哪里能看到每个关键字的效果：</strong></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>你想检查…</th>
+<th>📍 在哪里</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>流水线、它的各列和作业</td>
+<td>App Lab › <em>仓库</em> › Build › Pipelines</td>
+</tr>
+<tr>
+<td>边输入边检查 YAML 是否有效</td>
+<td>App Lab › <em>仓库</em> › Build › Pipeline editor</td>
+</tr>
+<tr>
+<td>GitLab 真正运行的文件（已粘贴进 include 的内容）</td>
+<td>App Lab › <em>仓库</em> › Build › Pipeline editor › Full configuration</td>
+</tr>
+<tr>
+<td>runner 和它的标签</td>
+<td>Admin › CI/CD › Runners</td>
+</tr>
+<tr>
+<td>作业拿到的变量</td>
+<td>App Lab › deploy › Settings › CI/CD › Variables</td>
+</tr>
+<tr>
+<td>作业推送的镜像</td>
+<td>App Lab › <em>仓库</em> › Deploy › Container registry</td>
+</tr>
+<tr>
+<td>junit 结果</td>
+<td>App Lab › deploy › Build › Pipelines › <em>#编号</em> › Tests</td>
+</tr>
+<tr>
+<td>环境和部署记录</td>
+<td>App Lab › deploy › Operate › Environments</td>
+</tr>
+<tr>
+<td>某个作业的制品</td>
+<td>作业页面右侧的 <strong>Job artifacts</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>启动实验环境、推送以及在终端中跟踪流水线的命令，都在<a href="CHEATSHEET.zh.html">速查表</a>中。</p>
+<hr />
+<h2 id="第-10-步--每个初学者都会犯的错误">第 10 步 — 每个初学者都会犯的错误</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>现象</th>
+<th>原因</th>
+<th>解决办法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>流水线显示 “yaml invalid”，而且没有作业</td>
+<td>用了 Tab，或者缩进错误</td>
+<td>用两个空格；在 <strong>Build ▸ Pipeline editor</strong> 中检查，它会边输入边校验</td>
+</tr>
+<tr>
+<td>推送之后完全没有流水线</td>
+<td>没有一条 <code>workflow</code> 规则匹配（例如一个不以 <code>v</code> 开头的标签）</td>
+<td>从上往下阅读 <code>workflow</code> 规则</td>
+</tr>
+<tr>
+<td>报错说某个作业需要另一个不在流水线中的作业</td>
+<td><code>needs</code> 指向了一个被 <code>rules</code> 从这条流水线中移除的作业</td>
+<td>给这两个作业相同的 <code>rules</code>，就像 <code>.on-main</code> 那样</td>
+</tr>
+<tr>
+<td>作业里什么工具都没装</td>
+<td>每个作业都从一个全新的容器开始</td>
+<td>在 <code>before_script</code> 中安装，或者选一个自带该工具的镜像</td>
+</tr>
+<tr>
+<td>用 <code>export</code> 设置的值在 <code>after_script</code> 中是空的</td>
+<td><code>after_script</code> 运行在一个新的 shell 中</td>
+<td>把这个值放到 <code>variables:</code> 中</td>
+</tr>
+<tr>
+<td>Terraform 作业立刻结束，并打印一段奇怪的用法说明</td>
+<td>运行的是镜像自带的启动命令，而不是脚本</td>
+<td>加上 <code>entrypoint: [&quot;&quot;]</code></td>
+</tr>
+<tr>
+<td>密码出现在日志里</td>
+<td>它被写在了文件里，或者被 <code>echo</code> 打印了出来</td>
+<td>把它存到 <strong>Settings ▸ CI/CD ▸ Variables</strong> 中并设为 masked；绝不要 <code>echo</code> 它</td>
+</tr>
+<tr>
+<td>预发布环境在运行“某个东西”，但没人知道是哪个版本</td>
+<td>镜像名叫 <code>latest</code></td>
+<td>像实验环境那样，用提交来命名镜像（<code>sha-…</code>）</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="在真实项目中">在真实项目中</h2>
+<p>真实的文件遵循同样的结构，只是每样东西都更多。front 和 back 的流水线增加了代码质量和安全扫描，以及在浏览器中运行的测试。deploy 仓库为每个客户实例写一个 <code>include</code>，网站地址类似 <code>https://&lt;client&gt;.example.com</code>。四个独立的 runner 取代了实验环境中唯一的那个，生产作业运行在一个只有 <code>main</code> 才能使用的受保护 runner 上。如果你能读懂实验环境的这四个文件，你就能读懂那些文件：关键字是一样的。</p>
+
+<footer>由 <code>docs/local/GITLAB-CI.zh.md</code> 生成。请修改 Markdown 文件，然后重新运行 <code>python docs/html/build_html.py</code>。</footer>
+</main>
+</div>
+</body>
+</html>

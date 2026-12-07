@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>网关：导览</title>
+<style>
+:root { --fg:#1f2328; --muted:#59636e; --line:#d1d9e0; --soft:#f6f8fa; --accent:#0969da; --quote:#eef6ff; }
+* { box-sizing: border-box; }
+html { scroll-padding-top: 16px; }
+body { margin: 0; color: var(--fg); background: #fff; line-height: 1.75; font-size: 16px;
+  font-family: -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC",
+  "Helvetica Neue", Arial, sans-serif; }
+.layout { display: flex; max-width: 1400px; margin: 0 auto; }
+nav.toc { position: sticky; top: 0; align-self: flex-start; width: 270px; flex: none; max-height: 100vh; overflow: auto;
+  padding: 24px 16px 24px 24px; font-size: 14px; border-right: 1px solid var(--line); }
+nav.toc .home { display: block; margin-bottom: 12px; font-weight: 600; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; }
+nav.toc li { margin: 4px 0; line-height: 1.45; }
+nav.toc a { color: var(--muted); text-decoration: none; }
+nav.toc a:hover { color: var(--accent); }
+main { flex: 1; min-width: 0; padding: 24px 48px 64px; max-width: 1100px; }
+h1, h2, h3, h4 { line-height: 1.35; margin: 1.6em 0 .6em; }
+h1 { font-size: 2em; margin-top: .4em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h2 { font-size: 1.5em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h3 { font-size: 1.25em; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+p, ul, ol, blockquote, pre, .table { margin: 0 0 1em; }
+code { font-family: Consolas, "SFMono-Regular", Menlo, "Microsoft YaHei", monospace; font-size: .88em;
+  background: rgba(175,184,193,.2); padding: .15em .35em; border-radius: 5px; }
+pre { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow: auto;
+  line-height: 1.5; }
+pre code { background: none; padding: 0; font-size: .86em; }
+blockquote { margin-left: 0; padding: 10px 16px; background: var(--quote); border-left: 4px solid var(--accent);
+  border-radius: 0 8px 8px 0; }
+blockquote > :last-child { margin-bottom: 0; }
+.table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .95em; }
+th, td { border: 1px solid var(--line); padding: 6px 12px; vertical-align: top; text-align: left; }
+th { background: var(--soft); font-weight: 600; }
+tr:nth-child(2n) td { background: #fbfcfd; }
+img { max-width: 100%; height: auto; }
+p > img:only-child { display: block; margin: 8px auto; border: 1px solid var(--line); border-radius: 10px; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
+@media (max-width: 900px) { nav.toc { display: none; } main { padding: 16px 20px 48px; } }
+@media print { nav.toc { display: none; } main { max-width: none; padding: 0; } a { color: inherit; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc"><a class="home" href="../index.html">← 全部指南</a>
+<ol>
+<li><a href="#第-1-步--为什么只要一扇门">第 1 步 — 为什么只要一扇门？</a></li>
+<li><a href="#第-2-步--四扇门">第 2 步 — 四扇门</a></li>
+<li><a href="#第-3-步--阅读-haproxycfg">第 3 步 — 阅读 haproxy.cfg</a></li>
+<li><a href="#第-4-步--一个名字如何通往网关">第 4 步 — 一个名字如何通往网关</a></li>
+<li><a href="#第-5-步--https-和证书">第 5 步 — HTTPS 和证书</a></li>
+<li><a href="#第-6-步--gatewayapply-的五个步骤">第 6 步 — gateway:apply 的五个步骤</a></li>
+<li><a href="#第-7-步--配置从哪里来">第 7 步 — 配置从哪里来</a></li>
+<li><a href="#第-8-步--通过网关的-ssh">第 8 步 — 通过网关的 SSH</a></li>
+<li><a href="#第-9-步--观察网关">第 9 步 — 观察网关</a></li>
+<li><a href="#第-10-步--日常任务">第 10 步 — 日常任务</a></li>
+<li><a href="#第-11-步--自己动手试试">第 11 步 — 自己动手试试</a></li>
+<li><a href="#第-12-步--术语">第 12 步 — 术语</a></li>
+<li><a href="#第-13-步--每个初学者都会犯的错误">第 13 步 — 每个初学者都会犯的错误</a></li>
+<li><a href="#在真实项目中">在真实项目中</a></li>
+</ol>
+</nav>
+<main>
+<h1 id="网关导览">网关：导览</h1>
+<p><a href="../../local/GATEWAY.md">English</a> · <strong>中文</strong> · 返回<a href="TUTORIAL.zh.html">教程</a></p>
+<p>实验环境的每个网站，以及实验室的服务器，都要通过<strong>一扇门</strong>访问：容器 <code>app-gateway</code>，里面运行着 <strong>HAProxy</strong>。<a href="TUTORIAL.zh.html">教程第 10 课</a>从外部展示了它：打开一个页面、看状态页、停掉一个站点。本指南把它打开来看：逐行阅读配置，一个名字如何通往一个站点，HTTPS 和它的证书如何工作，SSH 如何穿过它，以及作业 <code>gateway:apply</code> 的五个步骤做了什么。你不需要任何网络基础。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>什么</th>
+<th>在哪里</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>容器</td>
+<td><code>app-gateway</code>，镜像 <code>haproxy:3.0-alpine</code>，随 Docker 自动重启</td>
+</tr>
+<tr>
+<td>它的配置和证书</td>
+<td>Docker 卷 <code>app-gateway-conf</code>（<code>haproxy.cfg</code>、<code>site.pem</code>）</td>
+</tr>
+<tr>
+<td>它和各站点共用的网络</td>
+<td><code>app-edge</code></td>
+</tr>
+<tr>
+<td>谁写配置</td>
+<td><code>repos/deploy/scripts/gateway-render.sh</code></td>
+</tr>
+<tr>
+<td>谁应用配置</td>
+<td><code>repos/deploy/scripts/gateway-apply.sh</code>，由作业 <code>gateway:apply</code> 在 <code>main</code> 的每条流水线上运行</td>
+</tr>
+<tr>
+<td>实验环境的证书颁发机构</td>
+<td><code>devops-lab/secrets/gateway_ca.crt</code>（和 <code>.key</code>），CI/CD 变量 <code>GATEWAY_CA_CERT</code> / <code>GATEWAY_CA_KEY</code></td>
+</tr>
+<tr>
+<td>状态页</td>
+<td>http://localhost:8404</td>
+</tr>
+</tbody>
+</table></div>
+<p><img src="../../diagrams/gateway-01-routes.zh.svg" alt="一个网关，四扇门" loading="lazy" /></p>
+<p><strong>怎么读这份指南。</strong> 流程图使用教程的配色（黄色：你，灰色：网关，蓝色：站点，绿色：服务器或受信任的东西，红色：拒绝）。每一步都以一个<strong>速查</strong>框结束；第 12 步和第 13 步汇总全部内容。</p>
+<hr />
+<h2 id="第-1-步--为什么只要一扇门">第 1 步 — 为什么只要一扇门？</h2>
+<p>如果没有网关，每个站点都要在你的电脑上发布自己的端口：预发布环境用 8081，实验室用 8082，实验室的服务器用 2222，以此类推。每个新站点都意味着要记住一个新端口，而且每个站点都得自己处理 HTTPS。</p>
+<p>有了网关：</p>
+<ul>
+<li><strong>一个入口。</strong> 只有网关为各个站点发布端口。站点和实验室的服务器<strong>一个端口都不</strong>发布：它们在私有的 Docker 网络上，除了通过网关，你的电脑访问不到它们。</li>
+<li><strong>用名字代替端口。</strong> <code>https://staging.localhost</code> 和 <code>https://demo.localhost</code> 都用 443 端口；你输入的<strong>名字</strong>决定请求去哪里。</li>
+<li><strong>HTTPS 集中在一处。</strong> 只有网关持有证书和它的私钥。网关后面的站点在私有网络上使用普通 HTTP。</li>
+<li><strong>一个地方就能看清。</strong> 每个请求都经过网关，所以它的日志和状态页能显示整个实验环境。</li>
+</ul>
+<p>接收请求、再把它们交给正确服务器的程序叫作<strong>反向代理（reverse proxy）</strong>。HAProxy 是很常见的一种；真实项目经常把它运行在防火墙上。</p>
+<blockquote>
+<p><strong>速查 — 第 1 步</strong></p>
+<ul>
+<li>🚪 <strong>一扇门</strong>：只有 <code>app-gateway</code> 发布端口；站点一个都不发布</li>
+<li>🏷️ <strong>按名字</strong>：你输入的主机名决定去哪个站点</li>
+<li>🔐 <strong>HTTPS</strong>：在网关结束，只有网关持有证书</li>
+<li>✅ <strong>记住</strong>：网关是一个反向代理：先接收，再转交</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-2-步--四扇门">第 2 步 — 四扇门</h2>
+<p>网关发布四个端口，全都在 <code>127.0.0.1</code> 上（只有你的电脑能访问）：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>端口</th>
+<th>配置中的名字</th>
+<th>它做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>80</td>
+<td><code>frontend http</code></td>
+<td>对每个请求都回答一个重定向，指向同一地址的 HTTPS 版本（<code>301</code>）</td>
+</tr>
+<tr>
+<td>443</td>
+<td><code>frontend https</code></td>
+<td>结束 HTTPS，读取主机名，把请求交给对应的站点</td>
+</tr>
+<tr>
+<td>2222</td>
+<td><code>listen ssh-demo</code></td>
+<td>把原始 TCP 转发给实验室虚拟机的 SSH 服务 <code>app-demo-vm:22</code></td>
+</tr>
+<tr>
+<td>8404</td>
+<td><code>frontend stats</code></td>
+<td>状态页，只读</td>
+</tr>
+</tbody>
+</table></div>
+<p>从网关网络上的一个容器发出请求，得到的真实回答：</p>
+<pre><code>https://staging.localhost/versions → {&quot;front&quot;:&quot;sha-ce78123c&quot;,&quot;back&quot;:&quot;sha-d07c2d11&quot;,&quot;database&quot;:&quot;ok&quot;,&quot;environment&quot;:&quot;staging&quot;}
+https://localhost/                 → 404 &quot;No site is published under this name.&quot;
+http://staging.localhost/          → 301 https://staging.localhost/
+</code></pre>
+<blockquote>
+<p><strong>速查 — 第 2 步</strong></p>
+<ul>
+<li>🌐 <strong>80</strong> → 重定向 · <strong>443</strong> → 各个站点 · <strong>2222</strong> → 实验室的 SSH · <strong>8404</strong> → 状态页</li>
+<li>✅ <strong>记住</strong>：每个端口都只监听 <code>127.0.0.1</code>：你网络中的其他人访问不到实验环境</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-3-步--阅读-haproxycfg">第 3 步 — 阅读 <code>haproxy.cfg</code></h2>
+<p>网关的全部配置大约 90 行，由 <code>gateway-render.sh</code> 生成。你可以在 Git Bash 中、在 <code>repos/deploy</code> 里自己打印出来：<code>sh scripts/gateway-render.sh</code>（<a href="GATEWAY-RENDER.zh.html">写出网关的配置</a>讲解这个脚本本身）。HAProxy 的文件由若干<strong>段</strong>（section）组成：行首一个关键字，后面跟着缩进的设置。</p>
+<h3 id="global-和-defaults"><code>global</code> 和 <code>defaults</code></h3>
+<pre><code>global
+    log stdout format raw local0 info
+defaults
+    log global
+    timeout connect 2s
+    timeout client 60s
+    timeout server 60s
+    default-server inter 1s fall 2 rise 2
+    option redispatch
+    retries 2
+</code></pre>
+<ul>
+<li><code>log stdout</code>：每个请求都写到容器的输出中，所以 <code>docker logs app-gateway</code> 能显示它。</li>
+<li>三个超时：连接站点最多 2 秒，任何一边沉默 60 秒后关闭连接。一个卡住的站点不会永远占着访客，一个刚刚停掉的副本也会很快被放弃。</li>
+<li><code>default-server inter 1s fall 2 rise 2</code>：每个服务器（站点的每个副本）<strong>每秒</strong>检查一次；连续 <strong>2</strong> 次检查失败就算下线，连续 2 次成功又算上线。</li>
+<li><code>option redispatch</code> + <code>retries 2</code>：如果某个请求连接一个副本失败，就改送给<strong>另一个</strong>副本，最多两次。</li>
+</ul>
+<h3 id="resolvers-docker按名字找到站点"><code>resolvers docker</code>：按名字找到站点</h3>
+<pre><code>resolvers docker
+    nameserver dns 127.0.0.11:53
+    hold valid 5s
+</code></pre>
+<p>站点是其他容器。每次部署重新创建它们时，它们的<strong>地址</strong>都会变；它们的<strong>名字</strong>不会变。<code>127.0.0.11</code> 是 Docker 在网络内部自己的域名服务器。有了这一段，HAProxy 会一次又一次地问它（<code>hold valid 5s</code>）：重新创建的容器几秒钟内就能被找到，网关不需要任何改动。</p>
+<h3 id="两扇网页之门">两扇网页之门</h3>
+<pre><code>frontend http
+    mode http
+    bind :80
+    http-request redirect scheme https code 301
+
+frontend https
+    mode http
+    bind :443 ssl crt /usr/local/etc/haproxy/site.pem alpn h2,http/1.1
+    option forwardfor
+    http-request set-header X-Forwarded-Proto https
+    use_backend staging if { req.hdr(host),host_only -i staging.localhost }
+    use_backend lab-demo if { req.hdr(host),host_only -i demo.localhost }
+    default_backend no-site
+</code></pre>
+<ul>
+<li><strong>frontend</strong> 是一扇负责接收的门。<code>bind :80</code> = 监听 80 端口。</li>
+<li>80 端口只做重定向（<code>301</code> = “永久移动”）：浏览器会通过 HTTPS 重新访问。</li>
+<li><code>bind :443 ssl crt …/site.pem</code>：在 443 端口上，用 <code>site.pem</code> 中保存的证书和私钥进行 TLS 通信。HTTPS 就在这里<strong>结束</strong>。<code>alpn h2,http/1.1</code> 允许使用浏览器更喜欢的 HTTP/2。</li>
+<li><code>option forwardfor</code> 和 <code>X-Forwarded-Proto https</code> 告诉站点是谁发起的请求、请求是通过 HTTPS 来的，因为站点本身只看到来自网关的普通 HTTP。</li>
+<li><code>use_backend staging if { req.hdr(host),host_only -i staging.localhost }</code>：读取请求的 <code>Host</code> 头（访客输入的名字），去掉端口（<code>host_only</code>），不区分大小写地比较（<code>-i</code>）。如果是 <code>staging.localhost</code>，就把请求交给 backend <code>staging</code>。</li>
+<li><code>default_backend no-site</code>：其他任何名字都交给 <code>no-site</code>。</li>
+</ul>
+<h3 id="backend请求被送到哪里">backend：请求被送到哪里</h3>
+<pre><code>backend no-site
+    http-request return status 404 content-type &quot;text/plain&quot; string &quot;No site is published under this name.\n&quot;
+
+backend staging
+    mode http
+    balance roundrobin
+    retry-on conn-failure empty-response
+    http-request disable-l7-retry unless METH_GET
+    server-template front 8 app-staging-front:3000 check resolvers docker init-addr none
+</code></pre>
+<p><code>backend lab-demo</code> 也一样，只是换成 <code>app-prod-demo-front:3000</code>。</p>
+<ul>
+<li><strong>backend</strong> 是请求被送去的地方。<code>no-site</code> 哪里都不送：它自己回答 <code>404</code>，所以不会意外地提供任何内容。</li>
+<li><code>server-template front 8 app-staging-front:3000</code>：最多 <strong>8 个服务器</strong> <code>front1</code> … <code>front8</code>，由 Docker 的 DNS 为 <code>app-edge</code> 上的名字 <code>app-staging-front</code> 返回的每个副本填充，端口 3000。一个站点可以运行多个 front 副本，网关不需要新加一行就能跟上。后面没有副本的位置在状态页上显示为 <code>MAINT (resolution)</code>。</li>
+<li><code>balance roundrobin</code>：请求轮流分给各个副本。</li>
+<li><code>check</code>：网关每秒敲一次每个副本的门。不回应的副本不会收到请求；一个副本都不回应的站点，访客会很快得到 <code>503</code>，而不是一直等。</li>
+<li><code>retry-on conn-failure empty-response</code>：当某个副本拒绝连接，或者没有回答就关闭了连接，网关会尝试另一个副本。<code>http-request disable-l7-retry unless METH_GET</code> 把这第二次尝试限制在 <code>GET</code> 和 <code>HEAD</code> 上，它们发送两次也是安全的：表单（<code>POST</code>）永远不会被发送两次。</li>
+<li><code>init-addr none</code>：即使站点还不存在也照样启动，第一次时正是这种情况。</li>
+</ul>
+<p><strong>这些规则带来的变化，实测结果。</strong> 在负载测试运行时停掉实验室 front 的一个副本。加这些规则之前：966 个请求中有 6 个失败，并且有大约 10 秒的低谷。加了之后：1427 个请求中 0 个失败，没有低谷。<a href="SCALING.zh.html">扩缩容指南</a>会运行这些副本和负载测试。</p>
+<h3 id="ssh-和状态页">SSH 和状态页</h3>
+<pre><code>listen ssh-demo
+    mode tcp
+    bind :2222
+    timeout client 1h
+    timeout server 1h
+    server vm app-demo-vm:22 resolvers docker init-addr none
+
+frontend stats
+    bind :8404
+    stats enable
+    stats uri /
+    stats refresh 5s
+</code></pre>
+<ul>
+<li><code>listen</code> 是把 frontend 和 backend 合在一起的一段。<code>mode tcp</code>：HAProxy 不读取经过的内容；它只把字节从 2222 端口搬到虚拟机的 22 端口（第 8 步）。</li>
+<li>超时是一小时：Ansible 的某个任务可能让它的 SSH 连接沉默很久。</li>
+<li><code>stats</code>：8404 端口上的状态页，每 5 秒刷新一次。</li>
+</ul>
+<blockquote>
+<p><strong>速查 — 第 3 步</strong></p>
+<ul>
+<li>📄 <strong>段：</strong><code>global</code>、<code>defaults</code>、<code>resolvers</code>、<code>frontend</code>（接收）、<code>backend</code>（送往）、<code>listen</code>（两者合一）</li>
+<li>🏷️ <strong>路由：</strong><code>use_backend &lt;站点&gt; if { req.hdr(host),host_only -i &lt;名字&gt; }</code></li>
+<li>🧩 <strong>server-template front 8</strong>：每个站点最多 8 个副本，轮流分配（<code>roundrobin</code>）</li>
+<li>🩺 <strong>check</strong> 每秒一次：不回应的副本不会收到请求；失败的 <code>GET</code> 会在另一个副本上重试</li>
+<li>✅ <strong>记住</strong>：绝不在网关上修改这个文件；下一条流水线会覆盖它</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-4-步--一个名字如何通往网关">第 4 步 — 一个名字如何通往网关</h2>
+<ol>
+<li><strong>名字变成地址。</strong> 对浏览器来说，每个以 <code>.localhost</code> 结尾的名字都表示“这台电脑”（<code>127.0.0.1</code>）。所以 <code>staging.localhost</code> 和 <code>demo.localhost</code> 不需要任何 DNS 记录。</li>
+<li><strong>地址通往网关。</strong> <code>127.0.0.1</code> 的 443 端口由 <code>app-gateway</code> 发布。</li>
+<li><strong>TLS 检查名字。</strong> 在任何页面之前，浏览器和网关先商定加密方式。浏览器发送它想要的名字（这叫作 <strong>SNI</strong>），并检查证书是否对这个名字有效（第 5 步）。</li>
+<li><strong>名字选择站点。</strong> TLS 建立之后，请求在它的 <code>Host</code> 头中再次带上这个名字，<code>use_backend</code> 据此选择站点。</li>
+</ol>
+<p>不是浏览器的程序不知道 <code>.localhost</code> 的规则，所以流水线的作业要说明网关在哪里：<code>scripts/lib.sh</code> 中的 <code>curl --resolve staging.localhost:443:127.0.0.1</code>，以及在实验室最后检查之前加到 <code>/etc/hosts</code> 中的一行 <code>127.0.0.1 demo.localhost</code>。在真实项目中，这件事由 DNS 记录来完成。</p>
+<blockquote>
+<p><strong>速查 — 第 4 步</strong></p>
+<ul>
+<li>🧭 <strong>.localhost</strong> → 在浏览器中就是 <code>127.0.0.1</code>，不需要 DNS</li>
+<li>🔎 <strong>SNI</strong>（在 TLS 中）和 <strong>Host</strong>（在 HTTP 中）都带着你输入的名字</li>
+<li>✅ <strong>记住</strong>：在浏览器之外，要告诉程序这个名字在哪里（<code>--resolve</code>、<code>/etc/hosts</code>）</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-5-步--https-和证书">第 5 步 — HTTPS 和证书</h2>
+<p><img src="../../diagrams/gateway-03-certificate.zh.svg" alt="实验环境中的 HTTPS：谁签发，谁检查" loading="lazy" /></p>
+<p>当一个 HTTPS 站点的<strong>证书</strong>是由浏览器已经信任的<strong>颁发机构</strong>签发的，浏览器才会信任这个站点。公开的网站使用公开的颁发机构。实验环境做不到这一点（<code>.localhost</code> 名字不属于任何人），所以它有<strong>自己的颁发机构</strong>，只为这个实验环境而建：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th></th>
+<th>实验环境的颁发机构</th>
+<th>站点证书</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>名字</td>
+<td><code>CN=App Lab local CA</code></td>
+<td><code>CN=staging.localhost</code></td>
+</tr>
+<tr>
+<td>有效期</td>
+<td>10 年（到 2036 年）</td>
+<td>1 年，剩余不到 30 天时由作业更新</td>
+</tr>
+<tr>
+<td>覆盖的名字</td>
+<td>（用来签发别的证书）</td>
+<td><code>staging.localhost</code>、<code>demo.localhost</code>、<code>localhost</code>、<code>127.0.0.1</code></td>
+</tr>
+<tr>
+<td>公开部分</td>
+<td><code>secrets/gateway_ca.crt</code></td>
+<td>在网关上的 <code>site.pem</code> 中</td>
+</tr>
+<tr>
+<td>私钥</td>
+<td><code>secrets/gateway_ca.key</code> 和受保护的 CI/CD 变量 <code>GATEWAY_CA_KEY</code></td>
+<td>由作业生成，<strong>只</strong>保存在网关上</td>
+</tr>
+</tbody>
+</table></div>
+<p>从网关网络上的一个容器读取真实的证书：</p>
+<pre><code>subject=CN=staging.localhost
+issuer=CN=App Lab local CA
+notAfter=Nov 30 15:34:32 2027 GMT
+X509v3 Subject Alternative Name:
+    DNS:staging.localhost, DNS:demo.localhost, DNS:localhost, IP Address:127.0.0.1
+</code></pre>
+<p><strong>为什么浏览器会警告。</strong> 你的浏览器不认识 “App Lab local CA”，所以第一次会显示警告；点 <strong>高级 › 继续</strong> 即可访问。要让你的 Windows 账户（Chrome 和 Edge）信任实验环境的颁发机构，只需执行一次：</p>
+<pre><code class="language-powershell">certutil -addstore -user Root secrets\gateway_ca.crt
+</code></pre>
+<p>用 <code>certutil -delstore -user Root &quot;App Lab local CA&quot;</code> 撤销。实验环境中没有任何地方要求你这么做。</p>
+<p><strong>为什么未知的名字在 404 之前就失败了。</strong> 证书只列出了四个名字。对于任何其他名字，例如 <code>nothing.localhost</code>，TLS 检查在网关能回答之前就失败了，<code>curl</code> 以退出码 60 停止。<code>https://localhost/</code> 在名单中，所以它能到达网关自己的 <code>404</code>。</p>
+<blockquote>
+<p><strong>速查 — 第 5 步</strong></p>
+<ul>
+<li>🏛️ <strong>颁发机构：</strong><code>App Lab local CA</code>，10 年；它的私钥只在 <code>gateway:apply</code> 中用于签名</li>
+<li>📜 <strong>站点证书</strong>：4 个名字，1 年，剩余不到 30 天时自动更新</li>
+<li>⚠️ <strong>浏览器警告</strong>：是预期的；<code>certutil -addstore -user Root secrets\gateway_ca.crt</code> 可以消除它</li>
+<li>✅ <strong>记住</strong>：证书中没有的名字会在 TLS 阶段失败，到不了任何路由</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-6-步--gatewayapply-的五个步骤">第 6 步 — <code>gateway:apply</code> 的五个步骤</h2>
+<p><img src="../../diagrams/gateway-02-apply.zh.svg" alt="gateway:apply 的五个步骤" loading="lazy" /></p>
+<p>这个作业在 <code>main</code> 的每条流水线上、在部署预发布环境之前运行 <code>scripts/gateway-apply.sh</code>（<a href="GATEWAY-APPLY.zh.html">让网关保持最新</a>用真实日志跟随它）。它描述的是一个<strong>结果</strong>，而不是一串操作，所以再运行一次什么都不会改变：</p>
+<ol>
+<li><strong>网络</strong>：如果 <code>app-edge</code> 不存在，就创建它。</li>
+<li><strong>证书</strong>：只有在以下情况才生成新证书：还没有证书、名字列表变了、由别的颁发机构签发、或者 30 天内到期。否则显示 <code>certificate: kept</code>。</li>
+<li><strong>配置</strong>：用 <code>gateway-render.sh</code> 写出文件，然后让 HAProxy 在不启动的情况下<strong>检查</strong>它（<code>haproxy -c</code>）。被 HAProxy 拒绝的文件永远不会替换当前的配置，作业以 <code>HAProxy refuses this configuration: the gateway keeps the one it has.</code> 失败。内容相同的文件显示 <code>configuration: unchanged</code>。</li>
+<li><strong>容器</strong>：如果它在用同样的镜像和同样的端口运行，就<strong>重新加载</strong>它（<code>docker kill -s HUP</code>）：HAProxy 读取新文件，但不切断已经打开的连接，例如某次部署的 SSH 会话。如果端口变了（新实验室、另一个 <code>ssh_port</code>），就<strong>重新创建</strong>它：容器发布的端口在创建时就固定了。正在使用的端口保存在容器的一个标签 <code>app.gateway.ports</code> 中。</li>
+<li><strong>检查</strong>：请求 <code>https://127.0.0.1/</code>（必须是网关自己的 <code>404</code>，且证书有效），请求 <code>http://staging.localhost/</code>（必须是指向 HTTPS 的 <code>301</code>），并请求每个主机名（必须有路由：<code>200</code>，或者站点还没部署时的 <code>503</code>）。</li>
+</ol>
+<p>这个作业使用 <code>resource_group: gateway</code>（<a href="GITLAB-CI.zh.html">流水线指南</a>第 5.6 步）：两条流水线永远不会同时修改网关。</p>
+<blockquote>
+<p><strong>速查 — 第 6 步</strong></p>
+<ul>
+<li>🪜 <strong>5 步</strong>：网络 → 证书 → 配置（经过检查）→ 容器（重新加载或重新创建）→ 检查</li>
+<li>🛡️ <strong>被拒绝的文件</strong>：网关保留它当前的配置</li>
+<li>🔄 <strong>重新加载</strong>：已打开的连接不受影响；<strong>重新创建</strong>：只在端口变化时</li>
+<li>✅ <strong>记住：</strong>“Nothing changed.” 是一次运行的正常结尾</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-7-步--配置从哪里来">第 7 步 — 配置从哪里来</h2>
+<p><code>gateway-render.sh</code> 只读取两样东西：</p>
+<ul>
+<li>deploy 仓库 <code>.gitlab-ci.yml</code> 中的 <code>STAGING_HOST</code>（<code>staging.localhost</code>）：一条通往 <code>app-staging-front</code> 的路由。</li>
+<li>每个 <code>clients/&lt;lab&gt;/instance.yml</code>：它的 <code>host</code> 生成一条通往 <code>app-prod-&lt;lab&gt;-front</code> 的网页路由，它的 <code>ssh_port</code> 生成一条通往 <code>app-&lt;lab&gt;-vm</code> 的 SSH 路由。</li>
+</ul>
+<p>不管有多少个副本，每条网页路由都有同样的 8 个位置（<code>server-template front 8</code>，<code>scripts/lib.sh</code> 中的 <code>GATEWAY_SLOTS=8</code>）：副本是在网关运行时按名字找到的，所以启动或停掉一个副本从来不会改变配置。这也是 <code>validate</code> 拒绝大于 8 的 <code>max_replicas</code> 的原因。</p>
+<p>所以<strong>新增一个实验室会自动加上它的两条路由</strong>，证书也会同时加上它的新名字。没有人需要为它写一行 HAProxy 配置。</p>
+<p><code>validate</code> 在任何东西到达网关之前，就用 HAProxy 检查生成的文件，并拒绝主机名或端口相同的两个实验室（<a href="DEPLOY.zh.html">deploy 仓库指南</a>第 3 步）。</p>
+<blockquote>
+<p><strong>速查 — 第 7 步</strong></p>
+<ul>
+<li>🧾 <strong>输入：</strong><code>STAGING_HOST</code> + 每个 <code>instance.yml</code>（<code>host</code>、<code>ssh_port</code>）</li>
+<li>➕ <strong>新实验室</strong>：新的网页路由、新的 SSH 端口、证书中的新名字，全部来自一个文件</li>
+<li>✅ <strong>记住</strong>：要修改一条路由，就修改 <code>instance.yml</code>，而不是网关</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-8-步--通过网关的-ssh">第 8 步 — 通过网关的 SSH</h2>
+<p>实验室的虚拟机不发布任何端口。要访问它的 SSH 服务，你和流水线都连接<strong>网关的 2222 端口</strong>，网关把字节搬到 <code>app-demo-vm:22</code>：</p>
+<pre><code class="language-powershell">ssh -i secrets/lab_ssh_key -p 2222 deploy@127.0.0.1
+</code></pre>
+<ul>
+<li><code>mode tcp</code>：网关读不懂 SSH 会话；它只是转发。登录仍然发生在你的密钥和服务器之间。</li>
+<li>Ansible 也走这扇门：<code>prod-chaine.sh</code> 写出的清单是 <code>ansible_host=127.0.0.1 ansible_port=2222</code>。</li>
+<li>虚拟机被重新创建后，它的<strong>主机密钥</strong>会变，<code>ssh</code> 会警告你。用 <code>ssh-keygen -R &quot;[127.0.0.1]:2222&quot;</code> 忘掉旧的密钥。</li>
+</ul>
+<blockquote>
+<p><strong>速查 — 第 8 步</strong></p>
+<ul>
+<li>🔑 <strong>SSH：</strong><code>127.0.0.1:2222</code> → 网关 → <code>app-demo-vm:22</code></li>
+<li>📦 <strong>mode tcp</strong>：只转发字节；网关读不懂会话</li>
+<li>✅ <strong>记住</strong>：每台实验室虚拟机对应网关的一个端口（<code>instance.yml</code> 中的 <code>ssh_port</code>）</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-9-步--观察网关">第 9 步 — 观察网关</h2>
+<h3 id="状态页">状态页</h3>
+<p>打开 http://localhost:8404 。每一块是一个 frontend 或一个 backend；backend 中的每一行是一个服务器。绿色表示 <code>UP</code>。同一个页面的表格形式：<code>http://localhost:8404/;csv</code>。真实的状态，预发布环境的 front 有一个副本，实验室的有两个：</p>
+<pre><code>staging,front1,UP
+staging,front2,MAINT (resolution)
+…                                     (front3 到 front8：一样)
+lab-demo,front1,UP
+lab-demo,front2,UP
+lab-demo,front3,MAINT (resolution)
+…                                     (front4 到 front8：一样)
+ssh-demo,vm,no check
+</code></pre>
+<p><code>MAINT (resolution)</code> 是一个空位置：后面没有副本，没有任何问题。SSH 显示 <code>no check</code> 是正常的：TCP 路由没有健康检查。</p>
+<h3 id="日志">日志</h3>
+<p><code>docker logs --tail 20 app-gateway</code> 每个请求打印一行。一行真实的日志：</p>
+<pre><code>172.27.0.1:43698 [01/Dec/2026:09:45:37.940] https~ staging/front1 0/0/0/17/17 303 157 … &quot;POST https://staging.localhost/documents HTTP/2.0&quot;
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>部分</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>172.27.0.1:43698</code></td>
+<td>谁发起的请求：Docker 给来自你电脑的连接分配的地址</td>
+</tr>
+<tr>
+<td><code>[01/Dec/2026:09:45:37.940]</code></td>
+<td>什么时候</td>
+</tr>
+<tr>
+<td><code>https~</code></td>
+<td>frontend；<code>~</code> 表示连接是 HTTPS</td>
+</tr>
+<tr>
+<td><code>staging/front1</code></td>
+<td>选中的 backend 和服务器：预发布环境 front 的第一个副本</td>
+</tr>
+<tr>
+<td><code>0/0/0/17/17</code></td>
+<td>以毫秒计的时间；最后一个是总时间：17 毫秒</td>
+</tr>
+<tr>
+<td><code>303</code></td>
+<td>回答的状态码（这里是提交表单后的重定向）</td>
+</tr>
+<tr>
+<td><code>157</code></td>
+<td>返回的字节数</td>
+</tr>
+<tr>
+<td><code>&quot;POST … HTTP/2.0&quot;</code></td>
+<td>请求本身</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p><strong>速查 — 第 9 步</strong></p>
+<ul>
+<li>📊 <strong>状态</strong>：http://localhost:8404 （绿色 = 在线），<code>/;csv</code> 是表格形式</li>
+<li>📜 <strong>日志：</strong><code>docker logs --tail 20 app-gateway</code>：谁、何时、哪个站点、多久、什么状态码</li>
+<li>✅ <strong>记住</strong>：frontend 名字后面的 <code>~</code> = HTTPS</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-10-步--日常任务">第 10 步 — 日常任务</h2>
+<ul>
+<li><strong>发布一个新实验室</strong>：加上它的 <code>instance.yml</code>，用一个新的 <code>host</code> 和 <code>ssh_port</code>（见 <a href="DEPLOY.zh.html">deploy 仓库指南</a>第 8 步）。网关会在 <code>main</code> 的下一条流水线上跟上。</li>
+<li><strong>修改实验室的 SSH 端口</strong>：修改 <code>ssh_port</code>，推送到 <code>main</code>。网关会被重新创建（大约一秒没有 SSH）；虚拟机本身不受影响。</li>
+<li><strong>查明某个站点为什么回答 503</strong>：看状态页。如果这个站点没有一行是绿色的，说明它所有的副本都停了或者没有回应：<code>docker ps</code>，再看站点自己的日志。</li>
+<li><strong>让实验室的 front 运行更多副本</strong>：在它的 <code>instance.yml</code> 中设置 <code>replicas</code>；网关什么都不用改，它会自己找到新的副本（<a href="SCALING.zh.html">扩缩容指南</a>）。</li>
+<li><strong>更新证书</strong>：什么都不用做。剩余不到 30 天时，<code>gateway:apply</code> 会更新它。</li>
+<li><strong>修改 HAProxy 的行为</strong>（某个超时、某个响应头）：修改 <code>scripts/gateway-render.sh</code>，推送到 <code>main</code>。<code>validate</code> 检查它，然后 <code>gateway:apply</code> 应用它。</li>
+</ul>
+<blockquote>
+<p><strong>速查 — 第 10 步</strong></p>
+<ul>
+<li>➕ <strong>新实验室</strong> / 🔌 <strong>新端口：</strong><code>instance.yml</code> → 推送到 main</li>
+<li>🩺 <strong>503</strong>：先看状态页，再 <code>docker ps</code></li>
+<li>✅ <strong>记住</strong>：每次修改都要经过仓库和 <code>validate</code></li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-11-步--自己动手试试">第 11 步 — 自己动手试试</h2>
+<p>在 <code>devops-lab</code> 中的 PowerShell 里运行。</p>
+<ol>
+<li><strong>看着一个站点下线。</strong> 保持 http://localhost:8404 打开，运行 <code>docker stop app-staging-front-1</code>，几秒钟内 <code>staging</code> 的 <code>front1</code> 那一行就不再是绿色。https://staging.localhost 回答 <code>503</code>；https://demo.localhost 仍然正常。然后运行 <code>docker start app-staging-front-1</code>。再对实验室两个副本中的一个做同样的事，<code>docker stop app-prod-demo-front-1</code>：<code>lab-demo</code> 只有一行不再是绿色，https://demo.localhost 通过另一个副本继续回答。然后运行 <code>docker start app-prod-demo-front-1</code>。</li>
+<li><strong>读一读</strong>你刚才这些操作的<strong>日志</strong>：<code>docker logs --tail 20 app-gateway</code>。</li>
+<li><strong>像流水线那样询问网关</strong>，从它网络上的一个容器出发，用实验环境的颁发机构检查证书：<pre><code class="language-powershell">docker run --rm --network app-edge -v &quot;${PWD}/secrets/gateway_ca.crt:/ca.crt:ro&quot; alpine:3.20 sh -c &quot;apk add -q --no-cache curl &gt;/dev/null &amp;&amp; curl -s --cacert /ca.crt --connect-to staging.localhost:443:app-gateway:443 https://staging.localhost/versions&quot;
+</code></pre>
+它会打印预发布环境的版本。把两个 <code>staging.localhost</code> 都换成 <code>nothing.localhost</code>，看 <code>curl</code> 在 TLS 阶段失败（没有输出，退出码 60）：这个名字不在证书中。</li>
+<li><strong>读取证书：</strong><pre><code class="language-powershell">docker run --rm --network app-edge alpine:3.20 sh -c &quot;apk add -q --no-cache openssl &gt;/dev/null &amp;&amp; echo | openssl s_client -connect app-gateway:443 -servername demo.localhost 2&gt;/dev/null | openssl x509 -noout -subject -issuer -enddate -ext subjectAltName&quot;
+</code></pre>
+</li>
+<li><strong>打印仓库描述的配置</strong>，在 Git Bash 中，在 <code>repos/deploy</code> 里：<code>sh scripts/gateway-render.sh</code>。找到那两行 <code>use_backend</code>、那两行 <code>server-template front 8</code>，以及 <code>listen ssh-demo</code> 那一段。</li>
+<li><strong>走一走 SSH 这扇门：</strong><code>ssh -i secrets/lab_ssh_key -p 2222 deploy@127.0.0.1 hostname</code> 打印 <code>app-demo</code>。</li>
+</ol>
+<hr />
+<h2 id="第-12-步--术语">第 12 步 — 术语</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>术语</th>
+<th>含义</th>
+<th>在实验环境中</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>反向代理（reverse proxy）</td>
+<td>接收请求、再交给正确服务器的程序</td>
+<td><code>app-gateway</code> 中的 HAProxy</td>
+</tr>
+<tr>
+<td>frontend / backend</td>
+<td>负责接收的门 / 请求被送去的地方</td>
+<td><code>frontend https</code> / <code>backend staging</code></td>
+</tr>
+<tr>
+<td>路由（route）</td>
+<td>一条“这个名字去那个站点”的规则</td>
+<td><code>use_backend … if { … }</code></td>
+</tr>
+<tr>
+<td>Host 头</td>
+<td>访客输入的名字，随每个请求发送</td>
+<td><code>staging.localhost</code></td>
+</tr>
+<tr>
+<td>SNI</td>
+<td>同一个名字，在 TLS 开始时发送</td>
+<td><code>openssl s_client</code> 中的 <code>-servername</code></td>
+</tr>
+<tr>
+<td>TLS / HTTPS</td>
+<td>连接的加密 / 在它之上的 HTTP</td>
+<td>443 端口</td>
+</tr>
+<tr>
+<td>证书（certificate）</td>
+<td>证明某把密钥属于某个名字，由颁发机构签发</td>
+<td><code>site.pem</code></td>
+</tr>
+<tr>
+<td>证书颁发机构</td>
+<td>签发证书的一方；被浏览器信任</td>
+<td><code>App Lab local CA</code></td>
+</tr>
+<tr>
+<td>健康检查（health check）</td>
+<td>定期敲站点的门，看它是否回应</td>
+<td><code>check</code>，每秒一次（<code>inter 1s</code>）</td>
+</tr>
+<tr>
+<td>服务器模板（server template）</td>
+<td>用一行代表多个服务器，由 DNS 返回的结果填充</td>
+<td><code>server-template front 8</code></td>
+</tr>
+<tr>
+<td>重试 / 重新分派（retry / redispatch）</td>
+<td>把失败的请求再发一次，发给另一个副本</td>
+<td><code>retry-on</code>、<code>option redispatch</code>、<code>retries 2</code></td>
+</tr>
+<tr>
+<td>重新加载（reload）</td>
+<td>读取新配置，而不断开已打开的连接</td>
+<td><code>docker kill -s HUP app-gateway</code></td>
+</tr>
+<tr>
+<td>TCP 透传（passthrough）</td>
+<td>只搬运字节，不读取它们</td>
+<td><code>listen ssh-demo</code></td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="第-13-步--每个初学者都会犯的错误">第 13 步 — 每个初学者都会犯的错误</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>现象</th>
+<th>原因</th>
+<th>解决办法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>浏览器提示证书有问题</td>
+<td>它不认识实验环境的颁发机构</td>
+<td>点 <strong>高级 › 继续</strong>，或者信任它一次（第 5 步）</td>
+</tr>
+<tr>
+<td><code>No site is published under this name.</code></td>
+<td>名字拼错了，或者没有任何实验室使用这个名字</td>
+<td>检查 <code>clients/&lt;lab&gt;/instance.yml</code> 中的 <code>host</code></td>
+</tr>
+<tr>
+<td><code>503 Service Unavailable</code></td>
+<td>路由后面站点的所有副本都停了</td>
+<td>先看状态页，再 <code>docker ps</code>；启动站点的容器</td>
+</tr>
+<tr>
+<td>状态页上有 <code>MAINT (resolution)</code> 的行</td>
+<td>空位置：站点运行的副本少于 8 个</td>
+<td>什么都不用做：这是正常的</td>
+</tr>
+<tr>
+<td><code>curl</code> 以退出码 60 结束</td>
+<td>名字不在证书中，或者没有提供 CA 文件</td>
+<td>使用一个已知的名字，并用 <code>--cacert</code> 带上实验环境的颁发机构</td>
+</tr>
+<tr>
+<td>Windows 的 <code>curl</code> 不接受 <code>--cacert</code></td>
+<td>Windows 自带的 <code>curl</code> 用不了这个文件</td>
+<td>在 Linux 容器中运行 <code>curl</code>（第 11 步练习 3）</td>
+</tr>
+<tr>
+<td><code>gateway:apply</code>：<code>port is already allocated</code></td>
+<td>你电脑上的另一个程序占用了 80、443、8404 或那个 SSH 端口</td>
+<td>停掉那个程序，或者换一个 <code>ssh_port</code></td>
+</tr>
+<tr>
+<td><code>ssh</code>：<code>REMOTE HOST IDENTIFICATION HAS CHANGED</code></td>
+<td>虚拟机被重新创建了，主机密钥变了</td>
+<td><code>ssh-keygen -R &quot;[127.0.0.1]:2222&quot;</code></td>
+</tr>
+<tr>
+<td><code>deploy:staging</code> 中出现 <code>Docker network app-edge missing</code></td>
+<td>网关从未被应用过</td>
+<td>让 <code>gateway:apply</code> 运行（<code>main</code> 的每条流水线都会运行它）</td>
+</tr>
+<tr>
+<td>在网关里做的修改消失了</td>
+<td>下一条流水线重写了文件</td>
+<td>改为修改 <code>gateway-render.sh</code></td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="在真实项目中">在真实项目中</h2>
+<p>这扇门通常是服务器前面的防火墙，上面常常运行着 HAProxy。名字是真实的 DNS 记录，例如 <code>https://demo.example.com</code>，证书来自公开的颁发机构，并自动更新。实验环境中的思路可以原样带过去：一个入口，服务器自己不发布任何东西，HTTPS 在唯一持有密钥的地方结束，健康检查回答 <code>503</code> 而不是一直挂着，配置根据仓库生成并在应用前经过检查，而不是在网页界面里手工输入。</p>
+
+<footer>由 <code>docs/local/GATEWAY.zh.md</code> 生成。请修改 Markdown 文件，然后重新运行 <code>python docs/html/build_html.py</code>。</footer>
+</main>
+</div>
+</body>
+</html>
