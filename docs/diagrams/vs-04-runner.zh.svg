@@ -24,7 +24,7 @@
 <rect x="24" y="50" width="218" height="80" rx="9" fill="#EEF0F3" stroke="#5B6573" stroke-width="1.6"/>
 <text x="133.0" y="79.3" font-size="14.5" fill="#20262E" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">GitLab 中的条目</text>
 <text x="133.0" y="96.2" font-size="11.5" fill="#20262E" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">Admin › CI/CD › Runners</text>
-<text x="133.0" y="111.7" font-size="11.5" fill="#20262E" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">› New instance runner</text>
+<text x="133.0" y="111.7" font-size="11.5" fill="#20262E" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">› Create instance runner</text>
 <rect x="268" y="50" width="218" height="80" rx="9" fill="#FDECEC" stroke="#D0342C" stroke-width="1.6"/>
 <text x="377.0" y="79.3" font-size="14.5" fill="#6B110C" font-family="'Segoe UI', 'Helvetica Neue', Arial, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" text-anchor="middle" font-weight="600">令牌 glrt-…</text>
 <text x="377.0" y="96.2" font-size="11.5" fill="#6B110C" font-family="Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace" text-anchor="middle">只显示一次：</text>

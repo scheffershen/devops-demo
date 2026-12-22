@@ -272,14 +272,40 @@ sudo ufw enable
 sudo ufw status
 ```
 
-A GitLab for the company only should not answer the whole internet: once it works, replace these rules with your
-office's and VPN's addresses (`sudo ufw allow from <office IP> to any port 443`), or put the VMs behind your
-company's VPN or firewall and keep no public address at all (see "In a real project").
+A GitLab for the company only should not answer the whole internet. **Later**, once GitLab and its runner work
+(Step 13), narrow ports 443 and 5050 to three kinds of addresses: your office's, your VPN's, **and the runner's**
+(`203.0.113.3`). The runner calls GitLab too: without its address, every job stops. Add the new rules before you
+delete the wide ones:
+
+```bash
+for ip in <office IP> <VPN IP> 203.0.113.3; do
+  sudo ufw allow from $ip to any port 443 proto tcp
+  sudo ufw allow from $ip to any port 5050 proto tcp
+done
+sudo ufw delete allow 80/tcp
+sudo ufw delete allow 443/tcp
+sudo ufw delete allow 5050/tcp
+```
+
+⚠️ **First, change the certificate.** Let's Encrypt renews its certificate by a check from the internet, and these
+rules shut it out: some weeks later the certificate expires. Put your company's certificate in place before you
+narrow (Step 10, the private VM). If you keep Let's Encrypt, leave ports 80 and 443 open to everyone.
+
+The runner must then trust your company's certificate authority. Copy the authority's file to the runner VM, and there:
+
+```bash
+sudo cp company-ca.crt /usr/local/share/ca-certificates/
+sudo update-ca-certificates
+sudo systemctl restart docker gitlab-runner
+```
+
+The `OpenSSH` rule stays: SSH is protected by the keys (Step 16). Or put the VMs behind your company's VPN or
+firewall and keep no public address at all (see "In a real project").
 
 > **Cheatsheet — step 8**
 > - 💾 **Data disk:** `mkfs.ext4 -L gitlab-data`, `/etc/fstab`, mounted on `/var/opt/gitlab` before GitLab
 > - 🧱 **Firewall:** `ufw` allows 22, 80, 443, 5050, nothing else
-> - ✅ **Remember:** later, narrow these to the company's addresses
+> - ✅ **Remember:** later, narrow 443 and 5050 to the office, the VPN **and the runner**, with the company's certificate
 
 ---
 
@@ -354,7 +380,7 @@ Open https://gitlab.example.com: the padlock is closed, and the sign-in page sho
 ![HTTPS: two ways to get a certificate](../diagrams/vs-03-https.svg)
 
 > **Cheatsheet — step 10**
-> - 🌍 **Public VM:** `https://` in `EXTERNAL_URL` = Let's Encrypt, renewed by GitLab
+> - 🌍 **Public VM:** `https://` in `EXTERNAL_URL` = Let's Encrypt, renewed by GitLab while ports 80 and 443 stay open
 > - 🏢 **Private VM:** company certificate in `/etc/gitlab/ssl/`, `letsencrypt['enable'] = false`
 > - 📦 **Registry:** `registry_external_url 'https://gitlab.example.com:5050'`
 > - ✅ **Remember:** each change of `gitlab.rb` needs `sudo gitlab-ctl reconfigure`
@@ -373,8 +399,9 @@ The file is **deleted after 24 hours**. Sign in as `root`, then right away:
 
 1. **Change root's password**: 📍 your avatar › **Edit profile** › **Password**. Keep it in the company's password
    manager.
-2. **Turn off public sign-up**: 📍 **Admin › Settings › General › Sign-up restrictions**, untick **Sign-up enabled**.
-   GitLab shows a warning banner until you do.
+2. **Turn off public sign-up**: 📍 **Admin › Settings › General › New user account restrictions**, untick
+   **Allow new user accounts**, then **Save changes**. Do it at once: the site is public. (Older versions call them
+   **Sign-up restrictions** and **Sign-up enabled**.) GitLab shows a warning banner until you do.
 3. **Require two-factor login**: 📍 **Admin › Settings › General › Sign-in restrictions**, tick **Enforce two-factor
    authentication**.
 4. **Create your own account** (📍 **Admin › Users › New user**), make it an administrator, and use it instead of
@@ -439,7 +466,7 @@ no inbound port: it calls GitLab, never the other way round, so its firewall all
 A runner is made of two halves, as in the lab ([Setting up GitLab](../local/BOOTSTRAP.md), Step 10): an entry in GitLab, then
 the runner program registered with that entry's token.
 
-1. In GitLab: 📍 **Admin › CI/CD › Runners › New instance runner**. Give it tags (for example `docker`), decide
+1. In GitLab: 📍 **Admin › CI/CD › Runners › Create instance runner**. Give it tags (for example `docker`), decide
    whether it may **Run untagged jobs**, then **Create runner**. GitLab shows a token starting with `glrt-`, once.
 2. On the runner VM:
 
@@ -466,7 +493,7 @@ rootless or Kaniko), because whoever holds the socket controls the whole VM.
 ![A runner, two halves: the entry in GitLab and the program on the VM](../diagrams/vs-04-runner.svg)
 
 > **Cheatsheet — step 13**
-> - 🧩 **Entry:** Admin › CI/CD › Runners › New instance runner → token `glrt-…`, shown once
+> - 🧩 **Entry:** Admin › CI/CD › Runners › Create instance runner → token `glrt-…`, shown once
 > - 🔗 **Register:** `sudo gitlab-runner register --url https://gitlab.example.com --token glrt-…`, executor `docker`
 > - ⚙️ **config.toml:** `concurrent`, `privileged = false`
 > - ✅ **Remember:** never give jobs the Docker socket on a runner the whole company shares
@@ -555,15 +582,27 @@ Upgrade the runner after GitLab, the same way (`apt install gitlab-runner=<versi
 
 | Check | How |
 | --- | --- |
-| Public sign-up is off | Admin › Settings › General › Sign-up restrictions |
+| Public sign-up is off | Admin › Settings › General › New user account restrictions: **Allow new user accounts** is not ticked |
 | Two-factor login is enforced | Admin › Settings › General › Sign-in restrictions |
 | Nobody uses `root` day to day | each person has an account; `root`'s password is in the password manager |
-| Only the company reaches GitLab | `ufw` limited to the office and VPN addresses, or no public address at all |
-| SSH to the VMs takes keys only | `PasswordAuthentication no` in `/etc/ssh/sshd_config`, then `sudo systemctl restart ssh` |
+| Only the company reaches GitLab | `ufw` limited to the office's, the VPN's **and the runner's** addresses, with the company's certificate (Step 8), or no public address at all |
+| SSH to the VMs takes keys only | the file `00-keys-only.conf`, on both VMs (below) |
 | The OS updates itself | `unattended-upgrades` is on by default in Ubuntu; GitLab stays held (Step 9) |
 | A backup ran last night, off the VM | the bucket has today's file |
 | The restore was tested | Step 15, on a scratch VM |
 | vSphere access is per person | one vSphere user each, only the office/VPN IP allowed to reach vCenter |
+
+**SSH by key only, on both VMs.** Check first that your key opens the VM without a password. Then, on the VM:
+
+```bash
+echo 'PasswordAuthentication no' | sudo tee /etc/ssh/sshd_config.d/00-keys-only.conf
+sudo systemctl restart ssh
+sudo sshd -T | grep -i '^passwordauthentication'    # passwordauthentication no
+```
+
+Do not edit `/etc/ssh/sshd_config` for this: Ubuntu's installer may leave a file in `sshd_config.d/` that says `yes`.
+Files there are read first, in the order of their names, and the first value wins: hence the `00`. Keep this window
+open until a second `ssh` has worked.
 
 > **Cheatsheet — step 16**
 > - ✅ **Nine checks:** sign-up, 2FA, no root, who reaches it, SSH keys, OS updates, backup, restore, vSphere users

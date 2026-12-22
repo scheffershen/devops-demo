@@ -156,19 +156,36 @@ Virtual Machine**, as in its Step 5, with these differences:
 | Add New Device › Network Adapter | the private port group (`VLAN10`) |
 | CD/DVD | the pfSense ISO, **Connect At Power On** |
 
-**Install it.** Power on, **Launch Web Console**, accept the defaults of the installer, reboot, remove the ISO. At
-the first start pfSense asks which adapter is which: the first one (`vmx0`, or `em0`) is **WAN**, the second
-(`vmx1`, or `em1`) is **LAN**. Then, in the menu of the console:
+**Install it.** Power on, then **Launch Web Console**. The screens of the installer change with its version. Today's
+one downloads pfSense, so it needs the internet, and it asks for the network first:
+
+1. Accept the licence, choose **Install**.
+2. **WAN** is the first adapter (`vmx0`, or `em0`). There is no DHCP on it: set **Interface Mode** to **STATIC**, the
+   address to `203.0.113.4/28`, the gateway to `203.0.113.14`, and a DNS server, for example `1.1.1.1`.
+3. **LAN** is the second adapter (`vmx1`, or `em1`): static, `10.10.0.1/24`, its DHCP server **off**.
+4. Choose **Install CE**, keep the defaults for the disk, reboot, and remove the ISO (**Edit Settings › CD/DVD**).
+
+pfSense keeps these answers, or asks at its first start which adapter is which. **Check the order**: pfSense does not
+know the names of your port groups, only MAC addresses. In vSphere, open **Edit Settings › Network adapter 1** and read
+its **MAC Address**: the console must show the same one for WAN. Do the same for adapter 2 and LAN.
+
+⚠️ **Always assign both.** With WAN alone, pfSense opens its web pages on WAN, to the whole internet, while the
+password is still the default one.
+
+Then, in the menu of the console, set or check the addresses:
 
 | Menu choice | What to enter |
 | --- | --- |
-| **2) Set interface(s) IP address**, WAN | no DHCP; `203.0.113.4`, 28 bits; gateway `203.0.113.14`; no IPv6 |
-| **2) Set interface(s) IP address**, LAN | `10.10.0.1`, 24 bits; no gateway; no DHCP server |
+| **2) Set interface(s) IP address**, WAN | no DHCP; `203.0.113.4`, 28 bits; gateway `203.0.113.14`; default gateway: `y`; no IPv6; no DHCP server; revert to HTTP: `n` |
+| **2) Set interface(s) IP address**, LAN | `10.10.0.1`, 24 bits; no gateway; no IPv6; no DHCP server; revert to HTTP: `n` |
 | **8) Shell** | `easyrule pass wan tcp <office IP> 203.0.113.4 443` |
 
-The last line opens pfSense's web pages to your office only. Open `https://203.0.113.4` (the browser warns: the
-certificate is pfSense's own), log in as `admin` with the password `pfsense`, follow the wizard, and **change the
-password** when it asks.
+Answer `n` each time it asks to **revert to HTTP**: with `y`, the pages leave port 443 and your password travels in
+clear. Some versions skip one of these questions.
+
+The last line of the table opens pfSense's web pages to your office only. Open `https://203.0.113.4` (the browser
+warns: the certificate is pfSense's own), log in as `admin` with the password `pfsense`, follow the wizard (keep the
+values of WAN and LAN: they are the console's), and **change the password** when it asks.
 
 **Free ports 80 and 443 for the sites.** pfSense's own pages sit on port 443, where the sites must be.
 
@@ -177,7 +194,8 @@ password** when it asks.
    `8443`. Save, **Apply Changes**. Open this door **before** you move the pages, or you lock yourself out.
 3. 📍 **System › Advanced › Admin Access**: **TCP port** `8443`, tick **Disable webConfigurator redirect rule**,
    **Save**. The pages are now at `https://203.0.113.4:8443`.
-4. Back in **Firewall › Rules › WAN**, delete the rule that `easyrule` made for port 443.
+4. Back in **Firewall › Rules › WAN**, delete the rule that `easyrule` made for port 443, then **Apply Changes**: until
+   then, the old rule still works.
 
 **The SSH door.** The VMs have no public address, so pfSense forwards one port to `applab`. The two other VMs
 accept one user and one key, the pipelines': you reach them from `applab` (Step 9).
@@ -188,6 +206,7 @@ accept one user and one key, the pipelines': you reach them from `applab` (Step 
 | WAN | TCP | `office` | `2210` | `10.10.0.10` | `22` |
 
 (The source is under **Display Advanced**. Leave **Filter rule association** on *Add associated filter rule*.)
+**Save**, then **Apply Changes**: before that, the door stays closed.
 
 Going **out** needs nothing: pfSense hides the private VMs behind its public address by default (outbound NAT), so
 the internet sees all three as `203.0.113.4`.
@@ -195,9 +214,11 @@ the internet sees all three as `203.0.113.4`.
 ![The doors of pfSense: what comes in, and where it goes](../diagrams/cloud-03-doors.svg)
 
 > **Cheatsheet — step 3**
-> - 🧱 **VM `pfsense`:** FreeBSD guest, adapter 1 on VMNetwork (WAN), adapter 2 on the private network (LAN)
-> - 🔑 **Console:** WAN `203.0.113.4/28`, LAN `10.10.0.1/24`, then `easyrule` for your office
-> - 🚪 **Pages on 8443**, from the alias `office` only; port 2210 leads to the SSH of `applab`
+> - 🧱 **VM `pfsense`:** FreeBSD guest, adapter 1 on VMNetwork (WAN), adapter 2 on the private network (LAN);
+>   check them by their MAC addresses, and always assign both
+> - 🔑 **Console:** WAN `203.0.113.4/28`, LAN `10.10.0.1/24`, never back to HTTP, then `easyrule` for your office
+> - 🚪 **Pages on 8443**, from the alias `office` only; port 2210 leads to the SSH of `applab`; after each
+>   change of a rule, **Apply Changes**
 > - ✅ **Remember:** change the password `pfsense` before anything else
 
 ---

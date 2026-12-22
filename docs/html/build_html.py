@@ -11,6 +11,8 @@ and writes, next to this script:
     project/<NAME>.zh.html  one page per guide of docs/project
     index.html              the list of every page
 
+A folder that is missing, or has no Chinese guide, is skipped and left out of index.html.
+
 The pages need no server and no network: open index.html in a browser. Links between Chinese guides lead to their
 HTML page; images and diagrams are read from docs/img and docs/diagrams; any other link (an English guide, a file of the
 repo) leads to the file itself. Run it again after changing a guide: the pages are rebuilt from scratch.
@@ -176,7 +178,8 @@ def read_source(src: str) -> str:
 
 def list_sources(folder: str) -> list[str]:
     if REF is None:
-        return sorted(os.listdir(os.path.join(DOCS, folder)))
+        path = os.path.join(DOCS, folder)
+        return sorted(os.listdir(path)) if os.path.isdir(path) else []
     return sorted(git("ls-tree", "--name-only", REF, f"docs/{folder}/").split())
 
 
@@ -310,6 +313,9 @@ def main() -> int:
             pages.append(out)
             href = f"{folder}/{os.path.basename(out)}"
             items.append(f'<li><a href="{href}">{html.escape(title)}</a><small>{name}</small></li>')
+        if not items:
+            print(f"skipped docs/{folder}: no Chinese guide there")
+            continue
         sections.append(f"<h2>{FOLDER_TITLES[folder]}</h2>\n<ul class=\"guides\">\n" + "\n".join(items) + "\n</ul>")
     index = os.path.join(HERE, "index.html")
     readme = os.path.relpath(os.path.join(os.path.dirname(DOCS), "README-zh.md"), HERE).replace("\\", "/")

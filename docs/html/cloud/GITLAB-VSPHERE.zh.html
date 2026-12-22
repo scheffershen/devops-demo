@@ -518,13 +518,28 @@ sudo ufw allow 5050/tcp
 sudo ufw enable
 sudo ufw status
 </code></pre>
-<p>只给公司用的 GitLab 不应该响应整个互联网：等它能工作之后，把这些规则换成你办公室和 VPN 的地址（<code>sudo ufw allow from &lt;office IP&gt; to any port 443</code>），或者把 VM 放到公司的 VPN 或防火墙后面，完全不用公网地址（见“在真实项目中”）。</p>
+<p>只给公司用的 GitLab 不应该响应整个互联网。<strong>以后</strong>，等 GitLab 和它的 runner 都能工作了（第 13 步），把 443 和 5050 端口收窄到三类地址：办公室的、VPN 的，<strong>还有 runner 的</strong>（<code>203.0.113.3</code>）。runner 也要调用 GitLab：少了它的地址，所有作业都会停下来。先添加新规则，再删除宽松的规则：</p>
+<pre><code class="language-bash">for ip in &lt;office IP&gt; &lt;VPN IP&gt; 203.0.113.3; do
+  sudo ufw allow from $ip to any port 443 proto tcp
+  sudo ufw allow from $ip to any port 5050 proto tcp
+done
+sudo ufw delete allow 80/tcp
+sudo ufw delete allow 443/tcp
+sudo ufw delete allow 5050/tcp
+</code></pre>
+<p>⚠️ <strong>先换证书。</strong> Let's Encrypt 续期时要从互联网上做一次检查，而这些规则会把它挡在外面：几周之后证书就会过期。收窄之前，先装好你们公司的证书（第 10 步，私有 VM 的做法）。如果继续使用 Let's Encrypt，就让 80 和 443 端口对所有人开放。</p>
+<p>这时 runner 也必须信任你们公司的证书颁发机构。把颁发机构的证书文件复制到 runner 的 VM 上，然后在那里运行：</p>
+<pre><code class="language-bash">sudo cp company-ca.crt /usr/local/share/ca-certificates/
+sudo update-ca-certificates
+sudo systemctl restart docker gitlab-runner
+</code></pre>
+<p><code>OpenSSH</code> 规则保留：SSH 由密钥保护（第 16 步）。或者把 VM 放到公司的 VPN 或防火墙后面，完全不用公网地址（见“在真实项目中”）。</p>
 <blockquote>
 <p><strong>速查 — 第 8 步</strong></p>
 <ul>
 <li>💾 <strong>数据盘</strong>：<code>mkfs.ext4 -L gitlab-data</code>、<code>/etc/fstab</code>，在安装 GitLab 之前挂载到 <code>/var/opt/gitlab</code></li>
 <li>🧱 <strong>防火墙</strong>：<code>ufw</code> 放行 22、80、443、5050，其他一概不放行</li>
-<li>✅ <strong>记住</strong>：以后把它们收窄到公司的地址</li>
+<li>✅ <strong>记住</strong>：以后把 443 和 5050 收窄到办公室、VPN <strong>和 runner</strong> 的地址，并使用公司证书</li>
 </ul>
 </blockquote>
 <hr />
@@ -574,7 +589,7 @@ letsencrypt['enable'] = false
 <blockquote>
 <p><strong>速查 — 第 10 步</strong></p>
 <ul>
-<li>🌍 <strong>公网 VM</strong>：<code>EXTERNAL_URL</code> 中的 <code>https://</code> = Let's Encrypt，由 GitLab 续期</li>
+<li>🌍 <strong>公网 VM</strong>：<code>EXTERNAL_URL</code> 中的 <code>https://</code> = Let's Encrypt，只要 80 和 443 端口保持开放，就由 GitLab 续期</li>
 <li>🏢 <strong>私有 VM</strong>：公司证书放在 <code>/etc/gitlab/ssl/</code>，<code>letsencrypt['enable'] = false</code></li>
 <li>📦 <strong>镜像仓库</strong>：<code>registry_external_url 'https://gitlab.example.com:5050'</code></li>
 <li>✅ <strong>记住</strong>：每次修改 <code>gitlab.rb</code> 都需要 <code>sudo gitlab-ctl reconfigure</code></li>
@@ -588,7 +603,7 @@ letsencrypt['enable'] = false
 <p>这个文件<strong>在 24 小时后被删除</strong>。以 <code>root</code> 登录，然后立即：</p>
 <ol>
 <li><strong>修改 root 的密码</strong>：📍 你的头像 › <strong>Edit profile</strong> › <strong>Password</strong>。把它保存在公司的密码管理器中。</li>
-<li><strong>关闭公开注册</strong>：📍 <strong>Admin › Settings › General › Sign-up restrictions</strong>，取消勾选 <strong>Sign-up enabled</strong>。在你这样做之前，GitLab 会一直显示一条警告横幅。</li>
+<li><strong>关闭公开注册</strong>：📍 <strong>Admin › Settings › General › New user account restrictions</strong>，取消勾选 <strong>Allow new user accounts</strong>，然后点 <strong>Save changes</strong>。马上就做：这个站点是公开的。（旧版本中叫 <strong>Sign-up restrictions</strong> 和 <strong>Sign-up enabled</strong>。）在你这样做之前，GitLab 会一直显示一条警告横幅。</li>
 <li><strong>要求双因素登录</strong>：📍 <strong>Admin › Settings › General › Sign-in restrictions</strong>，勾选 <strong>Enforce two-factor authentication</strong>。</li>
 <li><strong>创建你自己的账户</strong>（📍 <strong>Admin › Users › New user</strong>），把它设为管理员，从此以后用它代替 <code>root</code>。每位同事都有自己的账户。</li>
 <li><strong>创建你们公司的群组</strong>及其项目，就像实验环境中 <code>bootstrap.py</code> 所做的那样（<a href="../local/BOOTSTRAP.zh.html">搭建 GitLab</a>）。</li>
@@ -635,7 +650,7 @@ gitlab-runner --version
 <h2 id="第-13-步--注册-runner">第 13 步 — 注册 runner</h2>
 <p>runner 由两半组成，和实验环境中一样（<a href="../local/BOOTSTRAP.zh.html">搭建 GitLab</a>，第 10 步）：GitLab 中的一个条目，以及用这个条目的令牌注册的 runner 程序。</p>
 <ol>
-<li>在 GitLab 中：📍 <strong>Admin › CI/CD › Runners › New instance runner</strong>。给它加上标签（例如 <code>docker</code>），决定它是否可以 <strong>Run untagged jobs</strong>（运行没有标签的作业），然后点 <strong>Create runner</strong>。GitLab 会显示一个以 <code>glrt-</code> 开头的令牌，只显示一次。</li>
+<li>在 GitLab 中：📍 <strong>Admin › CI/CD › Runners › Create instance runner</strong>。给它加上标签（例如 <code>docker</code>），决定它是否可以 <strong>Run untagged jobs</strong>（运行没有标签的作业），然后点 <strong>Create runner</strong>。GitLab 会显示一个以 <code>glrt-</code> 开头的令牌，只显示一次。</li>
 <li>在 runner 的 VM 上：</li>
 </ol>
 <pre><code class="language-bash">sudo gitlab-runner register --url https://gitlab.example.com --token glrt-…
@@ -652,7 +667,7 @@ gitlab-runner --version
 <blockquote>
 <p><strong>速查 — 第 13 步</strong></p>
 <ul>
-<li>🧩 <strong>条目</strong>：Admin › CI/CD › Runners › New instance runner → 令牌 <code>glrt-…</code>，只显示一次</li>
+<li>🧩 <strong>条目</strong>：Admin › CI/CD › Runners › Create instance runner → 令牌 <code>glrt-…</code>，只显示一次</li>
 <li>🔗 <strong>注册</strong>：<code>sudo gitlab-runner register --url https://gitlab.example.com --token glrt-…</code>，executor <code>docker</code></li>
 <li>⚙️ <strong>config.toml</strong>：<code>concurrent</code>、<code>privileged = false</code></li>
 <li>✅ <strong>记住</strong>：在全公司共享的 runner 上，绝不把 Docker 套接字交给作业</li>
@@ -722,7 +737,7 @@ ls /var/opt/gitlab/backups              # &lt;timestamp&gt;_gitlab_backup.tar
 <tbody>
 <tr>
 <td>公开注册已关闭</td>
-<td>Admin › Settings › General › Sign-up restrictions</td>
+<td>Admin › Settings › General › New user account restrictions：没有勾选 <strong>Allow new user accounts</strong></td>
 </tr>
 <tr>
 <td>已强制双因素登录</td>
@@ -734,11 +749,11 @@ ls /var/opt/gitlab/backups              # &lt;timestamp&gt;_gitlab_backup.tar
 </tr>
 <tr>
 <td>只有公司能访问 GitLab</td>
-<td><code>ufw</code> 限制为办公室和 VPN 的地址，或者完全没有公网地址</td>
+<td><code>ufw</code> 限制为办公室、VPN <strong>和 runner</strong> 的地址，并使用公司证书（第 8 步），或者完全没有公网地址</td>
 </tr>
 <tr>
 <td>SSH 登录 VM 只接受密钥</td>
-<td>在 <code>/etc/ssh/sshd_config</code> 中设置 <code>PasswordAuthentication no</code>，然后 <code>sudo systemctl restart ssh</code></td>
+<td>文件 <code>00-keys-only.conf</code>，两台 VM 上都要有（见下文）</td>
 </tr>
 <tr>
 <td>操作系统自动更新</td>
@@ -758,6 +773,12 @@ ls /var/opt/gitlab/backups              # &lt;timestamp&gt;_gitlab_backup.tar
 </tr>
 </tbody>
 </table></div>
+<p><strong>两台 VM 都只允许用密钥登录 SSH。</strong> 先确认你的密钥不用密码就能登录 VM。然后，在 VM 上：</p>
+<pre><code class="language-bash">echo 'PasswordAuthentication no' | sudo tee /etc/ssh/sshd_config.d/00-keys-only.conf
+sudo systemctl restart ssh
+sudo sshd -T | grep -i '^passwordauthentication'    # passwordauthentication no
+</code></pre>
+<p>不要为此修改 <code>/etc/ssh/sshd_config</code>：Ubuntu 的安装程序可能在 <code>sshd_config.d/</code> 中留下一个写着 <code>yes</code> 的文件。那里的文件最先被读取，按文件名的顺序，并且以第一个值为准：所以文件名以 <code>00</code> 开头。在第二个 <code>ssh</code> 登录成功之前，不要关闭这个窗口。</p>
 <blockquote>
 <p><strong>速查 — 第 16 步</strong></p>
 <ul>

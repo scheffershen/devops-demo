@@ -377,7 +377,16 @@ footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
 </tr>
 </tbody>
 </table></div>
-<p><strong>安装它。</strong> 开机，点 <strong>Launch Web Console</strong>，接受安装程序的默认值，重启，移除 ISO。第一次启动时，pfSense 会问哪块网卡是哪个：第一块（<code>vmx0</code> 或 <code>em0</code>）是 <strong>WAN</strong>，第二块（<code>vmx1</code> 或 <code>em1</code>）是 <strong>LAN</strong>。然后，在控制台的菜单中：</p>
+<p><strong>安装它。</strong> 开机，再点 <strong>Launch Web Console</strong>。安装程序的界面会随版本变化。现在的安装程序要在线下载 pfSense，所以它需要互联网，并且会先问网络设置：</p>
+<ol>
+<li>接受许可协议，选择 <strong>Install</strong>。</li>
+<li><strong>WAN</strong> 是第一块网卡（<code>vmx0</code> 或 <code>em0</code>）。这个网络上没有 DHCP：把 <strong>Interface Mode</strong> 设为 <strong>STATIC</strong>，地址填 <code>203.0.113.4/28</code>，网关填 <code>203.0.113.14</code>，再填一个 DNS 服务器，例如 <code>1.1.1.1</code>。</li>
+<li><strong>LAN</strong> 是第二块网卡（<code>vmx1</code> 或 <code>em1</code>）：静态地址 <code>10.10.0.1/24</code>，<strong>关闭</strong>它的 DHCP 服务器。</li>
+<li>选择 <strong>Install CE</strong>，磁盘保持默认值，重启，然后移除 ISO（<strong>Edit Settings › CD/DVD</strong>）。</li>
+</ol>
+<p>pfSense 会保留这些设置，或者在第一次启动时再问哪块网卡是哪个。<strong>检查顺序</strong>：pfSense 不知道你的端口组叫什么，它只认 MAC 地址。在 vSphere 中打开 <strong>Edit Settings › Network adapter 1</strong>，查看它的 <strong>MAC Address</strong>：控制台里 WAN 显示的必须是同一个地址。网卡 2 和 LAN 也这样检查。</p>
+<p>⚠️ <strong>两个接口一定都要分配。</strong> 如果只分配 WAN，pfSense 会在 WAN 上向整个互联网开放它的网页，而这时密码还是默认的。</p>
+<p>然后，在控制台的菜单中，设置或检查地址：</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -388,11 +397,11 @@ footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
 <tbody>
 <tr>
 <td><strong>2) Set interface(s) IP address</strong>，WAN</td>
-<td>不用 DHCP；<code>203.0.113.4</code>，28 位；网关 <code>203.0.113.14</code>；不用 IPv6</td>
+<td>不用 DHCP；<code>203.0.113.4</code>，28 位；网关 <code>203.0.113.14</code>；设为默认网关：<code>y</code>；不用 IPv6；不开 DHCP 服务器；恢复为 HTTP（revert to HTTP）：<code>n</code></td>
 </tr>
 <tr>
 <td><strong>2) Set interface(s) IP address</strong>，LAN</td>
-<td><code>10.10.0.1</code>，24 位；不设网关；不开 DHCP 服务器</td>
+<td><code>10.10.0.1</code>，24 位；不设网关；不用 IPv6；不开 DHCP 服务器；恢复为 HTTP（revert to HTTP）：<code>n</code></td>
 </tr>
 <tr>
 <td><strong>8) Shell</strong></td>
@@ -400,13 +409,14 @@ footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
 </tr>
 </tbody>
 </table></div>
-<p>最后一行只对你的办公室开放 pfSense 的网页。打开 <code>https://203.0.113.4</code>（浏览器会发出警告：这张证书是 pfSense 自己的），用 <code>admin</code> 和密码 <code>pfsense</code> 登录，跟着向导走，并在它提示时<strong>修改密码</strong>。</p>
+<p>每次问到 <strong>revert to HTTP</strong> 都回答 <code>n</code>：如果回答 <code>y</code>，网页就不再使用 443 端口，你的密码也会以明文传输。有些版本会跳过其中某个问题。</p>
+<p>表格的最后一行只对你的办公室开放 pfSense 的网页。打开 <code>https://203.0.113.4</code>（浏览器会发出警告：这张证书是 pfSense 自己的），用 <code>admin</code> 和密码 <code>pfsense</code> 登录，跟着向导走（保留 WAN 和 LAN 的值：它们就是控制台里设置的），并在它提示时<strong>修改密码</strong>。</p>
 <p><strong>把 80 和 443 端口腾给站点。</strong> pfSense 自己的页面占着 443 端口，而站点必须在这个端口上。</p>
 <ol>
 <li>📍 <strong>Firewall › Aliases › Add</strong>：名称 <code>office</code>，类型 Host(s)，填你的 <code>&lt;office IP&gt;</code>。</li>
 <li>📍 <strong>Firewall › Rules › WAN › Add</strong>：Pass，协议 TCP，源 <code>office</code>，目标 <strong>This firewall</strong>，端口 <code>8443</code>。Save，<strong>Apply Changes</strong>。要在移动页面<strong>之前</strong>先开好这个入口，否则你会把自己锁在外面。</li>
 <li>📍 <strong>System › Advanced › Admin Access</strong>：<strong>TCP port</strong> 填 <code>8443</code>，勾选 <strong>Disable webConfigurator redirect rule</strong>，点 <strong>Save</strong>。页面现在在 <code>https://203.0.113.4:8443</code>。</li>
-<li>回到 <strong>Firewall › Rules › WAN</strong>，删除 <code>easyrule</code> 为 443 端口创建的那条规则。</li>
+<li>回到 <strong>Firewall › Rules › WAN</strong>，删除 <code>easyrule</code> 为 443 端口创建的那条规则，然后点 <strong>Apply Changes</strong>：在这之前，旧规则仍然有效。</li>
 </ol>
 <p><strong>SSH 入口。</strong> 这些 VM 没有公网地址，所以 pfSense 把一个端口转发给 <code>applab</code>。另外两台 VM 只接受一个用户和一把密钥，也就是流水线的：你从 <code>applab</code> 登录它们（第 9 步）。📍 <strong>Firewall › NAT › Port Forward › Add</strong>：</p>
 <div class="table"><table>
@@ -431,15 +441,15 @@ footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
 </tr>
 </tbody>
 </table></div>
-<p>（源在 <strong>Display Advanced</strong> 下面。<strong>Filter rule association</strong> 保持为 <em>Add associated filter rule</em>。）</p>
+<p>（源在 <strong>Display Advanced</strong> 下面。<strong>Filter rule association</strong> 保持为 <em>Add associated filter rule</em>。）先点 <strong>Save</strong>，再点 <strong>Apply Changes</strong>：在这之前，入口仍然是关着的。</p>
 <p><strong>出去</strong>不需要做任何设置：pfSense 默认把私有网络里的 VM 藏在它的公网地址后面（出站 NAT），所以互联网看到的这三台都是 <code>203.0.113.4</code>。</p>
 <p><img src="../../diagrams/cloud-03-doors.zh.svg" alt="pfSense 的入口：什么进来，去哪里" loading="lazy" /></p>
 <blockquote>
 <p><strong>速查 — 第 3 步</strong></p>
 <ul>
-<li>🧱 <strong>VM <code>pfsense</code></strong>：客户机系统 FreeBSD，网卡 1 接 VMNetwork（WAN），网卡 2 接私有网络（LAN）</li>
-<li>🔑 <strong>控制台</strong>：WAN <code>203.0.113.4/28</code>，LAN <code>10.10.0.1/24</code>，然后为你的办公室执行 <code>easyrule</code></li>
-<li>🚪 <strong>页面在 8443 端口</strong>，只允许来自别名 <code>office</code> 的访问；2210 端口通向 <code>applab</code> 的 SSH</li>
+<li>🧱 <strong>VM <code>pfsense</code></strong>：客户机系统 FreeBSD，网卡 1 接 VMNetwork（WAN），网卡 2 接私有网络（LAN）；用 MAC 地址检查，两个接口一定都要分配</li>
+<li>🔑 <strong>控制台</strong>：WAN <code>203.0.113.4/28</code>，LAN <code>10.10.0.1/24</code>，绝不恢复为 HTTP，然后为你的办公室执行 <code>easyrule</code></li>
+<li>🚪 <strong>页面在 8443 端口</strong>，只允许来自别名 <code>office</code> 的访问；2210 端口通向 <code>applab</code> 的 SSH；每次改完规则都要点 <strong>Apply Changes</strong></li>
 <li>✅ <strong>记住</strong>：先把密码 <code>pfsense</code> 改掉，再做别的任何事</li>
 </ul>
 </blockquote>

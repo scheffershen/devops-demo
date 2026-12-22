@@ -113,7 +113,7 @@ d = diagram("vs-04-runner", 1000, 340, T("How a GitLab runner registers and pick
                                           "GitLab runner 如何注册并领取作业"))
 d.note(24, 36, T("Register once", "注册一次"), bold=True)
 d.row(50, 80, 24, 26, [
-    ("e1", 218, "infra", T("entry in GitLab", "GitLab 中的条目"), T("Admin › CI/CD › Runners\n› New instance runner", "Admin › CI/CD › Runners\n› New instance runner")),
+    ("e1", 218, "infra", T("entry in GitLab", "GitLab 中的条目"), T("Admin › CI/CD › Runners\n› Create instance runner", "Admin › CI/CD › Runners\n› Create instance runner")),
     ("e2", 218, "danger", T("token glrt-…", "令牌 glrt-…"), T("shown once:\ncopy it now", "只显示一次：\n现在就复制")),
     ("e3", 218, "deploy", "gitlab-runner register", T("--url https://…\n--token glrt-…", "--url https://…\n--token glrt-…")),
     ("e4", 218, "store", "config.toml", T("executor docker\nconcurrent = 4", "executor docker\nconcurrent = 4")),

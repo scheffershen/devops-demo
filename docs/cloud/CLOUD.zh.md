@@ -120,22 +120,35 @@ pfSense 是一个免费的防火墙系统。在这里它做三件事：让私有
 | Add New Device › Network Adapter | 私有端口组（`VLAN10`） |
 | CD/DVD | pfSense 的 ISO，**Connect At Power On** |
 
-**安装它。** 开机，点 **Launch Web Console**，接受安装程序的默认值，重启，移除 ISO。第一次启动时，pfSense 会问哪块网卡是哪个：第一块（`vmx0` 或 `em0`）是 **WAN**，第二块（`vmx1` 或 `em1`）是 **LAN**。然后，在控制台的菜单中：
+**安装它。** 开机，再点 **Launch Web Console**。安装程序的界面会随版本变化。现在的安装程序要在线下载 pfSense，所以它需要互联网，并且会先问网络设置：
+
+1. 接受许可协议，选择 **Install**。
+2. **WAN** 是第一块网卡（`vmx0` 或 `em0`）。这个网络上没有 DHCP：把 **Interface Mode** 设为 **STATIC**，地址填 `203.0.113.4/28`，网关填 `203.0.113.14`，再填一个 DNS 服务器，例如 `1.1.1.1`。
+3. **LAN** 是第二块网卡（`vmx1` 或 `em1`）：静态地址 `10.10.0.1/24`，**关闭**它的 DHCP 服务器。
+4. 选择 **Install CE**，磁盘保持默认值，重启，然后移除 ISO（**Edit Settings › CD/DVD**）。
+
+pfSense 会保留这些设置，或者在第一次启动时再问哪块网卡是哪个。**检查顺序**：pfSense 不知道你的端口组叫什么，它只认 MAC 地址。在 vSphere 中打开 **Edit Settings › Network adapter 1**，查看它的 **MAC Address**：控制台里 WAN 显示的必须是同一个地址。网卡 2 和 LAN 也这样检查。
+
+⚠️ **两个接口一定都要分配。** 如果只分配 WAN，pfSense 会在 WAN 上向整个互联网开放它的网页，而这时密码还是默认的。
+
+然后，在控制台的菜单中，设置或检查地址：
 
 | 菜单选项 | 要输入的内容 |
 | --- | --- |
-| **2) Set interface(s) IP address**，WAN | 不用 DHCP；`203.0.113.4`，28 位；网关 `203.0.113.14`；不用 IPv6 |
-| **2) Set interface(s) IP address**，LAN | `10.10.0.1`，24 位；不设网关；不开 DHCP 服务器 |
+| **2) Set interface(s) IP address**，WAN | 不用 DHCP；`203.0.113.4`，28 位；网关 `203.0.113.14`；设为默认网关：`y`；不用 IPv6；不开 DHCP 服务器；恢复为 HTTP（revert to HTTP）：`n` |
+| **2) Set interface(s) IP address**，LAN | `10.10.0.1`，24 位；不设网关；不用 IPv6；不开 DHCP 服务器；恢复为 HTTP（revert to HTTP）：`n` |
 | **8) Shell** | `easyrule pass wan tcp <office IP> 203.0.113.4 443` |
 
-最后一行只对你的办公室开放 pfSense 的网页。打开 `https://203.0.113.4`（浏览器会发出警告：这张证书是 pfSense 自己的），用 `admin` 和密码 `pfsense` 登录，跟着向导走，并在它提示时**修改密码**。
+每次问到 **revert to HTTP** 都回答 `n`：如果回答 `y`，网页就不再使用 443 端口，你的密码也会以明文传输。有些版本会跳过其中某个问题。
+
+表格的最后一行只对你的办公室开放 pfSense 的网页。打开 `https://203.0.113.4`（浏览器会发出警告：这张证书是 pfSense 自己的），用 `admin` 和密码 `pfsense` 登录，跟着向导走（保留 WAN 和 LAN 的值：它们就是控制台里设置的），并在它提示时**修改密码**。
 
 **把 80 和 443 端口腾给站点。** pfSense 自己的页面占着 443 端口，而站点必须在这个端口上。
 
 1. 📍 **Firewall › Aliases › Add**：名称 `office`，类型 Host(s)，填你的 `<office IP>`。
 2. 📍 **Firewall › Rules › WAN › Add**：Pass，协议 TCP，源 `office`，目标 **This firewall**，端口 `8443`。Save，**Apply Changes**。要在移动页面**之前**先开好这个入口，否则你会把自己锁在外面。
 3. 📍 **System › Advanced › Admin Access**：**TCP port** 填 `8443`，勾选 **Disable webConfigurator redirect rule**，点 **Save**。页面现在在 `https://203.0.113.4:8443`。
-4. 回到 **Firewall › Rules › WAN**，删除 `easyrule` 为 443 端口创建的那条规则。
+4. 回到 **Firewall › Rules › WAN**，删除 `easyrule` 为 443 端口创建的那条规则，然后点 **Apply Changes**：在这之前，旧规则仍然有效。
 
 **SSH 入口。** 这些 VM 没有公网地址，所以 pfSense 把一个端口转发给 `applab`。另外两台 VM 只接受一个用户和一把密钥，也就是流水线的：你从 `applab` 登录它们（第 9 步）。📍 **Firewall › NAT › Port Forward › Add**：
 
@@ -143,16 +156,16 @@ pfSense 是一个免费的防火墙系统。在这里它做三件事：让私有
 | --- | --- | --- | --- | --- | --- |
 | WAN | TCP | `office` | `2210` | `10.10.0.10` | `22` |
 
-（源在 **Display Advanced** 下面。**Filter rule association** 保持为 *Add associated filter rule*。）
+（源在 **Display Advanced** 下面。**Filter rule association** 保持为 *Add associated filter rule*。）先点 **Save**，再点 **Apply Changes**：在这之前，入口仍然是关着的。
 
 **出去**不需要做任何设置：pfSense 默认把私有网络里的 VM 藏在它的公网地址后面（出站 NAT），所以互联网看到的这三台都是 `203.0.113.4`。
 
 ![pfSense 的入口：什么进来，去哪里](../diagrams/cloud-03-doors.zh.svg)
 
 > **速查 — 第 3 步**
-> - 🧱 **VM `pfsense`**：客户机系统 FreeBSD，网卡 1 接 VMNetwork（WAN），网卡 2 接私有网络（LAN）
-> - 🔑 **控制台**：WAN `203.0.113.4/28`，LAN `10.10.0.1/24`，然后为你的办公室执行 `easyrule`
-> - 🚪 **页面在 8443 端口**，只允许来自别名 `office` 的访问；2210 端口通向 `applab` 的 SSH
+> - 🧱 **VM `pfsense`**：客户机系统 FreeBSD，网卡 1 接 VMNetwork（WAN），网卡 2 接私有网络（LAN）；用 MAC 地址检查，两个接口一定都要分配
+> - 🔑 **控制台**：WAN `203.0.113.4/28`，LAN `10.10.0.1/24`，绝不恢复为 HTTP，然后为你的办公室执行 `easyrule`
+> - 🚪 **页面在 8443 端口**，只允许来自别名 `office` 的访问；2210 端口通向 `applab` 的 SSH；每次改完规则都要点 **Apply Changes**
 > - ✅ **记住**：先把密码 `pfsense` 改掉，再做别的任何事
 
 ---
