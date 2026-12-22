@@ -10,3 +10,5 @@ plan.json
 !terraform/media/.terraform.lock.hcl
 *.tfstate
 *.tfstate.*
+# The private key that opens the database's encrypted backups: it stays with a person, never in git.
+*.agekey

@@ -167,7 +167,7 @@ Four words come back in every job:
 | `resource_group: staging` | two pipelines never run this job at the same time: the second waits |
 | `after_script: rm -rf …/.docker-config` | removes the registry login the job wrote, even when the job failed |
 
-Two jobs may end with the exit code 3, which GitLab shows as a warning, not a failure (lines 92–93 and 114–115): `e2e:staging`, when a newer pipeline replaced its pair (Step 11), and `release:record`, when it was clicked without a version (Step 12).
+Two jobs may end with the exit code 3, which GitLab shows as a warning, not a failure: `e2e:staging`, when a newer pipeline replaced its pair (Step 11), and `release:record`, when it was clicked without a version (Step 12). `release:record` is optional (`allow_failure: true` in its rule): any failure of it is orange too, so read its log.
 
 ![The pipeline of deploy-cloud: six jobs for staging, four for a lab, one for the monitoring](../diagrams/dcloud-02-pipeline.svg)
 

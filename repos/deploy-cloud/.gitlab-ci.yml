@@ -152,6 +152,7 @@ e2e:staging:
 
 # Names the pair staging has just proved: opens a merge request that adds releases/<RELEASE>.yml.
 # Manual; launched without the variable RELEASE it does nothing and ends as a warning (exit code 3).
+# In a rule, allow_failure is true or false only: any failure of this job is a warning, and the pipeline passes without it.
 release:record:
   stage: release
   tags: [staging-runner]
@@ -159,8 +160,7 @@ release:record:
   rules:
     - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE != "merge_request_event"'
       when: manual
-      allow_failure:
-        exit_codes: [3]
+      allow_failure: true
   needs: [prepare, "e2e:staging"]
   before_script:
     - apk add --no-cache curl jq >/dev/null

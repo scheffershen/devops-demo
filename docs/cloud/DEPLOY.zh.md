@@ -167,7 +167,7 @@ back: sha-d07c2d11
 | `resource_group: staging` | 两条流水线绝不会同时运行这个作业：第二条会等待 |
 | `after_script: rm -rf …/.docker-config` | 删除作业写下的镜像仓库登录信息，即使作业失败了也删除 |
 
-有两个作业可以用退出码 3 结束，这时 GitLab 显示的是警告，不是失败（第 92–93 行和第 114–115 行）：一个是 `e2e:staging`，在一条更新的流水线替换了它那一对版本时（第 11 步）；另一个是 `release:record`，在点击它却没有给出版本时（第 12 步）。
+有两个作业可以用退出码 3 结束，这时 GitLab 显示的是警告，不是失败：一个是 `e2e:staging`，在一条更新的流水线替换了它那一对版本时（第 11 步）；另一个是 `release:record`，在点击它却没有给出版本时（第 12 步）。`release:record` 是可选的（它的规则里写着 `allow_failure: true`）：它的任何失败也都是橙色的，所以要看它的日志。
 
 ![deploy-cloud 的流水线：预发布环境六个作业，实验室四个，监控一个](../diagrams/dcloud-02-pipeline.zh.svg)
 
