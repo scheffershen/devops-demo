@@ -475,35 +475,48 @@ footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
 </tr>
 </tbody>
 </table></div>
-<p>勾选 <strong>Install OpenSSH server</strong>，用户 <code>admin</code>。<strong>在 PC 上</strong>，在 <code>C:\Users\&lt;you&gt;\.ssh\config</code> 中把它的入口描述一次：</p>
+<p>勾选 <strong>Install OpenSSH server</strong>，用户 <code>admin</code>。最后点 <strong>Reboot Now</strong>，然后移除 ISO（<strong>Edit Settings › CD/DVD drive 1 › Client Device</strong>），做法和那份指南的第 6 步一样。<strong>在 PC 上</strong>，在 <code>C:\Users\&lt;you&gt;\.ssh\config</code> 中把它的入口描述一次：</p>
 <pre><code>Host applab
     HostName 203.0.113.4
     Port 2210
     User admin
 </code></pre>
-<p>把你的密钥交给它，登录（<code>ssh applab</code>），再更新它并关闭密码登录，这是 vSphere 指南第 16 步的要求：</p>
+<p>把你的密钥交给它（还没有密钥？用 <code>ssh-keygen -t ed25519</code> 生成一个）。这条命令仍然会问 <code>admin</code> 的密码：</p>
 <pre><code class="language-powershell">type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh applab &quot;mkdir -p ~/.ssh &amp;&amp; cat &gt;&gt; ~/.ssh/authorized_keys &amp;&amp; chmod 700 ~/.ssh &amp;&amp; chmod 600 ~/.ssh/authorized_keys&quot;
 </code></pre>
-<pre><code class="language-bash">sudo apt update &amp;&amp; sudo apt full-upgrade -y
-echo 'PasswordAuthentication no' | sudo tee /etc/ssh/sshd_config.d/00-keys-only.conf
+<p><strong>关闭密码登录之前，先测试密钥</strong>：现在 <code>ssh applab</code> 必须<strong>不问密码</strong>就能登录 VM。如果它还在问密码，就停在这里，重新交一次密钥。确认之后，才在 <code>applab</code> 上关闭密码登录，这是 vSphere 指南第 16 步的要求：</p>
+<pre><code class="language-bash">echo 'PasswordAuthentication no' | sudo tee /etc/ssh/sshd_config.d/00-keys-only.conf
 sudo systemctl restart ssh
+sudo sshd -T | grep -i '^passwordauthentication'    # passwordauthentication no
+</code></pre>
+<p>不要关闭这个窗口，在第二个窗口里试一次 <code>ssh applab</code>。如果失败，就在第一个窗口里删除文件 <code>00-keys-only.conf</code>，再重启 <code>ssh</code>。两边都进不去了？vSphere 里这台 VM 的 Web 控制台仍然接受密码。</p>
+<p>然后更新它：</p>
+<pre><code class="language-bash">sudo apt update &amp;&amp; sudo apt full-upgrade -y
 ping -c 3 1.1.1.1
+[ -f /var/run/reboot-required ] &amp;&amp; sudo reboot      # a new kernel: log in again after a minute
 </code></pre>
 <p><code>ping</code> 有回应：VM 通过 pfSense 出去了。</p>
+<p><strong>给 Terraform 的 VM 一个专用的位置。</strong> Terraform 会创建 VM，也会删除 VM。给它一个文件夹和一个资源池，里面不放别的东西，这样它的权限就能止步于此（第 6 步）。已经有的就跳过：</p>
+<ol>
+<li>📍 <strong>VMs and Templates › 右键单击你的数据中心 › New Folder › New VM and Template Folder</strong>：<code>devops</code>。然后右键单击 <code>devops</code> › <strong>New Folder</strong>：<code>apps</code>。</li>
+<li>📍 <strong>Hosts and Clusters › 右键单击你的集群 › New Resource Pool</strong>：<code>lab</code>，其他值保持不变。然后右键单击 <code>lab</code> › <strong>New Resource Pool</strong>：<code>apps</code>。</li>
+</ol>
+<p><code>gitlab</code>、<code>runner</code>、<code>pfsense</code> 和 <code>applab</code> 留在 <code>apps</code> <strong>外面</strong>：它们是你的，不是 Terraform 的。</p>
 <p><strong>模板。</strong> Ubuntu 发布一种<strong>云镜像</strong>：一块已经装好 Ubuntu 的磁盘，第一次启动时，它根据交给它的一段文本把自己配置好（读这段文本的程序叫 <strong>cloud-init</strong>）。Terraform 克隆这个镜像来创建每台 VM，并给每个克隆一段它自己的文本。</p>
 <ol>
-<li>在 📍 <strong>vSphere › Hosts and Clusters › 右键单击你的集群 › Deploy OVF Template</strong> 中，选择 <strong>URL</strong> 并粘贴 <code>https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.ova</code>。如果 vSphere 访问不到这个地址，就在你的 PC 上下载这个文件，然后选择 <strong>Local file</strong>。</li>
-<li>把它命名为 <code>ubuntu-24.04-cloud</code>。存储：你的数据存储，<strong>Thin Provision</strong>。网络：私有端口组。</li>
+<li>在 📍 <strong>vSphere › Hosts and Clusters › 右键单击资源池 <code>apps</code> › Deploy OVF Template</strong> 中，选择 <strong>URL</strong> 并粘贴 <code>https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.ova</code>。如果 vSphere 访问不到这个地址，就在你的 PC 上下载这个文件，然后选择 <strong>Local file</strong>。</li>
+<li>把它命名为 <code>ubuntu-24.04-cloud</code>。文件夹：<code>devops/apps</code>。存储：你的数据存储，<strong>Thin Provision</strong>。网络：私有端口组。</li>
 <li>在 <strong>Customize template</strong> 页面上，每个字段都留空。</li>
 <li>任务完成后，<strong>不要</strong>给这台 VM 开机。📍 <strong>右键单击它 › Template › Convert to Template</strong>。</li>
 </ol>
-<p>启动过一次的模板就不再是全新的了：cloud-init 会以为它的第一次启动已经结束。如果发生了这种情况，就删除这台 VM，重新部署这个镜像。</p>
+<p>启动过一次的模板就不再是全新的了：它会留下那次启动的痕迹（它的 machine ID、它的日志），每个克隆都会带着它们。如果发生了这种情况，就删除这台 VM，重新部署这个镜像。</p>
 <blockquote>
 <p><strong>速查 — 第 4 步</strong></p>
 <ul>
 <li>🖥️ <strong><code>applab</code></strong>：手工安装 Ubuntu Server 24.04，<code>10.10.0.10</code>，网关和 DNS 都是 <code>10.10.0.1</code>；从 PC 上 <code>ssh applab</code></li>
-<li>🔐 <strong>在它上面</strong>：你的密钥、<code>full-upgrade</code>、<code>PasswordAuthentication no</code></li>
+<li>🔐 <strong>在它上面</strong>：你的密钥，<strong>测试过</strong>，然后才是 <code>PasswordAuthentication no</code>；<code>full-upgrade</code>，有新内核就重启</li>
 <li>🧬 <strong>模板 <code>ubuntu-24.04-cloud</code></strong>：Ubuntu 云镜像，从它的 URL 部署，从未启动，已转换为模板</li>
+<li>📁 <strong>只给 Terraform 用</strong>：文件夹 <code>devops/apps</code> 和资源池 <code>lab/apps</code>，模板也在里面</li>
 <li>✅ <strong>记住</strong>：<code>applab</code> 是你唯一要安装的 VM；其他的由 Terraform 克隆模板得到</li>
 </ul>
 </blockquote>
@@ -549,7 +562,68 @@ grep -n '^API' bootstrap.py status.py
 <hr />
 <h2 id="第-6-步--terraform-需要什么一个-vsphere-用户和七个名称">第 6 步 — Terraform 需要什么：一个 vSphere 用户和七个名称</h2>
 <p>Terraform 会从 <code>applab</code> 上的一个作业里和 vCenter 通信，vCenter 就是 vSphere Client 背后的那台服务器。它需要一个账户、连接的权限，以及 VM 要去的那些位置的准确名称。</p>
-<p><strong>一个账户。</strong> 在 <strong>OVHcloud Control Panel</strong> 中：📍 <strong>Hosted Private Cloud › 你的服务 › Users › Create a user</strong>。把它命名为 <code>terraform</code>，给它在你的数据中心上读写的权限，并记下它的密码。它的完整名称以你的服务的名称结尾，以面板上显示的为准。</p>
+<p><strong>一个账户。</strong> 在 <strong>OVHcloud Control Panel</strong> 中：📍 <strong>Hosted Private Cloud › 你的服务 › Users › Create a user</strong>。把它命名为 <code>terraform</code>，给它一个长密码，保存在你的密码管理器中。它的完整名称以你的服务的名称结尾，以面板上显示的为准。问清楚密码什么时候过期：vCenter 自己的用户默认每 90 天要换一次密码，到那一天，<code>VSPHERE_PASSWORD</code> 也必须一起换（第 8 步）。</p>
+<p><strong>它的权限：只给克隆所需要的。</strong> 面板提供的是在整个数据中心上读写的权限：这比 Terraform 需要的多。如果你可以在 vCenter 中添加权限，就改用一个小角色：</p>
+<ol>
+<li>
+<p>📍 <strong>Administration › Access Control › Roles › New</strong>：名称 <code>terraform-lab</code>，只勾选这些权限（vSphere 8 的名称，你的版本可能不同）：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>分组</th>
+<th>权限</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Datastore</td>
+<td>Allocate space、Browse datastore</td>
+</tr>
+<tr>
+<td>Network</td>
+<td>Assign network</td>
+</tr>
+<tr>
+<td>Resource</td>
+<td>Assign virtual machine to resource pool</td>
+</tr>
+<tr>
+<td>Virtual machine › Edit Inventory</td>
+<td>Create from existing、Remove</td>
+</tr>
+<tr>
+<td>Virtual machine › Change Configuration</td>
+<td>Add new disk、Change CPU count、Change Memory、Change Settings、Extend virtual disk、Set annotation、Change Swapfile placement</td>
+</tr>
+<tr>
+<td>Virtual machine › Provisioning</td>
+<td>Deploy template</td>
+</tr>
+<tr>
+<td>Virtual machine › Interaction</td>
+<td>Power on、Power off、Configure CD media</td>
+</tr>
+<tr>
+<td>vApp</td>
+<td>vApp application configuration</td>
+</tr>
+<tr>
+<td>Profile-driven storage</td>
+<td>View</td>
+</tr>
+</tbody>
+</table></div>
+</li>
+<li>
+<p>在<strong>四个对象</strong>上给它这个角色，每次都是 📍 <strong>对象 › Permissions › Add</strong>：用户 <code>terraform</code>，角色 <code>terraform-lab</code>，勾选 <strong>Propagate to children</strong>。这四个对象是：资源池 <code>apps</code>（Hosts and Clusters）、文件夹 <code>apps</code>（VMs and Templates）、你的数据存储（Storage）、端口组 <code>VLAN10</code>（Networking）。</p>
+</li>
+<li>
+<p>在<strong>数据中心</strong>上，给同一个用户 <strong>Read-only</strong> 角色，<strong>不要勾选 Propagate to children</strong>：Terraform 必须能找到那些名称，仅此而已。如果它找不到集群，就在集群上也这样做。</p>
+</li>
+</ol>
+<p>作业因为权限错误而失败？只补上它缺少的那一个权限，不要给 <strong>Administrator</strong>。</p>
+<p>现在 Terraform 只能在 <code>apps</code> 里创建和删除 VM，别处都不行：它碰不到 <code>gitlab</code>、<code>runner</code>、<code>pfsense</code> 和 <code>applab</code>。前提是它的 VM 确实创建在那里：在下面的 <code>site.env</code> 中，资源池<strong>和</strong>文件夹都要写。不写文件夹，VM 就会去数据中心的根目录，第一个作业就会被拒绝。</p>
+<p>如果你的服务商只让你选“读写”，那就选它：这时密码只能放在第 8 步那个已屏蔽且受保护的变量里，别处都不能放。</p>
 <p><strong>连接的权限。</strong> vCenter 只回应一份名单上的地址。在 📍 <strong>Security</strong> 中添加 <code>203.0.113.4</code>：<code>applab</code> 的作业出去时用的是 pfSense 的地址。</p>
 <p><strong>七个名称。</strong> 打开 vSphere Client，把每个名称原样复制下来，大小写和空格都算。第 11 步你要把它们写进 <code>site.env</code>：</p>
 <div class="table"><table>
@@ -574,7 +648,7 @@ grep -n '^API' bootstrap.py status.py
 </tr>
 <tr>
 <td><code>VSPHERE_RESOURCE_POOL</code></td>
-<td>集群的名称，后面加 <code>/Resources</code>；你自己的资源池写在它后面，<code>/Resources/&lt;pool&gt;</code></td>
+<td>集群的名称，<code>/Resources</code>，然后是第 4 步的资源池：<code>Cluster1/Resources/lab/apps</code></td>
 </tr>
 <tr>
 <td><code>VSPHERE_DATASTORE</code></td>
@@ -586,10 +660,26 @@ grep -n '^API' bootstrap.py status.py
 </tr>
 <tr>
 <td><code>VSPHERE_TEMPLATE</code></td>
-<td>📍 <strong>VMs and Templates</strong>：<code>ubuntu-24.04-cloud</code></td>
+<td>📍 <strong>VMs and Templates</strong>：<code>ubuntu-24.04-cloud</code>（<code>not found</code>？写它的路径：<code>devops/apps/ubuntu-24.04-cloud</code>）</td>
 </tr>
 </tbody>
 </table></div>
+<p>还有一行，VM 的位置：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th><code>site.env</code> 中的行</th>
+<th>写什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VSPHERE_FOLDER</code></td>
+<td>第 4 步的文件夹，不带数据中心：<code>devops/apps</code>。留空的话，VM 会去数据中心的根目录</td>
+</tr>
+</tbody>
+</table></div>
+<p>已经存在的 VM 会在下一次 <code>infra</code> 作业时移动到新的文件夹和资源池。更换资源池必须经过批准（<code>PROD_REPLACE_VM=1</code>）：先读计划，它必须写着 <code>will be updated in-place</code>，绝不能是 <code>must be replaced</code>。</p>
 <p>从 <strong><code>applab</code></strong> 上检查 vCenter 会回应这台 VM：</p>
 <pre><code class="language-bash">curl -s -o /dev/null -w '%{http_code}\n' https://pcc-xxxxxxxx.ovh.com/ui/     # 200, or 302
 </code></pre>
@@ -597,9 +687,9 @@ grep -n '^API' bootstrap.py status.py
 <blockquote>
 <p><strong>速查 — 第 6 步</strong></p>
 <ul>
-<li>👤 <strong>用户 <code>terraform</code></strong>：Hosted Private Cloud › Users；在数据中心上读写</li>
+<li>👤 <strong>用户 <code>terraform</code></strong>：Hosted Private Cloud › Users；小角色 <code>terraform-lab</code>，只给在资源池 <code>apps</code>、文件夹 <code>apps</code>、数据存储和端口组上</li>
 <li>🛡️ <strong>Security</strong>：<code>203.0.113.4</code> 可以访问 vCenter</li>
-<li>📝 <strong>七个名称</strong>：服务器、数据中心、集群、资源池、数据存储、网络、模板</li>
+<li>📝 <strong>七个名称</strong>：服务器、数据中心、集群、资源池、数据存储、网络、模板；还有文件夹</li>
 <li>✅ <strong>记住</strong>：名称错一个字母，第一个作业就会失败，消息里会带着那个名称</li>
 </ul>
 </blockquote>
@@ -924,7 +1014,7 @@ chmod 600 ~/.ssh/config
 <tbody>
 <tr>
 <td><code>site.env</code></td>
-<td>每一行：你的镜像仓库（<code>gitlab.example.com:5050</code>）、第 6 步的七个 <code>VSPHERE_…</code> 名称、<code>staging.example.com</code>、<code>grafana.example.com</code>、端点、区域、预发布环境的存储桶，以及第 7 步的两个<strong>访问密钥</strong>。如果你用的是 <code>10.10.0.0/24</code>，网络那几行保持不变</td>
+<td>每一行：你的镜像仓库（<code>gitlab.example.com:5050</code>）、第 6 步的七个 <code>VSPHERE_…</code> 名称和 <code>VSPHERE_FOLDER</code>、<code>staging.example.com</code>、<code>grafana.example.com</code>、端点、区域、预发布环境的存储桶，以及第 7 步的两个<strong>访问密钥</strong>。如果你用的是 <code>10.10.0.0/24</code>，网络那几行保持不变</td>
 </tr>
 <tr>
 <td><code>clients/demo/instance.yml</code></td>

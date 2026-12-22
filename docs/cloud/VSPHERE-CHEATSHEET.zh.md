@@ -26,7 +26,7 @@ vcenter.example.com
 └── Datacenter1                 VSPHERE_DATACENTER
     └── Cluster1                VSPHERE_CLUSTER
         ├── esx01, esx02 …      主机：由 DRS 选择，你从不指定
-        └── Resources           VSPHERE_RESOURCE_POOL = Cluster1/Resources（或 …/Resources/<资源池>）
+        └── Resources           VSPHERE_RESOURCE_POOL = Cluster1/Resources/<资源池>，实验环境里是 …/lab/apps
             └── 虚拟机
 ```
 
@@ -39,6 +39,7 @@ vcenter.example.com
 | `VSPHERE_DATASTORE` | 📍 Storage |
 | `VSPHERE_NETWORK` | 📍 Networking：私有端口组（`VLAN10`） |
 | `VSPHERE_TEMPLATE` | 📍 VMs and Templates：`ubuntu-24.04-cloud` |
+| `VSPHERE_FOLDER` | 📍 VMs and Templates：Terraform 的虚拟机所在的文件夹，`devops/apps`；留空 = 数据中心的根目录 |
 
 每个名字都要**原样**复制，大小写和空格都不能错，或者从 `govc ls` 复制。
 
@@ -106,7 +107,7 @@ vcenter.example.com
 | **快照** | 就在有风险的修改之前拍；失败就 **Revert**，成功就 **Delete**（合并）；不要留超过一周的 |
 | 快照**不是备份** | 和虚拟机在同一个数据存储上；备份要放到别处（S3、另一个站点） |
 | **克隆** | 一份完整、独立、有新名字的副本 |
-| **模板** | 只能克隆；实验环境的 `ubuntu-24.04-cloud` **从不启动**（否则 cloud-init 会以为第一次启动已经结束） |
+| **模板** | 只能克隆；实验环境的 `ubuntu-24.04-cloud` **从不启动**（否则每个克隆都会带着那次启动的痕迹） |
 | **OVA / OVF** | 一个文件里的虚拟机 / 一个文件夹里的；Deploy OVF Template · Export OVF Template |
 
 ## 8. 集群（[第 9 步](VSPHERE.zh.md#第-9-步--集群为你做什么vmotionhadrs)）

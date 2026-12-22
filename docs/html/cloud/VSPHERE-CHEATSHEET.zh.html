@@ -113,7 +113,7 @@ footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
 └── Datacenter1                 VSPHERE_DATACENTER
     └── Cluster1                VSPHERE_CLUSTER
         ├── esx01, esx02 …      主机：由 DRS 选择，你从不指定
-        └── Resources           VSPHERE_RESOURCE_POOL = Cluster1/Resources（或 …/Resources/&lt;资源池&gt;）
+        └── Resources           VSPHERE_RESOURCE_POOL = Cluster1/Resources/&lt;资源池&gt;，实验环境里是 …/lab/apps
             └── 虚拟机
 </code></pre>
 <div class="table"><table>
@@ -151,6 +151,10 @@ footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
 <tr>
 <td><code>VSPHERE_TEMPLATE</code></td>
 <td>📍 VMs and Templates：<code>ubuntu-24.04-cloud</code></td>
+</tr>
+<tr>
+<td><code>VSPHERE_FOLDER</code></td>
+<td>📍 VMs and Templates：Terraform 的虚拟机所在的文件夹，<code>devops/apps</code>；留空 = 数据中心的根目录</td>
 </tr>
 </tbody>
 </table></div>
@@ -360,7 +364,7 @@ footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
 </tr>
 <tr>
 <td><strong>模板</strong></td>
-<td>只能克隆；实验环境的 <code>ubuntu-24.04-cloud</code> <strong>从不启动</strong>（否则 cloud-init 会以为第一次启动已经结束）</td>
+<td>只能克隆；实验环境的 <code>ubuntu-24.04-cloud</code> <strong>从不启动</strong>（否则每个克隆都会带着那次启动的痕迹）</td>
 </tr>
 <tr>
 <td><strong>OVA / OVF</strong></td>

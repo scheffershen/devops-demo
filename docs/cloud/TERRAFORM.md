@@ -685,7 +685,7 @@ change. This is how one value, the number of CPUs, travels from git to vSphere:
 | --- | --- | --- |
 | 1–8 | `variable "name"` + `validation` | text; must match `^app-[a-z0-9][a-z0-9-]*$`: `app-staging` passes, `App_Staging` stops the job before vCenter is called |
 | 10–21 | `variable "vm"`, `type = object({ ip, prefix_len, gateway, dns, cpu, memory_mb, disk_gb })` | one value holding the address and the size. An `object` lists each field and its type: a missing field or a text where a number is expected stops the plan |
-| 23–34 | `variable "vsphere"`, `object({ datacenter, cluster, … folder = optional(string, "") })` | where vSphere puts the VM: the seven names of `site.env`. `optional(string, "")`: the field may be left out, and is then `""` |
+| 23–34 | `variable "vsphere"`, `object({ datacenter, cluster, … folder = optional(string, "") })` | where vSphere puts the VM: the seven names of `site.env`, and the folder (`VSPHERE_FOLDER`). `optional(string, "")`: the field may be left out, and is then `""` |
 | 36–39 | `variable "deploy_ssh_public_key"` | the **public** half of the deploy key; the job computes it from the private key |
 | 41–49 | `vsphere_server`, `vsphere_user` | text, no default: required |
 | 51–55 | `variable "vsphere_password"` … `sensitive = true` | Terraform prints `(sensitive value)` instead of the password, in plans and logs |
@@ -761,7 +761,7 @@ The only thing this configuration **owns**: one VM.
 | 102 | `name = var.name` | its name in vSphere: `app-staging` |
 | 103 | `annotation = "App Lab: ${var.name}. Created by Terraform…"` | the note shown in the vSphere Client: "do not edit by hand" |
 | 104–105 | `resource_pool_id = data…pool.id`, `datastore_id = data…ds.id` | ids from the look-ups |
-| 106 | `folder = var.vsphere.folder == "" ? null : var.vsphere.folder` | a **condition**: no folder given → `null` → "as if not written" |
+| 106 | `folder = var.vsphere.folder == "" ? null : var.vsphere.folder` | a **condition**: no folder given → `null` → "as if not written": the VM goes to the datacenter's root |
 | 107–108 | `num_cpus = var.vm.cpu`, `memory = var.vm.memory_mb` | the size, from `site.env` or `instance.yml` |
 | 109–111 | `guest_id`, `firmware`, `scsi_type` = the template's | copy the template's own settings, so the clone starts like it |
 | 115 | `wait_for_guest_net_timeout = 5` | wait at most 5 minutes for VMware Tools to report an address; Ansible then waits for SSH |

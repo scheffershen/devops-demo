@@ -1185,7 +1185,7 @@ terraform plan -var=&quot;name=Lab1&quot;
 <tr>
 <td>23–34</td>
 <td><code>variable &quot;vsphere&quot;</code>，<code>object({ datacenter, cluster, … folder = optional(string, &quot;&quot;) })</code></td>
-<td>vSphere 把虚拟机放在哪里：<code>site.env</code> 里的七个名称。<code>optional(string, &quot;&quot;)</code>：这个字段可以不写，不写时就是 <code>&quot;&quot;</code></td>
+<td>vSphere 把虚拟机放在哪里：<code>site.env</code> 里的七个名称，以及文件夹（<code>VSPHERE_FOLDER</code>）。<code>optional(string, &quot;&quot;)</code>：这个字段可以不写，不写时就是 <code>&quot;&quot;</code></td>
 </tr>
 <tr>
 <td>36–39</td>
@@ -1432,7 +1432,7 @@ terraform plan -var=&quot;name=Lab1&quot;
 <tr>
 <td>106</td>
 <td><code>folder = var.vsphere.folder == &quot;&quot; ? null : var.vsphere.folder</code></td>
-<td>一个<strong>条件</strong>：没给文件夹 → <code>null</code> → “就当没写”</td>
+<td>一个<strong>条件</strong>：没给文件夹 → <code>null</code> → “就当没写”：虚拟机去数据中心的根目录</td>
 </tr>
 <tr>
 <td>107–108</td>

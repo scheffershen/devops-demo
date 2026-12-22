@@ -118,7 +118,7 @@ vm_terraform() {
   tf_http_state "$2"
   export TF_VAR_name="$1"
   export TF_VAR_vm="{\"ip\":\"$3\",\"prefix_len\":$NET_PREFIX,\"gateway\":\"$NET_GATEWAY\",\"dns\":[\"$NET_DNS\"],\"cpu\":$4,\"memory_mb\":$5,\"disk_gb\":$6}"
-  export TF_VAR_vsphere="{\"datacenter\":\"$VSPHERE_DATACENTER\",\"cluster\":\"$VSPHERE_CLUSTER\",\"resource_pool\":\"$VSPHERE_RESOURCE_POOL\",\"datastore\":\"$VSPHERE_DATASTORE\",\"network\":\"$VSPHERE_NETWORK\",\"template\":\"$VSPHERE_TEMPLATE\"}"
+  export TF_VAR_vsphere="{\"datacenter\":\"$VSPHERE_DATACENTER\",\"cluster\":\"$VSPHERE_CLUSTER\",\"resource_pool\":\"$VSPHERE_RESOURCE_POOL\",\"datastore\":\"$VSPHERE_DATASTORE\",\"network\":\"$VSPHERE_NETWORK\",\"template\":\"$VSPHERE_TEMPLATE\",\"folder\":\"${VSPHERE_FOLDER:-}\"}"
   export TF_VAR_vsphere_server="$VSPHERE_SERVER" TF_VAR_vsphere_user="$VSPHERE_USER" TF_VAR_vsphere_password="$VSPHERE_PASSWORD"
   export TF_VAR_vsphere_allow_unverified_ssl="${VSPHERE_ALLOW_UNVERIFIED_SSL:-false}"
   # The public half of the deploy key, computed from the private one: cloud-init gives it to the user `deploy`.

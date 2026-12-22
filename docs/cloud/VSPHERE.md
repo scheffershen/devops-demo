@@ -122,6 +122,7 @@ vcenter.example.com                      vCenter itself
         ├── esx02.example.com
         ├── Resources                    the cluster's resource pool (the root one)
         │   └── lab                      a resource pool of your own (optional)
+        │       └── apps                 a pool inside it, for the VMs Terraform makes
         ├── pfsense                      a VM
         ├── applab
         └── app-staging
@@ -132,8 +133,8 @@ vcenter.example.com                      vCenter itself
 | **Datacenter** | the top folder of everything: hosts, VMs, storage, networks. Not a building | `VSPHERE_DATACENTER` |
 | **Cluster** | a group of hosts managed as one big computer (Step 9) | `VSPHERE_CLUSTER`, usually `Cluster1` |
 | **Host** | one physical server with ESXi | you rarely choose one: the cluster does |
-| **Resource pool** | a share of the cluster's CPU and memory, with limits if you want; every cluster has a hidden root pool, `Resources` | `VSPHERE_RESOURCE_POOL`, `Cluster1/Resources` |
-| **Folder** | a folder to sort VMs and templates; it changes nothing to how they run | the `folder` of Terraform, for example `devops` |
+| **Resource pool** | a share of the cluster's CPU and memory, with limits if you want; every cluster has a hidden root pool, `Resources` | `VSPHERE_RESOURCE_POOL`, `Cluster1/Resources/lab/apps` |
+| **Folder** | a folder to sort VMs and templates; it changes nothing to how they run, but a permission given on it covers what is inside | `VSPHERE_FOLDER`, `devops/apps` |
 | **VM** | a virtual machine | `applab`, `app-staging` |
 | **Template** | a VM frozen as a model, that cannot be started, only cloned (Step 8) | `ubuntu-24.04-cloud` |
 
@@ -341,7 +342,8 @@ Backups are copies kept elsewhere (`gitlab-backup` sent away in the GitLab guide
 Convert to Template**). It is the model from which new VMs are made, the same every time. The lab's template
 `ubuntu-24.04-cloud` is the Ubuntu **cloud image**: a disk with Ubuntu already installed, which sets itself up at its
 first start from a text it is given, through **cloud-init** ([The lab's sites, Step 4](CLOUD.md#step-4--the-vm-applab-and-a-template-for-the-others)).
-Never start such a template: cloud-init would believe its first start is over.
+Never start such a template: it would keep the traces of that start (its machine ID, its logs), and so would every
+clone.
 
 **OVF and OVA.** An **OVF** is a VM packed in a standard format (a description plus its disks); an **OVA** is the
 same in one file. Vendors ship ready-made VMs that way, Ubuntu among them. 📍 **Deploy OVF Template** turns one into
@@ -490,7 +492,7 @@ Now the words of the other guides have a meaning. Here is where each one appears
 | Port groups and VLANs | `VMNetwork` (public), `VLAN10` (private) | [sites, Step 2](CLOUD.md#step-2--the-plan-machines-addresses-names) |
 | OVA, template, cloud-init | `ubuntu-24.04-cloud`, deployed from Ubuntu's URL, never started | [sites, Step 4](CLOUD.md#step-4--the-vm-applab-and-a-template-for-the-others) |
 | A user for a program, a role, a permission | `terraform@vsphere.local`, `VSPHERE_USER`, `VSPHERE_PASSWORD` | [sites, Step 6](CLOUD.md#step-6--what-terraform-needs-a-vsphere-user-and-seven-names) |
-| The inventory's names | the seven `VSPHERE_…` lines of `site.env` | [sites, Step 6](CLOUD.md#step-6--what-terraform-needs-a-vsphere-user-and-seven-names) |
+| The inventory's names | the seven `VSPHERE_…` names of `site.env`, and `VSPHERE_FOLDER` | [sites, Step 6](CLOUD.md#step-6--what-terraform-needs-a-vsphere-user-and-seven-names) |
 | Clone of a template, by the API | `app-staging`, `app-demo`, made by Terraform | [sites, Step 9](CLOUD.md#step-9--how-a-vm-is-born-terraform-cloud-init-ansible), [Terraform, Step 11](TERRAFORM.md#step-11--the-labs-module-terraformmodulesinstance-line-by-line) |
 | Snapshot before a change | before a GitLab upgrade | [GitLab, Step 15](GITLAB-VSPHERE.md#step-15--backups-and-upgrades) |
 

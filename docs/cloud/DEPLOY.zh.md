@@ -78,22 +78,24 @@ deploy-cloud/
 
 ### `site.env`：东西在哪里
 
-这是第一次推送之前你唯一必须填写的文件。它有 47 行，其中 23 行是值，分成六组。
+这是第一次推送之前你唯一必须填写的文件。它有 52 行，其中 26 行是值，分成六组。
 
 | 行 | 名称 | 它保存什么 |
 | --- | --- | --- |
 | 1–3 | 注释 | 这个文件的规则：地址写在这里，机密绝不写在这里 |
 | 6 | `REGISTRY` | 公司 GitLab 的镜像仓库，带端口 |
 | 10–12 | `NET_PREFIX`、`NET_GATEWAY`、`NET_DNS` | 私有网络：Terraform 创建的每台虚拟机都得到这三项 |
-| 15 | `OPS_IP` | 虚拟机 `applab`：runner 和监控 |
-| 20–25 | `VSPHERE_SERVER` … `VSPHERE_NETWORK` | vSphere 把新虚拟机放在哪里：vCenter、数据中心、集群、资源池、数据存储、端口组 |
-| 27 | `VSPHERE_TEMPLATE` | 每台虚拟机都从它克隆出来的模板 |
-| 30 | `STAGING_HOST` | 预发布环境的公网名称：网关的一条路由 |
-| 31–34 | `STAGING_VM_IP`、`_CPU`、`_MEMORY_MB`、`_DISK_GB` | staging 虚拟机的地址和规格 |
-| 38–39 | `S3_ENDPOINT`、`S3_REGION` | Object Storage 的地址 |
-| 41–42 | `STAGING_S3_BUCKET`、`STAGING_S3_ACCESS_KEY` | 预发布环境的存储桶，以及它的 S3 密钥的**名称** |
-| 43 | `PROD_DEMO_S3_ACCESS_KEY` | 实验室 demo 的 S3 密钥的名称 |
-| 47 | `GRAFANA_HOST` | 监控页面的公网名称 |
+| 14–15 | `DNS_ZONE`、`PUBLIC_IP` | 只用于受管客户的可选 DNS 记录 |
+| 18 | `OPS_IP` | 虚拟机 `applab`：runner 和监控 |
+| 23–28 | `VSPHERE_SERVER` … `VSPHERE_NETWORK` | vSphere 把新虚拟机放在哪里：vCenter、数据中心、集群、资源池、数据存储、端口组 |
+| 30 | `VSPHERE_TEMPLATE` | 每台虚拟机都从它克隆出来的模板 |
+| 32 | `VSPHERE_FOLDER` | Terraform 创建的虚拟机所在的文件夹（`devops/apps`）；留空：数据中心的根目录 |
+| 35 | `STAGING_HOST` | 预发布环境的公网名称：网关的一条路由 |
+| 36–39 | `STAGING_VM_IP`、`_CPU`、`_MEMORY_MB`、`_DISK_GB` | staging 虚拟机的地址和规格 |
+| 43–44 | `S3_ENDPOINT`、`S3_REGION` | Object Storage 的地址 |
+| 46–47 | `STAGING_S3_BUCKET`、`STAGING_S3_ACCESS_KEY` | 预发布环境的存储桶，以及它的 S3 密钥的**名称** |
+| 48 | `PROD_DEMO_S3_ACCESS_KEY` | 实验室 demo 的 S3 密钥的名称 |
+| 52 | `GRAFANA_HOST` | 监控页面的公网名称 |
 
 一个 S3 密钥有两半。**访问密钥**是一个名称，像登录名：它放在这里。**秘密密钥**是密码：它是一个 CI/CD 变量。这个文件只有简单的 `NAME=value` 行，因为 `scripts/lib.sh` 用一条命令就把它读进来（第 4 步）。
 

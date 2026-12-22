@@ -290,6 +290,7 @@ vSphere 的 hypervisor <strong>ESXi</strong> 就是第 1 类。</p>
         ├── esx02.example.com
         ├── Resources                    集群的资源池（根资源池）
         │   └── lab                      你自己的资源池（可选）
+        │       └── apps                 它里面的一个资源池，给 Terraform 创建的虚拟机
         ├── pfsense                      一台虚拟机
         ├── applab
         └── app-staging
@@ -321,12 +322,12 @@ vSphere 的 hypervisor <strong>ESXi</strong> 就是第 1 类。</p>
 <tr>
 <td><strong>资源池</strong>（Resource pool）</td>
 <td>集群 CPU 和内存的一份，可以加上限；每个集群都有一个隐藏的根资源池 <code>Resources</code></td>
-<td><code>VSPHERE_RESOURCE_POOL</code>，<code>Cluster1/Resources</code></td>
+<td><code>VSPHERE_RESOURCE_POOL</code>，<code>Cluster1/Resources/lab/apps</code></td>
 </tr>
 <tr>
 <td><strong>文件夹</strong>（Folder）</td>
-<td>用来整理虚拟机和模板的文件夹；对它们怎么运行没有任何影响</td>
-<td>Terraform 的 <code>folder</code>，例如 <code>devops</code></td>
+<td>用来整理虚拟机和模板的文件夹；对它们怎么运行没有任何影响，但给在它上面的权限会覆盖里面的一切</td>
+<td><code>VSPHERE_FOLDER</code>，<code>devops/apps</code></td>
 </tr>
 <tr>
 <td><strong>虚拟机</strong>（VM）</td>
@@ -672,7 +673,7 @@ machine”的任务和它的错误信息。</p>
 <p><strong>模板</strong>是一台被转换成不能再启动、只能克隆的虚拟机（📍 <strong>右键单击 › Template › Convert to Template</strong>）。它是制作新虚拟机的模型，每次做出来都一样。
 实验环境的模板 <code>ubuntu-24.04-cloud</code> 就是 Ubuntu 的 <strong>cloud image</strong>：一个已经装好 Ubuntu 的磁盘，第一次启动时根据别人给它的一段文本自行配置，
 读这段文本的程序叫 <strong>cloud-init</strong>（<a href="CLOUD.zh.html#%E7%AC%AC-4-%E6%AD%A5--vm-applab%E4%BB%A5%E5%8F%8A%E7%BB%99%E5%85%B6%E4%BB%96-vm-%E7%94%A8%E7%9A%84%E6%A8%A1%E6%9D%BF">实验环境的站点，第 4 步</a>）。绝不要启动这样的模板：
-cloud-init 会以为它的第一次启动已经结束了。</p>
+它会留下那次启动的痕迹（machine ID、日志），每个克隆也都会带着它们。</p>
 <p><strong>OVF 和 OVA。</strong> <strong>OVF</strong> 是用标准格式打包的虚拟机（一份描述加上它的磁盘）；<strong>OVA</strong> 是同样的东西放在一个文件里。软件厂商就是这样发布现成的虚拟机的，
 Ubuntu 也是。📍 <strong>Deploy OVF Template</strong> 把它变成一台虚拟机，之后你可以把它转换成模板；<strong>Export OVF Template</strong> 做相反的事。</p>
 <blockquote>
@@ -909,7 +910,7 @@ $env:GOVC_INSECURE = &quot;1&quot;                              # 只有当 vCen
 </tr>
 <tr>
 <td>清单里的名字</td>
-<td><code>site.env</code> 里的七行 <code>VSPHERE_…</code></td>
+<td><code>site.env</code> 里的七个 <code>VSPHERE_…</code> 名称，以及 <code>VSPHERE_FOLDER</code></td>
 <td><a href="CLOUD.zh.html#%E7%AC%AC-6-%E6%AD%A5--terraform-%E9%9C%80%E8%A6%81%E4%BB%80%E4%B9%88%E4%B8%80%E4%B8%AA-vsphere-%E7%94%A8%E6%88%B7%E5%92%8C%E4%B8%83%E4%B8%AA%E5%90%8D%E7%A7%B0">站点，第 6 步</a></td>
 </tr>
 <tr>

@@ -27,7 +27,7 @@ vcenter.example.com
 └── Datacenter1                 VSPHERE_DATACENTER
     └── Cluster1                VSPHERE_CLUSTER
         ├── esx01, esx02 …      hosts: DRS chooses, you never name one
-        └── Resources           VSPHERE_RESOURCE_POOL = Cluster1/Resources (or …/Resources/<pool>)
+        └── Resources           VSPHERE_RESOURCE_POOL = Cluster1/Resources/<pool>, in the lab …/lab/apps
             └── VMs
 ```
 
@@ -40,6 +40,7 @@ vcenter.example.com
 | `VSPHERE_DATASTORE` | 📍 Storage |
 | `VSPHERE_NETWORK` | 📍 Networking: the private port group (`VLAN10`) |
 | `VSPHERE_TEMPLATE` | 📍 VMs and Templates: `ubuntu-24.04-cloud` |
+| `VSPHERE_FOLDER` | 📍 VMs and Templates: the folder of Terraform's VMs, `devops/apps`; empty = the datacenter's root |
 
 Copy each name **exactly**, capitals and spaces included, or from `govc ls`.
 
@@ -107,7 +108,7 @@ shut down. After a disk grows, Ubuntu needs `growpart` + `resize2fs` (cloud-init
 | **Snapshot** | just before a risky change; **Revert** if it failed, **Delete** (merge) if it works; none older than a week |
 | A snapshot is **not a backup** | same datastore as the VM; backups go elsewhere (S3, another site) |
 | **Clone** | a full, independent copy with a new name |
-| **Template** | can only be cloned; the lab's `ubuntu-24.04-cloud` is **never started** (cloud-init would believe its first start is over) |
+| **Template** | can only be cloned; the lab's `ubuntu-24.04-cloud` is **never started** (every clone would carry the traces of that start) |
 | **OVA / OVF** | a VM in one file / in a folder; Deploy OVF Template · Export OVF Template |
 
 ## 8. The cluster ([Step 9](VSPHERE.md#step-9--what-a-cluster-does-for-you-vmotion-ha-drs))

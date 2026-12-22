@@ -657,7 +657,7 @@ terraform/
 | --- | --- | --- |
 | 1–8 | `variable "name"` + `validation` | 文本；必须匹配 `^app-[a-z0-9][a-z0-9-]*$`：`app-staging` 能通过，`App_Staging` 会在调用 vCenter 之前就让作业停下 |
 | 10–21 | `variable "vm"`，`type = object({ ip, prefix_len, gateway, dns, cpu, memory_mb, disk_gb })` | 一个值里装着地址和大小。`object` 列出每个字段和它的类型：缺字段、或在要数字的地方给了文本，plan 都会停下 |
-| 23–34 | `variable "vsphere"`，`object({ datacenter, cluster, … folder = optional(string, "") })` | vSphere 把虚拟机放在哪里：`site.env` 里的七个名称。`optional(string, "")`：这个字段可以不写，不写时就是 `""` |
+| 23–34 | `variable "vsphere"`，`object({ datacenter, cluster, … folder = optional(string, "") })` | vSphere 把虚拟机放在哪里：`site.env` 里的七个名称，以及文件夹（`VSPHERE_FOLDER`）。`optional(string, "")`：这个字段可以不写，不写时就是 `""` |
 | 36–39 | `variable "deploy_ssh_public_key"` | 部署密钥的**公钥**一半；作业根据私钥计算出它 |
 | 41–49 | `vsphere_server`、`vsphere_user` | 文本，没有 default：必填 |
 | 51–55 | `variable "vsphere_password"` … `sensitive = true` | 在 plan 和日志里，Terraform 打印 `(sensitive value)` 代替密码 |
@@ -732,7 +732,7 @@ terraform/
 | 102 | `name = var.name` | 它在 vSphere 里的名称：`app-staging` |
 | 103 | `annotation = "App Lab: ${var.name}. Created by Terraform…"` | vSphere Client 里显示的备注：“不要手动修改” |
 | 104–105 | `resource_pool_id = data…pool.id`、`datastore_id = data…ds.id` | 来自查询的 id |
-| 106 | `folder = var.vsphere.folder == "" ? null : var.vsphere.folder` | 一个**条件**：没给文件夹 → `null` → “就当没写” |
+| 106 | `folder = var.vsphere.folder == "" ? null : var.vsphere.folder` | 一个**条件**：没给文件夹 → `null` → “就当没写”：虚拟机去数据中心的根目录 |
 | 107–108 | `num_cpus = var.vm.cpu`、`memory = var.vm.memory_mb` | 大小，来自 `site.env` 或 `instance.yml` |
 | 109–111 | `guest_id`、`firmware`、`scsi_type` = 模板的 | 复制模板自己的设置，让克隆像模板一样启动 |
 | 115 | `wait_for_guest_net_timeout = 5` | 最多等 5 分钟，让 VMware Tools 报告地址；之后由 Ansible 等待 SSH |

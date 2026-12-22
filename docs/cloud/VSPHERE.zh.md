@@ -109,6 +109,7 @@ vcenter.example.com                      vCenter 本身
         ├── esx02.example.com
         ├── Resources                    集群的资源池（根资源池）
         │   └── lab                      你自己的资源池（可选）
+        │       └── apps                 它里面的一个资源池，给 Terraform 创建的虚拟机
         ├── pfsense                      一台虚拟机
         ├── applab
         └── app-staging
@@ -119,8 +120,8 @@ vcenter.example.com                      vCenter 本身
 | **数据中心**（Datacenter） | 一切的顶层文件夹：主机、虚拟机、存储、网络。不是一栋楼 | `VSPHERE_DATACENTER` |
 | **集群**（Cluster） | 当作一台大计算机来管理的一组主机（第 9 步） | `VSPHERE_CLUSTER`，通常是 `Cluster1` |
 | **主机**（Host） | 一台装了 ESXi 的物理服务器 | 你很少自己选：集群替你选 |
-| **资源池**（Resource pool） | 集群 CPU 和内存的一份，可以加上限；每个集群都有一个隐藏的根资源池 `Resources` | `VSPHERE_RESOURCE_POOL`，`Cluster1/Resources` |
-| **文件夹**（Folder） | 用来整理虚拟机和模板的文件夹；对它们怎么运行没有任何影响 | Terraform 的 `folder`，例如 `devops` |
+| **资源池**（Resource pool） | 集群 CPU 和内存的一份，可以加上限；每个集群都有一个隐藏的根资源池 `Resources` | `VSPHERE_RESOURCE_POOL`，`Cluster1/Resources/lab/apps` |
+| **文件夹**（Folder） | 用来整理虚拟机和模板的文件夹；对它们怎么运行没有任何影响，但给在它上面的权限会覆盖里面的一切 | `VSPHERE_FOLDER`，`devops/apps` |
 | **虚拟机**（VM） | 一台虚拟机 | `applab`、`app-staging` |
 | **模板**（Template） | 冻结成模型的虚拟机，不能启动，只能克隆（第 8 步） | `ubuntu-24.04-cloud` |
 
@@ -313,7 +314,7 @@ Terraform 创建的虚拟机（`app-staging`、`app-demo`）要由 Terraform 删
 **模板**是一台被转换成不能再启动、只能克隆的虚拟机（📍 **右键单击 › Template › Convert to Template**）。它是制作新虚拟机的模型，每次做出来都一样。
 实验环境的模板 `ubuntu-24.04-cloud` 就是 Ubuntu 的 **cloud image**：一个已经装好 Ubuntu 的磁盘，第一次启动时根据别人给它的一段文本自行配置，
 读这段文本的程序叫 **cloud-init**（[实验环境的站点，第 4 步](CLOUD.zh.md#第-4-步--vm-applab以及给其他-vm-用的模板)）。绝不要启动这样的模板：
-cloud-init 会以为它的第一次启动已经结束了。
+它会留下那次启动的痕迹（machine ID、日志），每个克隆也都会带着它们。
 
 **OVF 和 OVA。** **OVF** 是用标准格式打包的虚拟机（一份描述加上它的磁盘）；**OVA** 是同样的东西放在一个文件里。软件厂商就是这样发布现成的虚拟机的，
 Ubuntu 也是。📍 **Deploy OVF Template** 把它变成一台虚拟机，之后你可以把它转换成模板；**Export OVF Template** 做相反的事。
@@ -447,7 +448,7 @@ $env:GOVC_INSECURE = "1"                              # 只有当 vCenter 的证
 | 端口组和 VLAN | `VMNetwork`（公网）、`VLAN10`（私有） | [站点，第 2 步](CLOUD.zh.md#第-2-步--计划机器地址名称) |
 | OVA、模板、cloud-init | `ubuntu-24.04-cloud`，从 Ubuntu 的 URL 部署，从不启动 | [站点，第 4 步](CLOUD.zh.md#第-4-步--vm-applab以及给其他-vm-用的模板) |
 | 给程序的用户、角色、权限 | `terraform@vsphere.local`、`VSPHERE_USER`、`VSPHERE_PASSWORD` | [站点，第 6 步](CLOUD.zh.md#第-6-步--terraform-需要什么一个-vsphere-用户和七个名称) |
-| 清单里的名字 | `site.env` 里的七行 `VSPHERE_…` | [站点，第 6 步](CLOUD.zh.md#第-6-步--terraform-需要什么一个-vsphere-用户和七个名称) |
+| 清单里的名字 | `site.env` 里的七个 `VSPHERE_…` 名称，以及 `VSPHERE_FOLDER` | [站点，第 6 步](CLOUD.zh.md#第-6-步--terraform-需要什么一个-vsphere-用户和七个名称) |
 | 通过 API 克隆模板 | `app-staging`、`app-demo`，由 Terraform 创建 | [站点，第 9 步](CLOUD.zh.md#第-9-步--一台-vm-是怎么诞生的terraformcloud-initansible)，[Terraform，第 11 步](TERRAFORM.zh.md#第-11-步--实验环境的模块terraformmodulesinstance逐行讲解) |
 | 修改前拍快照 | 升级 GitLab 之前 | [GitLab，第 15 步](GITLAB-VSPHERE.zh.md#第-15-步--备份和升级) |
 

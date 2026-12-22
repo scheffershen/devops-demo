@@ -235,7 +235,8 @@ and two differences:
 | Network (vSphere wizard) | the private port group (`VLAN10`), not VMNetwork |
 | IPv4 (Ubuntu installer, **Manual**) | Subnet `10.10.0.0/24`; Address `10.10.0.10`; Gateway `10.10.0.1`; Name servers `10.10.0.1` |
 
-Tick **Install OpenSSH server**, user `admin`. **On the PC**, describe its door once, in
+Tick **Install OpenSSH server**, user `admin`. At the end, **Reboot Now**, then remove the ISO (**Edit Settings ›
+CD/DVD drive 1 › Client Device**), as in that guide's Step 6. **On the PC**, describe its door once, in
 `C:\Users\<you>\.ssh\config`:
 
 ```
@@ -245,40 +246,64 @@ Host applab
     User admin
 ```
 
-Give it your key, log in (`ssh applab`), then update it and close password logins, as the vSphere guide's Step 16
-asks:
+Give it your key (no key yet? `ssh-keygen -t ed25519` makes one). This command still asks for `admin`'s password:
 
 ```powershell
 type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh applab "mkdir -p ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 700 ~/.ssh && chmod 600 ~/.ssh/authorized_keys"
 ```
 
+**Test the key before you close the passwords**: `ssh applab` must now open the VM **without asking for a password**. If
+it still asks, stop here and give the key again. Only then, on `applab`, close password logins, as the vSphere guide's
+Step 16 asks:
+
 ```bash
-sudo apt update && sudo apt full-upgrade -y
 echo 'PasswordAuthentication no' | sudo tee /etc/ssh/sshd_config.d/00-keys-only.conf
 sudo systemctl restart ssh
+sudo sshd -T | grep -i '^passwordauthentication'    # passwordauthentication no
+```
+
+Keep this window open and try `ssh applab` in a second one. If it fails, delete the file `00-keys-only.conf` in the
+first window and restart `ssh`. Locked out of both? The VM's web console in vSphere still takes the password.
+
+Then update it:
+
+```bash
+sudo apt update && sudo apt full-upgrade -y
 ping -c 3 1.1.1.1
+[ -f /var/run/reboot-required ] && sudo reboot      # a new kernel: log in again after a minute
 ```
 
 `ping` answers: the VM goes out through pfSense.
+
+**A place of their own for Terraform's VMs.** Terraform will create VMs and delete them. Give it a folder and a resource
+pool where nothing else lives, so that its rights can stop there (Step 6). Skip what you already have:
+
+1. 📍 **VMs and Templates › right-click your datacenter › New Folder › New VM and Template Folder**: `devops`. Then
+   right-click `devops` › **New Folder**: `apps`.
+2. 📍 **Hosts and Clusters › right-click your cluster › New Resource Pool**: `lab`, its values as they are. Then
+   right-click `lab` › **New Resource Pool**: `apps`.
+
+`gitlab`, `runner`, `pfsense` and `applab` stay **outside** `apps`: they are yours, not Terraform's.
 
 **The template.** Ubuntu publishes a **cloud image**: a disk with Ubuntu already installed, which sets itself up at
 its first start from a text it is given (a program called **cloud-init** reads that text). Terraform clones this
 image to make each VM, and gives each clone its own text.
 
-1. In 📍 **vSphere › Hosts and Clusters › right-click your cluster › Deploy OVF Template**, choose **URL** and paste
+1. In 📍 **vSphere › Hosts and Clusters › right-click the pool `apps` › Deploy OVF Template**, choose **URL** and paste
    `https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.ova`. If vSphere cannot reach the
    address, download the file on your PC and choose **Local file**.
-2. Name it `ubuntu-24.04-cloud`. Storage: your datastore, **Thin Provision**. Network: the private port group.
+2. Name it `ubuntu-24.04-cloud`. Folder: `devops/apps`. Storage: your datastore, **Thin Provision**. Network: the private port group.
 3. On the page **Customize template**, leave every field empty.
 4. When the task is finished, do **not** power the VM on. 📍 **Right-click it › Template › Convert to Template**.
 
-A template that was started once is no longer new: cloud-init would believe its first start is over. If that
-happened, delete the VM and deploy the image again.
+A template that was started once is no longer new: it keeps the traces of that start (its machine ID, its logs), and
+every clone would carry them. If that happened, delete the VM and deploy the image again.
 
 > **Cheatsheet — step 4**
 > - 🖥️ **`applab`:** Ubuntu Server 24.04 by hand, `10.10.0.10`, gateway and DNS `10.10.0.1`; `ssh applab` from the PC
-> - 🔐 **On it:** your key, `full-upgrade`, `PasswordAuthentication no`
+> - 🔐 **On it:** your key, **tested**, then `PasswordAuthentication no`; `full-upgrade`, and a reboot for a new kernel
 > - 🧬 **Template `ubuntu-24.04-cloud`:** the Ubuntu cloud image, deployed from its URL, never started, converted
+> - 📁 **For Terraform only:** the folder `devops/apps` and the pool `lab/apps`, with the template in them
 > - ✅ **Remember:** `applab` is the only VM you install; Terraform clones the template for the others
 
 ---
@@ -349,8 +374,42 @@ Terraform will talk to vCenter, the server behind the vSphere Client, from a job
 the right to connect, and the exact names of the places where a VM goes.
 
 **An account.** In the **OVHcloud Control Panel**: 📍 **Hosted Private Cloud › your service › Users › Create a
-user**. Name it `terraform`, give it the right to read and write on your datacenter, and note its password. Its full
-name ends with your service's name, as the panel shows it.
+user**. Name it `terraform` and give it a long password, kept in your password manager. Its full name ends with your
+service's name, as the panel shows it. Ask when the password expires: vCenter's own users change theirs every 90 days
+by default, and on that day `VSPHERE_PASSWORD` must change too (Step 8).
+
+**Its rights: only what a clone needs.** The panel offers the right to read and write on the whole datacenter: that is
+more than Terraform needs. If you may add permissions in vCenter, use a small role instead:
+
+1. 📍 **Administration › Access Control › Roles › New**: name `terraform-lab`, with these privileges only (vSphere 8's
+   names; yours may differ):
+
+   | Group | Privileges |
+   | --- | --- |
+   | Datastore | Allocate space, Browse datastore |
+   | Network | Assign network |
+   | Resource | Assign virtual machine to resource pool |
+   | Virtual machine › Edit Inventory | Create from existing, Remove |
+   | Virtual machine › Change Configuration | Add new disk, Change CPU count, Change Memory, Change Settings, Extend virtual disk, Set annotation, Change Swapfile placement |
+   | Virtual machine › Provisioning | Deploy template |
+   | Virtual machine › Interaction | Power on, Power off, Configure CD media |
+   | vApp | vApp application configuration |
+   | Profile-driven storage | View |
+
+2. Give it on **four objects**, each time 📍 **the object › Permissions › Add**: the user `terraform`, the role
+   `terraform-lab`, **Propagate to children** ticked: the pool `apps` (Hosts and Clusters), the folder `apps` (VMs and
+   Templates), your datastore (Storage), the port group `VLAN10` (Networking).
+3. On the **datacenter**, the same user with the role **Read-only**, **Propagate to children not ticked**: Terraform
+   must find the names, no more. If it does not find the cluster, do the same on the cluster.
+
+A job fails with a permission error? Add the one privilege it lacks, not **Administrator**.
+
+Terraform can now create and delete VMs in `apps`, and nowhere else: `gitlab`, `runner`, `pfsense` and `applab` are out
+of its reach. That holds only if its VMs are created there: give the pool **and** the folder in `site.env`, below.
+Without the folder, the VMs go to the root of the datacenter, and the first job is refused.
+
+If your provider lets you choose only "read and write", take it: the password then stays in the masked and protected
+variable of Step 8, and nowhere else.
 
 **The right to connect.** vCenter answers only to the addresses of a list. On 📍 **Security**, add `203.0.113.4`:
 the jobs of `applab` go out as pfSense's address.
@@ -363,10 +422,19 @@ them into `site.env` in Step 11:
 | `VSPHERE_SERVER` | the address of the vSphere Client, without `https://` and without `/ui` |
 | `VSPHERE_DATACENTER` | 📍 **Hosts and Clusters**: the second line of the tree |
 | `VSPHERE_CLUSTER` | under the datacenter: usually `Cluster1` |
-| `VSPHERE_RESOURCE_POOL` | the cluster's name, then `/Resources`; a pool of your own goes after it, `/Resources/<pool>` |
+| `VSPHERE_RESOURCE_POOL` | the cluster's name, `/Resources`, then the pool of Step 4: `Cluster1/Resources/lab/apps` |
 | `VSPHERE_DATASTORE` | 📍 **Storage**: the datastore of Step 4 |
 | `VSPHERE_NETWORK` | 📍 **Networking**: the private port group (`VLAN10`) |
-| `VSPHERE_TEMPLATE` | 📍 **VMs and Templates**: `ubuntu-24.04-cloud` |
+| `VSPHERE_TEMPLATE` | 📍 **VMs and Templates**: `ubuntu-24.04-cloud` (`not found`? Give its path: `devops/apps/ubuntu-24.04-cloud`) |
+
+And one line more, the place of the VMs:
+
+| Line of `site.env` | What to write |
+| --- | --- |
+| `VSPHERE_FOLDER` | the folder of Step 4, without the datacenter: `devops/apps`. Left empty, the VMs go to the root of the datacenter |
+
+A VM that already exists moves to the new folder and pool at its next `infra` job. A change of pool must be approved
+(`PROD_REPLACE_VM=1`): read the plan first, it must say `will be updated in-place`, never `must be replaced`.
 
 Check from **`applab`** that vCenter answers this VM:
 
@@ -377,9 +445,10 @@ curl -s -o /dev/null -w '%{http_code}\n' https://pcc-xxxxxxxx.ovh.com/ui/     # 
 A timeout means the address of pfSense is not in the list yet.
 
 > **Cheatsheet — step 6**
-> - 👤 **User `terraform`:** Hosted Private Cloud › Users; read and write on the datacenter
+> - 👤 **User `terraform`:** Hosted Private Cloud › Users; the small role `terraform-lab`, on the pool and the folder `apps`,
+>   the datastore and the port group only
 > - 🛡️ **Security:** `203.0.113.4` may reach vCenter
-> - 📝 **Seven names:** server, datacenter, cluster, resource pool, datastore, network, template
+> - 📝 **Seven names:** server, datacenter, cluster, resource pool, datastore, network, template; and the folder
 > - ✅ **Remember:** a name with one wrong letter fails at the first job, with the name in the message
 
 ---
@@ -652,7 +721,7 @@ your editor:
 
 | File | What to write |
 | --- | --- |
-| `site.env` | every line: your registry (`gitlab.example.com:5050`), the seven `VSPHERE_…` names of Step 6, `staging.example.com`, `grafana.example.com`, the endpoint, the region, staging's bucket and the two **access keys** of Step 7. Keep the network lines if you use `10.10.0.0/24` |
+| `site.env` | every line: your registry (`gitlab.example.com:5050`), the seven `VSPHERE_…` names of Step 6 and `VSPHERE_FOLDER`, `staging.example.com`, `grafana.example.com`, the endpoint, the region, staging's bucket and the two **access keys** of Step 7. Keep the network lines if you use `10.10.0.0/24` |
 | `clients/demo/instance.yml` | `host:` your public name of the lab demo; `bucket:` its bucket if you renamed it |
 
 The file `site.env` holds no secret: an access key is a name, like a login. The secrets are in GitLab's variables

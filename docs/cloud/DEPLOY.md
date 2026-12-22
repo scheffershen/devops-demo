@@ -78,22 +78,24 @@ A deployment is a change of a **fact** file, committed in git. The tools notice 
 
 ### `site.env`: where things are
 
-The only file you must fill in before the first push. It has 47 lines, 23 of them values, in six groups.
+The only file you must fill in before the first push. It has 52 lines, 26 of them values, in six groups.
 
 | Line | Name | What it holds |
 | --- | --- | --- |
 | 1–3 | comments | the rule of the file: addresses here, secrets never |
 | 6 | `REGISTRY` | the image registry of the company GitLab, with its port |
 | 10–12 | `NET_PREFIX`, `NET_GATEWAY`, `NET_DNS` | the private network: every VM Terraform creates gets these three |
-| 15 | `OPS_IP` | the VM `applab`: the runner and the monitoring |
-| 20–25 | `VSPHERE_SERVER` … `VSPHERE_NETWORK` | where vSphere puts a new VM: vCenter, datacenter, cluster, resource pool, datastore, port group |
-| 27 | `VSPHERE_TEMPLATE` | the template every VM is cloned from |
-| 30 | `STAGING_HOST` | the public name of staging: a route of the gateway |
-| 31–34 | `STAGING_VM_IP`, `_CPU`, `_MEMORY_MB`, `_DISK_GB` | the address and the size of the staging VM |
-| 38–39 | `S3_ENDPOINT`, `S3_REGION` | the address of the Object Storage |
-| 41–42 | `STAGING_S3_BUCKET`, `STAGING_S3_ACCESS_KEY` | staging's bucket, and the **name** of its S3 key |
-| 43 | `PROD_DEMO_S3_ACCESS_KEY` | the name of the lab demo's S3 key |
-| 47 | `GRAFANA_HOST` | the public name of the monitoring's pages |
+| 14–15 | `DNS_ZONE`, `PUBLIC_IP` | only for a managed client's optional DNS record |
+| 18 | `OPS_IP` | the VM `applab`: the runner and the monitoring |
+| 23–28 | `VSPHERE_SERVER` … `VSPHERE_NETWORK` | where vSphere puts a new VM: vCenter, datacenter, cluster, resource pool, datastore, port group |
+| 30 | `VSPHERE_TEMPLATE` | the template every VM is cloned from |
+| 32 | `VSPHERE_FOLDER` | the folder of the VMs Terraform makes (`devops/apps`); empty: the datacenter's root |
+| 35 | `STAGING_HOST` | the public name of staging: a route of the gateway |
+| 36–39 | `STAGING_VM_IP`, `_CPU`, `_MEMORY_MB`, `_DISK_GB` | the address and the size of the staging VM |
+| 43–44 | `S3_ENDPOINT`, `S3_REGION` | the address of the Object Storage |
+| 46–47 | `STAGING_S3_BUCKET`, `STAGING_S3_ACCESS_KEY` | staging's bucket, and the **name** of its S3 key |
+| 48 | `PROD_DEMO_S3_ACCESS_KEY` | the name of the lab demo's S3 key |
+| 52 | `GRAFANA_HOST` | the public name of the monitoring's pages |
 
 An S3 key has two halves. The **access key** is a name, like a login: it sits here. The **secret key** is the password: it is a CI/CD variable. The file is plain `NAME=value` lines, because `scripts/lib.sh` reads it with one command (Step 4).
 

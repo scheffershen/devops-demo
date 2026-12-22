@@ -181,7 +181,7 @@ pfSense 会保留这些设置，或者在第一次启动时再问哪块网卡是
 | Network（vSphere 向导） | 私有端口组（`VLAN10`），不是 VMNetwork |
 | IPv4（Ubuntu 安装程序，**Manual**） | Subnet `10.10.0.0/24`；Address `10.10.0.10`；Gateway `10.10.0.1`；Name servers `10.10.0.1` |
 
-勾选 **Install OpenSSH server**，用户 `admin`。**在 PC 上**，在 `C:\Users\<you>\.ssh\config` 中把它的入口描述一次：
+勾选 **Install OpenSSH server**，用户 `admin`。最后点 **Reboot Now**，然后移除 ISO（**Edit Settings › CD/DVD drive 1 › Client Device**），做法和那份指南的第 6 步一样。**在 PC 上**，在 `C:\Users\<you>\.ssh\config` 中把它的入口描述一次：
 
 ```
 Host applab
@@ -190,34 +190,53 @@ Host applab
     User admin
 ```
 
-把你的密钥交给它，登录（`ssh applab`），再更新它并关闭密码登录，这是 vSphere 指南第 16 步的要求：
+把你的密钥交给它（还没有密钥？用 `ssh-keygen -t ed25519` 生成一个）。这条命令仍然会问 `admin` 的密码：
 
 ```powershell
 type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh applab "mkdir -p ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 700 ~/.ssh && chmod 600 ~/.ssh/authorized_keys"
 ```
 
+**关闭密码登录之前，先测试密钥**：现在 `ssh applab` 必须**不问密码**就能登录 VM。如果它还在问密码，就停在这里，重新交一次密钥。确认之后，才在 `applab` 上关闭密码登录，这是 vSphere 指南第 16 步的要求：
+
 ```bash
-sudo apt update && sudo apt full-upgrade -y
 echo 'PasswordAuthentication no' | sudo tee /etc/ssh/sshd_config.d/00-keys-only.conf
 sudo systemctl restart ssh
+sudo sshd -T | grep -i '^passwordauthentication'    # passwordauthentication no
+```
+
+不要关闭这个窗口，在第二个窗口里试一次 `ssh applab`。如果失败，就在第一个窗口里删除文件 `00-keys-only.conf`，再重启 `ssh`。两边都进不去了？vSphere 里这台 VM 的 Web 控制台仍然接受密码。
+
+然后更新它：
+
+```bash
+sudo apt update && sudo apt full-upgrade -y
 ping -c 3 1.1.1.1
+[ -f /var/run/reboot-required ] && sudo reboot      # a new kernel: log in again after a minute
 ```
 
 `ping` 有回应：VM 通过 pfSense 出去了。
 
+**给 Terraform 的 VM 一个专用的位置。** Terraform 会创建 VM，也会删除 VM。给它一个文件夹和一个资源池，里面不放别的东西，这样它的权限就能止步于此（第 6 步）。已经有的就跳过：
+
+1. 📍 **VMs and Templates › 右键单击你的数据中心 › New Folder › New VM and Template Folder**：`devops`。然后右键单击 `devops` › **New Folder**：`apps`。
+2. 📍 **Hosts and Clusters › 右键单击你的集群 › New Resource Pool**：`lab`，其他值保持不变。然后右键单击 `lab` › **New Resource Pool**：`apps`。
+
+`gitlab`、`runner`、`pfsense` 和 `applab` 留在 `apps` **外面**：它们是你的，不是 Terraform 的。
+
 **模板。** Ubuntu 发布一种**云镜像**：一块已经装好 Ubuntu 的磁盘，第一次启动时，它根据交给它的一段文本把自己配置好（读这段文本的程序叫 **cloud-init**）。Terraform 克隆这个镜像来创建每台 VM，并给每个克隆一段它自己的文本。
 
-1. 在 📍 **vSphere › Hosts and Clusters › 右键单击你的集群 › Deploy OVF Template** 中，选择 **URL** 并粘贴 `https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.ova`。如果 vSphere 访问不到这个地址，就在你的 PC 上下载这个文件，然后选择 **Local file**。
-2. 把它命名为 `ubuntu-24.04-cloud`。存储：你的数据存储，**Thin Provision**。网络：私有端口组。
+1. 在 📍 **vSphere › Hosts and Clusters › 右键单击资源池 `apps` › Deploy OVF Template** 中，选择 **URL** 并粘贴 `https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.ova`。如果 vSphere 访问不到这个地址，就在你的 PC 上下载这个文件，然后选择 **Local file**。
+2. 把它命名为 `ubuntu-24.04-cloud`。文件夹：`devops/apps`。存储：你的数据存储，**Thin Provision**。网络：私有端口组。
 3. 在 **Customize template** 页面上，每个字段都留空。
 4. 任务完成后，**不要**给这台 VM 开机。📍 **右键单击它 › Template › Convert to Template**。
 
-启动过一次的模板就不再是全新的了：cloud-init 会以为它的第一次启动已经结束。如果发生了这种情况，就删除这台 VM，重新部署这个镜像。
+启动过一次的模板就不再是全新的了：它会留下那次启动的痕迹（它的 machine ID、它的日志），每个克隆都会带着它们。如果发生了这种情况，就删除这台 VM，重新部署这个镜像。
 
 > **速查 — 第 4 步**
 > - 🖥️ **`applab`**：手工安装 Ubuntu Server 24.04，`10.10.0.10`，网关和 DNS 都是 `10.10.0.1`；从 PC 上 `ssh applab`
-> - 🔐 **在它上面**：你的密钥、`full-upgrade`、`PasswordAuthentication no`
+> - 🔐 **在它上面**：你的密钥，**测试过**，然后才是 `PasswordAuthentication no`；`full-upgrade`，有新内核就重启
 > - 🧬 **模板 `ubuntu-24.04-cloud`**：Ubuntu 云镜像，从它的 URL 部署，从未启动，已转换为模板
+> - 📁 **只给 Terraform 用**：文件夹 `devops/apps` 和资源池 `lab/apps`，模板也在里面
 > - ✅ **记住**：`applab` 是你唯一要安装的 VM；其他的由 Terraform 克隆模板得到
 
 ---
@@ -280,7 +299,32 @@ grep -n '^API' bootstrap.py status.py
 
 Terraform 会从 `applab` 上的一个作业里和 vCenter 通信，vCenter 就是 vSphere Client 背后的那台服务器。它需要一个账户、连接的权限，以及 VM 要去的那些位置的准确名称。
 
-**一个账户。** 在 **OVHcloud Control Panel** 中：📍 **Hosted Private Cloud › 你的服务 › Users › Create a user**。把它命名为 `terraform`，给它在你的数据中心上读写的权限，并记下它的密码。它的完整名称以你的服务的名称结尾，以面板上显示的为准。
+**一个账户。** 在 **OVHcloud Control Panel** 中：📍 **Hosted Private Cloud › 你的服务 › Users › Create a user**。把它命名为 `terraform`，给它一个长密码，保存在你的密码管理器中。它的完整名称以你的服务的名称结尾，以面板上显示的为准。问清楚密码什么时候过期：vCenter 自己的用户默认每 90 天要换一次密码，到那一天，`VSPHERE_PASSWORD` 也必须一起换（第 8 步）。
+
+**它的权限：只给克隆所需要的。** 面板提供的是在整个数据中心上读写的权限：这比 Terraform 需要的多。如果你可以在 vCenter 中添加权限，就改用一个小角色：
+
+1. 📍 **Administration › Access Control › Roles › New**：名称 `terraform-lab`，只勾选这些权限（vSphere 8 的名称，你的版本可能不同）：
+
+   | 分组 | 权限 |
+   | --- | --- |
+   | Datastore | Allocate space、Browse datastore |
+   | Network | Assign network |
+   | Resource | Assign virtual machine to resource pool |
+   | Virtual machine › Edit Inventory | Create from existing、Remove |
+   | Virtual machine › Change Configuration | Add new disk、Change CPU count、Change Memory、Change Settings、Extend virtual disk、Set annotation、Change Swapfile placement |
+   | Virtual machine › Provisioning | Deploy template |
+   | Virtual machine › Interaction | Power on、Power off、Configure CD media |
+   | vApp | vApp application configuration |
+   | Profile-driven storage | View |
+
+2. 在**四个对象**上给它这个角色，每次都是 📍 **对象 › Permissions › Add**：用户 `terraform`，角色 `terraform-lab`，勾选 **Propagate to children**。这四个对象是：资源池 `apps`（Hosts and Clusters）、文件夹 `apps`（VMs and Templates）、你的数据存储（Storage）、端口组 `VLAN10`（Networking）。
+3. 在**数据中心**上，给同一个用户 **Read-only** 角色，**不要勾选 Propagate to children**：Terraform 必须能找到那些名称，仅此而已。如果它找不到集群，就在集群上也这样做。
+
+作业因为权限错误而失败？只补上它缺少的那一个权限，不要给 **Administrator**。
+
+现在 Terraform 只能在 `apps` 里创建和删除 VM，别处都不行：它碰不到 `gitlab`、`runner`、`pfsense` 和 `applab`。前提是它的 VM 确实创建在那里：在下面的 `site.env` 中，资源池**和**文件夹都要写。不写文件夹，VM 就会去数据中心的根目录，第一个作业就会被拒绝。
+
+如果你的服务商只让你选“读写”，那就选它：这时密码只能放在第 8 步那个已屏蔽且受保护的变量里，别处都不能放。
 
 **连接的权限。** vCenter 只回应一份名单上的地址。在 📍 **Security** 中添加 `203.0.113.4`：`applab` 的作业出去时用的是 pfSense 的地址。
 
@@ -291,10 +335,18 @@ Terraform 会从 `applab` 上的一个作业里和 vCenter 通信，vCenter 就�
 | `VSPHERE_SERVER` | vSphere Client 的地址，不带 `https://`，也不带 `/ui` |
 | `VSPHERE_DATACENTER` | 📍 **Hosts and Clusters**：树的第二行 |
 | `VSPHERE_CLUSTER` | 在数据中心下面：通常是 `Cluster1` |
-| `VSPHERE_RESOURCE_POOL` | 集群的名称，后面加 `/Resources`；你自己的资源池写在它后面，`/Resources/<pool>` |
+| `VSPHERE_RESOURCE_POOL` | 集群的名称，`/Resources`，然后是第 4 步的资源池：`Cluster1/Resources/lab/apps` |
 | `VSPHERE_DATASTORE` | 📍 **Storage**：第 4 步的数据存储 |
 | `VSPHERE_NETWORK` | 📍 **Networking**：私有端口组（`VLAN10`） |
-| `VSPHERE_TEMPLATE` | 📍 **VMs and Templates**：`ubuntu-24.04-cloud` |
+| `VSPHERE_TEMPLATE` | 📍 **VMs and Templates**：`ubuntu-24.04-cloud`（`not found`？写它的路径：`devops/apps/ubuntu-24.04-cloud`） |
+
+还有一行，VM 的位置：
+
+| `site.env` 中的行 | 写什么 |
+| --- | --- |
+| `VSPHERE_FOLDER` | 第 4 步的文件夹，不带数据中心：`devops/apps`。留空的话，VM 会去数据中心的根目录 |
+
+已经存在的 VM 会在下一次 `infra` 作业时移动到新的文件夹和资源池。更换资源池必须经过批准（`PROD_REPLACE_VM=1`）：先读计划，它必须写着 `will be updated in-place`，绝不能是 `must be replaced`。
 
 从 **`applab`** 上检查 vCenter 会回应这台 VM：
 
@@ -305,9 +357,9 @@ curl -s -o /dev/null -w '%{http_code}\n' https://pcc-xxxxxxxx.ovh.com/ui/     # 
 超时说明 pfSense 的地址还不在名单上。
 
 > **速查 — 第 6 步**
-> - 👤 **用户 `terraform`**：Hosted Private Cloud › Users；在数据中心上读写
+> - 👤 **用户 `terraform`**：Hosted Private Cloud › Users；小角色 `terraform-lab`，只给在资源池 `apps`、文件夹 `apps`、数据存储和端口组上
 > - 🛡️ **Security**：`203.0.113.4` 可以访问 vCenter
-> - 📝 **七个名称**：服务器、数据中心、集群、资源池、数据存储、网络、模板
+> - 📝 **七个名称**：服务器、数据中心、集群、资源池、数据存储、网络、模板；还有文件夹
 > - ✅ **记住**：名称错一个字母，第一个作业就会失败，消息里会带着那个名称
 
 ---
@@ -533,7 +585,7 @@ chmod 600 ~/.ssh/config
 
 | 文件 | 要写什么 |
 | --- | --- |
-| `site.env` | 每一行：你的镜像仓库（`gitlab.example.com:5050`）、第 6 步的七个 `VSPHERE_…` 名称、`staging.example.com`、`grafana.example.com`、端点、区域、预发布环境的存储桶，以及第 7 步的两个**访问密钥**。如果你用的是 `10.10.0.0/24`，网络那几行保持不变 |
+| `site.env` | 每一行：你的镜像仓库（`gitlab.example.com:5050`）、第 6 步的七个 `VSPHERE_…` 名称和 `VSPHERE_FOLDER`、`staging.example.com`、`grafana.example.com`、端点、区域、预发布环境的存储桶，以及第 7 步的两个**访问密钥**。如果你用的是 `10.10.0.0/24`，网络那几行保持不变 |
 | `clients/demo/instance.yml` | `host:` 填 demo 实验室的公网名称；`bucket:` 如果你给它的存储桶改过名，就填新名称 |
 
 文件 `site.env` 里没有任何机密：访问密钥只是一个名字，就像登录名。机密从第 8 步起就在 GitLab 的变量里了。然后提交并推送，先推送 deploy 仓库。`deploy-cloud` 还没有远程仓库：公司的 GitLab 成为它的 `origin`。`back` 和 `front` 保留本地实验环境作为 `origin`，再多一个远程仓库 `ovh`：

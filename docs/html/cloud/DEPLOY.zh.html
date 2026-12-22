@@ -240,7 +240,7 @@ footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
 <hr />
 <h2 id="第-2-步--四种事实文件">第 2 步 — 四种事实文件</h2>
 <h3 id="siteenv东西在哪里"><code>site.env</code>：东西在哪里</h3>
-<p>这是第一次推送之前你唯一必须填写的文件。它有 47 行，其中 23 行是值，分成六组。</p>
+<p>这是第一次推送之前你唯一必须填写的文件。它有 52 行，其中 26 行是值，分成六组。</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -266,47 +266,57 @@ footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
 <td>私有网络：Terraform 创建的每台虚拟机都得到这三项</td>
 </tr>
 <tr>
-<td>15</td>
+<td>14–15</td>
+<td><code>DNS_ZONE</code>、<code>PUBLIC_IP</code></td>
+<td>只用于受管客户的可选 DNS 记录</td>
+</tr>
+<tr>
+<td>18</td>
 <td><code>OPS_IP</code></td>
 <td>虚拟机 <code>applab</code>：runner 和监控</td>
 </tr>
 <tr>
-<td>20–25</td>
+<td>23–28</td>
 <td><code>VSPHERE_SERVER</code> … <code>VSPHERE_NETWORK</code></td>
 <td>vSphere 把新虚拟机放在哪里：vCenter、数据中心、集群、资源池、数据存储、端口组</td>
 </tr>
 <tr>
-<td>27</td>
+<td>30</td>
 <td><code>VSPHERE_TEMPLATE</code></td>
 <td>每台虚拟机都从它克隆出来的模板</td>
 </tr>
 <tr>
-<td>30</td>
+<td>32</td>
+<td><code>VSPHERE_FOLDER</code></td>
+<td>Terraform 创建的虚拟机所在的文件夹（<code>devops/apps</code>）；留空：数据中心的根目录</td>
+</tr>
+<tr>
+<td>35</td>
 <td><code>STAGING_HOST</code></td>
 <td>预发布环境的公网名称：网关的一条路由</td>
 </tr>
 <tr>
-<td>31–34</td>
+<td>36–39</td>
 <td><code>STAGING_VM_IP</code>、<code>_CPU</code>、<code>_MEMORY_MB</code>、<code>_DISK_GB</code></td>
 <td>staging 虚拟机的地址和规格</td>
 </tr>
 <tr>
-<td>38–39</td>
+<td>43–44</td>
 <td><code>S3_ENDPOINT</code>、<code>S3_REGION</code></td>
 <td>Object Storage 的地址</td>
 </tr>
 <tr>
-<td>41–42</td>
+<td>46–47</td>
 <td><code>STAGING_S3_BUCKET</code>、<code>STAGING_S3_ACCESS_KEY</code></td>
 <td>预发布环境的存储桶，以及它的 S3 密钥的<strong>名称</strong></td>
 </tr>
 <tr>
-<td>43</td>
+<td>48</td>
 <td><code>PROD_DEMO_S3_ACCESS_KEY</code></td>
 <td>实验室 demo 的 S3 密钥的名称</td>
 </tr>
 <tr>
-<td>47</td>
+<td>52</td>
 <td><code>GRAFANA_HOST</code></td>
 <td>监控页面的公网名称</td>
 </tr>
