@@ -18,7 +18,7 @@ repo is pushed as the project `app-lab/deploy`.
 | `site.env` | The addresses of this installation: registry, private network, vSphere, staging's VM, the S3 storage, Grafana. No secret | You, once |
 | `staging.yml` | The front + back pair staging runs | The `staging:bump` jobs of back and front, after every push on `dev` |
 | `releases/<version>.yml` | A pair validated on staging, given a name. Never changed once written | The job `release:record`, through a merge request |
-| `clients/<lab>/instance.yml` | One lab: `name`, `release`, its VM (`vm_ip`, `vm_cpu`, `vm_memory_mb`, `vm_disk_gb`), `host`, `bucket`, and optionally `replicas` / `max_replicas` | You |
+| `clients/<lab>/instance.yml` | One lab: `name`, `release`, its VM (`vm_ip`, `vm_cpu`, `vm_memory_mb`, `vm_disk_gb`), `host`, `bucket`, and optionally `replicas` / `max_replicas`. For several VMs, `vms`, `min_vms`, `max_vms` and `vm_ips` in place of `vm_ip` (guide SCALE-VMS) | You |
 
 The last three use flat `key: value` lines only: the scripts read them with `sed` (`yaml_get` in `scripts/lib.sh`).
 `validate` refuses a `site.env` or an `instance.yml` that still holds an example value (`example.com`, `xxxxxxxx`,
@@ -138,7 +138,8 @@ If encryption or upload fails, the local dump is retained, the job reports failu
 ## Site VM network access
 
 The staging and client VMs accept SSH on TCP 22 from the runner's LAN address (`OPS_IP`) and front traffic on TCP
-3000–3003 from pfSense (`NET_GATEWAY`). These values must match the source addresses the site VMs see. Before applying
+3000–3003 from pfSense (`NET_GATEWAY`). In a lab with several VMs, the first VM also accepts TCP 3306, its database,
+from the lab's other VM addresses only. These values must match the source addresses the site VMs see. Before applying
 the rules, Ansible checks the current SSH peer and destination. It then verifies a new SSH connection from the runner.
 The VM loads its own nftables table at boot. It filters host traffic and checks Docker-forwarded connections
 against the original published port before Docker accepts them.

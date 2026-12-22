@@ -67,6 +67,7 @@ footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
 <li><a href="#第-13-步--监控opsapply-和-grafana">第 13 步 — 监控：ops:apply 和 Grafana</a></li>
 <li><a href="#第-14-步--检查日常使用以及保证安全">第 14 步 — 检查、日常使用，以及保证安全</a></li>
 <li><a href="#第-15-步--一页看完整个安装过程">第 15 步 — 一页看完整个安装过程</a></li>
+<li><a href="#扩缩容副本数由谁决定">扩缩容：副本数由谁决定</a></li>
 <li><a href="#术语">术语</a></li>
 <li><a href="#每个初学者都会犯的错误">每个初学者都会犯的错误</a></li>
 <li><a href="#在真实项目中">在真实项目中</a></li>
@@ -1530,6 +1531,12 @@ sudo sh -c 'gzip -dc /srv/app-mysql/backups/daily/&lt;file&gt;.sql.gz | docker e
 <li>✅ <strong>记住</strong>：你搭建网关和一台 VM；其余的由流水线创建，每次都是同一种做法</li>
 </ul>
 </blockquote>
+<hr />
+<h2 id="扩缩容副本数由谁决定">扩缩容：副本数由谁决定</h2>
+<p>由你决定：<code>clients/demo/instance.yml</code> 里的 <code>replicas</code> 说明 <code>demo:deployer</code> 启动多少个 front 副本和 back 副本，没有任何东西会自动改变它。
+在唯一一台 VM <code>prod</code> 上增加副本，它们共享这台 VM 的 CPU 和内存；要更多处理能力，就要更多 VM。
+<a href="SCALE-VMS.zh.html">在 vSphere 上扩容：一个站点用更多 VM</a> 让生产环境在同一个 pfSense 后端后面拥有三台 VM，
+使用 <code>vms</code>、<code>min_vms</code>、<code>max_vms</code> 和 <code>vm_ips</code> 这几个键（已写好，尚未在真实的 vSphere 上运行过）。</p>
 <hr />
 <h2 id="术语">术语</h2>
 <div class="table"><table>

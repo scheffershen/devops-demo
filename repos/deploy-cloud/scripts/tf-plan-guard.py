@@ -22,10 +22,18 @@ def classify(plan):
     for resource in plan.get("resource_changes", []):
         change = resource["change"]
         actions = change["actions"]
-        if actions in (["no-op"], ["read"]):
+        # A `moved` block gives an object a new address (module.instance -> module.instance[0], guide SCALE-VMS):
+        # the same VM, nothing done to it in vSphere. Applied, so that the state remembers the new address.
+        previous = resource.get("previous_address")
+        moved = previous is not None and previous != resource["address"]
+        if actions in (["no-op"], ["read"]) and not moved:
             continue
         reason = "/".join(actions)
+        if moved:
+            reason = f"moved from {previous}" + ("" if actions in (["no-op"], ["read"]) else f", then {reason}")
         if actions in (["delete"], ["delete", "create"], ["create", "delete"]):
+            # A lower `vms` deletes the VMs of the highest numbers, module.instance[N]: blocked like any delete.
+            # How a planned removal may pass is left to the autoscaler (guide SCALE-VMS, "Removing a VM").
             risky = True
         elif actions == ["update"] and resource["type"] == "vsphere_virtual_machine":
             before, after = change["before"], change["after"]
@@ -35,7 +43,7 @@ def classify(plan):
             if fields:
                 reason = "in-place change to " + ", ".join(fields)
                 risky = True
-        elif actions not in (["update"], ["create"]):
+        elif actions not in (["update"], ["create"], ["no-op"], ["read"]):
             raise ValueError("unrecognized resource action")
         changes = True
         print(f'{resource["address"]}: {reason}')

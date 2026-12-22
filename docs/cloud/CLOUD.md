@@ -1018,6 +1018,15 @@ to push and to follow the pipelines. For SSH, add their office address to the al
 
 ---
 
+## Scaling: who decides the number of copies
+
+You do: `replicas` in `clients/demo/instance.yml` says how many copies of the front and of the back `demo:deployer`
+starts, and nothing changes it by itself. More copies on the one VM `prod` share its CPU and memory; more power means
+more VMs. [Scaling on vSphere: more VMs for one site](SCALE-VMS.md) gives production three VMs behind the same
+pfSense backend, with the keys `vms`, `min_vms`, `max_vms` and `vm_ips` (written, not yet run on a real vSphere).
+
+---
+
 ## Words
 
 | Word | Meaning |

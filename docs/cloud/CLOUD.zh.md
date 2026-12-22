@@ -856,6 +856,15 @@ sudo sh -c 'gzip -dc /srv/app-mysql/backups/daily/<file>.sql.gz | docker exec -i
 
 ---
 
+## 扩缩容：副本数由谁决定
+
+由你决定：`clients/demo/instance.yml` 里的 `replicas` 说明 `demo:deployer` 启动多少个 front 副本和 back 副本，没有任何东西会自动改变它。
+在唯一一台 VM `prod` 上增加副本，它们共享这台 VM 的 CPU 和内存；要更多处理能力，就要更多 VM。
+[在 vSphere 上扩容：一个站点用更多 VM](SCALE-VMS.zh.md) 让生产环境在同一个 pfSense 后端后面拥有三台 VM，
+使用 `vms`、`min_vms`、`max_vms` 和 `vm_ips` 这几个键（已写好，尚未在真实的 vSphere 上运行过）。
+
+---
+
 ## 术语
 
 | 术语 | 含义 |

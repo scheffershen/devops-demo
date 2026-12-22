@@ -1,0 +1,8 @@
+# Added to compose.yml on the VM that holds the database of a lab with several VMs, and on that VM only
+# (COMPOSE_FILE=compose.yml:publish.yml in /opt/app-mysql/.env, written by ansible/socle.yml; guide SCALE-VMS).
+# MySQL then also answers on the VM's private address, port 3306, for the backs of the lab's other VMs. The site
+# firewall (ansible/templates/site-firewall.nft.j2) lets in only their addresses; nothing else reaches it.
+services:
+  mysql:
+    ports:
+      - "${DB_PUBLISH_IP:?DB_PUBLISH_IP required}:3306:3306"

@@ -75,19 +75,44 @@ for d in clients/*/; do
   before=$errors
   f="$d/instance.yml"
   [ -f "$f" ] || { fail "$lab: instance.yml missing"; continue; }
-  for k in name release vm_ip vm_cpu vm_memory_mb vm_disk_gb host bucket; do
+  # One VM at vm_ip; or several (guide SCALE-VMS): any of vms, min_vms, max_vms, vm_ips asks for all four, and no vm_ip.
+  several="$(yaml_get "$f" vms)$(yaml_get "$f" min_vms)$(yaml_get "$f" max_vms)$(yaml_get "$f" vm_ips)"
+  if [ -n "$several" ]; then where="vms min_vms max_vms vm_ips"; else where="vm_ip"; fi
+  for k in name release $where vm_cpu vm_memory_mb vm_disk_gb host bucket; do
     [ -n "$(yaml_get "$f" "$k")" ] || fail "$lab: key '$k' missing in instance.yml"
   done
   rel="$(yaml_get "$f" release)"
   [ -f "releases/$rel.yml" ] || fail "$lab: release '$rel' has no file releases/$rel.yml"
   host="$(yaml_get "$f" host)"
-  server="$(yaml_get "$f" vm_ip)"
   host_ok "$host" || fail "$lab: host '$host' is not a host name (lower case letters, digits, dashes, dots)"
   case "$seen_hosts" in *" $host "*) fail "$lab: host '$host' is already used by another site" ;; esac
   seen_hosts="$seen_hosts$host "
-  ip_ok "$server" || fail "$lab: vm_ip '$server' is not an IPv4 address"
-  case "$seen_servers" in *" $server "*) fail "$lab: vm_ip '$server' is already used (the gateway, the ops VM, staging or another lab)" ;; esac
-  seen_servers="$seen_servers$server "
+  if [ -z "$several" ]; then
+    server="$(yaml_get "$f" vm_ip)"
+    ip_ok "$server" || fail "$lab: vm_ip '$server' is not an IPv4 address"
+    case "$seen_servers" in *" $server "*) fail "$lab: vm_ip '$server' is already used (the gateway, the ops VM, staging or another lab)" ;; esac
+    seen_servers="$seen_servers$server "
+    slots=$GATEWAY_SLOTS
+    size=""
+  else
+    # pfSense lists every place once, for the largest size: max_vms addresses, VM_SLOTS ports each.
+    [ -z "$(yaml_get "$f" vm_ip)" ] || fail "$lab: vm_ip and vm_ips together: keep vm_ips alone, its first address is the first VM's"
+    vms="$(yaml_get "$f" vms)"; min_vms="$(yaml_get "$f" min_vms)"; max_vms="$(yaml_get "$f" max_vms)"
+    if printf '%s %s %s' "$min_vms" "$vms" "$max_vms" | grep -Eq '^[0-9]+ [0-9]+ [0-9]+$' \
+      && [ "$min_vms" -ge 1 ] && [ "$vms" -ge "$min_vms" ] && [ "$max_vms" -ge "$vms" ] && [ "$max_vms" -le "$MAX_VMS" ]; then :; else
+      fail "$lab: min_vms '$min_vms', vms '$vms' and max_vms '$max_vms' must be numbers with 1 <= min_vms <= vms <= max_vms <= $MAX_VMS"
+    fi
+    n=0
+    for server in $(yaml_get "$f" vm_ips); do
+      n=$((n + 1))
+      ip_ok "$server" || fail "$lab: vm_ips: '$server' is not an IPv4 address"
+      case "$seen_servers" in *" $server "*) fail "$lab: vm_ips: '$server' is already used (the gateway, the ops VM, staging, another lab or this one)" ;; esac
+      seen_servers="$seen_servers$server "
+    done
+    [ "$n" = "$max_vms" ] || fail "$lab: vm_ips holds $n address(es): it must hold max_vms ($max_vms), one per VM pfSense lists"
+    slots=$VM_SLOTS
+    size=", $vms VMs ($min_vms to $max_vms)"
+  fi
   number_ok "$(yaml_get "$f" vm_cpu)" 1 || fail "$lab: vm_cpu must be a number, 1 or more"
   number_ok "$(yaml_get "$f" vm_memory_mb)" 2048 || fail "$lab: vm_memory_mb must be 2048 or more"
   number_ok "$(yaml_get "$f" vm_disk_gb)" 20 || fail "$lab: vm_disk_gb must be 20 or more"
@@ -106,16 +131,17 @@ for d in clients/*/; do
   printf '%s' "$bucket" | grep -Eq '^[a-z0-9][a-z0-9.-]{2,62}$' || fail "$lab: bucket '$bucket' is not a valid S3 bucket name"
   case "$seen_buckets" in *" $bucket "*) fail "$lab: bucket '$bucket' is already used by another environment" ;; esac
   seen_buckets="$seen_buckets$bucket "
-  # Copies of the front and of the back: optional, 1 by default, never more than max_replicas.
-  # The gateway lists $GATEWAY_SLOTS servers per lab (ports 3000 to 3003 of its VM): never more copies of a front than that.
+  # Copies of the front and of the back on each VM: optional, 1 by default, never more than max_replicas.
+  # The gateway lists $GATEWAY_SLOTS servers for a lab with one VM (ports 3000 to 3003 of its VM), and $VM_SLOTS for each VM
+  # of a lab with several (ports 3000 and 3001): never more copies of a front on a VM than that.
   replicas="$(yaml_get "$f" replicas)"; replicas="${replicas:-1}"
   max="$(yaml_get "$f" max_replicas)"; max="${max:-$replicas}"
   if printf '%s %s' "$replicas" "$max" | grep -Eq '^[0-9]+ [0-9]+$' \
-    && [ "$replicas" -ge 1 ] && [ "$max" -ge "$replicas" ] && [ "$max" -le "$GATEWAY_SLOTS" ]; then :; else
-    fail "$lab: replicas '$replicas' and max_replicas '$max' must be numbers with 1 <= replicas <= max_replicas <= $GATEWAY_SLOTS"
+    && [ "$replicas" -ge 1 ] && [ "$max" -ge "$replicas" ] && [ "$max" -le "$slots" ]; then :; else
+    fail "$lab: replicas '$replicas' and max_replicas '$max' must be numbers with 1 <= replicas <= max_replicas <= $slots"
   fi
   grep -q "lab: $lab\$" .gitlab-ci.yml || fail "$lab: no include of ci/labo.yml with 'lab: $lab' in .gitlab-ci.yml"
-  result "$lab" "$before" "release $rel"
+  result "$lab" "$before" "release $rel$size"
 done
 
 title "no 'latest' in compose files"
@@ -131,6 +157,9 @@ BACK_TAG=sha-00000000 FRONT_TAG=sha-00000000 BRAND_NAME=x COMPOSE_PROJECT_NAME=a
   && echo "compose/prod ok" || fail "compose/prod/compose.yml is invalid"
 MYSQL_ROOT_PASSWORD=x DB_NAME=x DB_PASSWORD=x docker compose -f compose/mysql/compose.yml config -q \
   && echo "compose/mysql ok" || fail "compose/mysql/compose.yml is invalid"
+MYSQL_ROOT_PASSWORD=x DB_NAME=x DB_PASSWORD=x DB_PUBLISH_IP=192.0.2.30 \
+  docker compose -f compose/mysql/compose.yml -f compose/mysql/publish.yml config -q \
+  && echo "compose/mysql/publish ok" || fail "compose/mysql/publish.yml is invalid"
 AGENT_HOST=x OPS_IP=x docker compose -f compose/agent/compose.yml config -q \
   && echo "compose/agent ok" || fail "compose/agent/compose.yml is invalid"
 GRAFANA_HOST=x GRAFANA_ADMIN_PASSWORD=x docker compose -f compose/ops/compose.yml config -q \

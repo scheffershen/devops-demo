@@ -1,5 +1,6 @@
-# The VM of ONE environment: staging, or a lab. The same root for all of them: the environment is the variable `name`
-# (app-staging, app-demo), and each has its own state in GitLab (staging, demo), so they never mix.
+# The VMs of ONE environment: staging, or a lab. The same root for all of them: the environment is the variable `name`
+# (app-staging, app-demo), and each has its own state in GitLab (staging, demo), so they never mix. Most have one VM;
+# a lab with the key `vms` in its instance.yml has that many (guide SCALE-VMS).
 # Every value comes from site.env and clients/<lab>/instance.yml, passed as TF_VAR_… by scripts/lib.sh (vm_terraform).
 # The VM's database is a MySQL container on the VM itself, started by Ansible; its bucket is created by hand in the
 # Object Storage. The VM is all Terraform owns here.
@@ -25,19 +26,39 @@ provider "vsphere" {
   allow_unverified_ssl = var.vsphere_allow_unverified_ssl
 }
 
+# One VM per number, all from the same module: app-demo, then app-demo-2, app-demo-3 (guide SCALE-VMS). Only the
+# name and the address differ. Staging and a lab without the key `vms` have one: count = 1.
 module "instance" {
   source = "../modules/instance"
+  count  = var.vms
 
-  name                  = var.name
-  vm                    = var.vm
+  name                  = count.index == 0 ? var.name : "${var.name}-${count.index + 1}"
+  vm                    = merge(var.vm, { ip = var.ips[count.index] })
   vsphere               = var.vsphere
   deploy_ssh_public_key = var.deploy_ssh_public_key
 }
 
+# Before `count`, the one VM was module.instance. It is number 0 now, the same VM: the plan says "has moved" once,
+# and changes nothing in vSphere. Without this block it would destroy that VM and create it again.
+moved {
+  from = module.instance
+  to   = module.instance[0]
+}
+
+# The first VM, as before `count`.
 output "name" {
-  value = module.instance.name
+  value = module.instance[0].name
 }
 
 output "ip" {
-  value = module.instance.ip
+  value = module.instance[0].ip
+}
+
+# Every VM, in order.
+output "names" {
+  value = module.instance[*].name
+}
+
+output "ips" {
+  value = module.instance[*].ip
 }

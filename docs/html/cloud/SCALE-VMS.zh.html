@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>在 vSphere 上扩容：一个站点用更多 VM</title>
+<style>
+:root { --fg:#1f2328; --muted:#59636e; --line:#d1d9e0; --soft:#f6f8fa; --accent:#0969da; --quote:#eef6ff; }
+* { box-sizing: border-box; }
+html { scroll-padding-top: 16px; }
+body { margin: 0; color: var(--fg); background: #fff; line-height: 1.75; font-size: 16px;
+  font-family: -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC",
+  "Helvetica Neue", Arial, sans-serif; }
+.layout { display: flex; max-width: 1400px; margin: 0 auto; }
+nav.toc { position: sticky; top: 0; align-self: flex-start; width: 270px; flex: none; max-height: 100vh; overflow: auto;
+  padding: 24px 16px 24px 24px; font-size: 14px; border-right: 1px solid var(--line); }
+nav.toc .home { display: block; margin-bottom: 12px; font-weight: 600; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; }
+nav.toc li { margin: 4px 0; line-height: 1.45; }
+nav.toc a { color: var(--muted); text-decoration: none; }
+nav.toc a:hover { color: var(--accent); }
+main { flex: 1; min-width: 0; padding: 24px 48px 64px; max-width: 1100px; }
+h1, h2, h3, h4 { line-height: 1.35; margin: 1.6em 0 .6em; }
+h1 { font-size: 2em; margin-top: .4em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h2 { font-size: 1.5em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h3 { font-size: 1.25em; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+p, ul, ol, blockquote, pre, .table { margin: 0 0 1em; }
+code { font-family: Consolas, "SFMono-Regular", Menlo, "Microsoft YaHei", monospace; font-size: .88em;
+  background: rgba(175,184,193,.2); padding: .15em .35em; border-radius: 5px; }
+pre { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow: auto;
+  line-height: 1.5; }
+pre code { background: none; padding: 0; font-size: .86em; }
+blockquote { margin-left: 0; padding: 10px 16px; background: var(--quote); border-left: 4px solid var(--accent);
+  border-radius: 0 8px 8px 0; }
+blockquote > :last-child { margin-bottom: 0; }
+.table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .95em; }
+th, td { border: 1px solid var(--line); padding: 6px 12px; vertical-align: top; text-align: left; }
+th { background: var(--soft); font-weight: 600; }
+tr:nth-child(2n) td { background: #fbfcfd; }
+img { max-width: 100%; height: auto; }
+p > img:only-child { display: block; margin: 8px auto; border: 1px solid var(--line); border-radius: 10px; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
+@media (max-width: 900px) { nav.toc { display: none; } main { padding: 16px 20px 48px; } }
+@media print { nav.toc { display: none; } main { max-width: none; padding: 0; } a { color: inherit; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc"><a class="home" href="../index.html">← 全部指南</a>
+<ol>
+<li><a href="#第-1-步--计划三台-vm六个位置一个数据库">第 1 步 — 计划：三台 VM、六个位置、一个数据库</a></li>
+<li><a href="#第-2-步--先保存数据库">第 2 步 — 先保存数据库</a></li>
+<li><a href="#第-3-步--pfsense后端-demo-里的六个位置只录入一次">第 3 步 — pfSense：后端 demo 里的六个位置，只录入一次</a></li>
+<li><a href="#第-4-步--在-instanceyml-里要三台-vm">第 4 步 — 在 instance.yml 里要三台 VM</a></li>
+<li><a href="#第-5-步--terraform-拿它做什么一个模块count和一个-moved-块">第 5 步 — Terraform 拿它做什么：一个模块、count，和一个 moved 块</a></li>
+<li><a href="#第-6-步---demolancervm-诞生然后被填充">第 6 步 — ▸ demo:lancer：VM 诞生，然后被填充</a></li>
+<li><a href="#第-7-步--检查六个位置-up一个数据库">第 7 步 — 检查：六个位置 UP，一个数据库</a></li>
+<li><a href="#第-8-步--以后改变数量">第 8 步 — 以后改变数量</a></li>
+<li><a href="#第-9-步--一页看完全部">第 9 步 — 一页看完全部</a></li>
+<li><a href="#术语">术语</a></li>
+<li><a href="#每个初学者都会犯的错误">每个初学者都会犯的错误</a></li>
+<li><a href="#测试过什么没测试什么">测试过什么，没测试什么</a></li>
+<li><a href="#在真实项目中">在真实项目中</a></li>
+</ol>
+</nav>
+<main>
+<h1 id="在-vsphere-上扩容一个站点用更多-vm">在 vSphere 上扩容：一个站点用更多 VM</h1>
+<p><a href="../../cloud/SCALE-VMS.md">English</a> · <strong>中文</strong> · 返回<a href="CLOUD.zh.html">实验环境的站点</a></p>
+<p><a href="CLOUD.zh.html">实验环境的站点</a>给生产环境一台 VM：<code>app-demo</code>，上面有两个 front 副本和两个 back 副本。同一台 VM 上的副本共享它的 CPU 和内存：这台 VM 满了，所有副本也就都满了（<a href="../local/SCALING.zh.html#%E5%9C%A8-vsphere-%E4%B8%8A%E5%90%8C%E6%A0%B7%E7%9A%84%E5%89%AF%E6%9C%AC%E6%B2%A1%E6%9C%89%E8%87%AA%E5%8A%A8%E6%89%A9%E7%BC%A9%E5%AE%B9%E7%A8%8B%E5%BA%8F">扩缩容，&quot;在 vSphere 上&quot;</a>）。真正的处理能力来自<strong>更多 VM</strong>。本指南让站点 <code>demo</code> 拥有三台 VM：由同一个 Terraform 模块以同一种方式创建，由同样的 playbook 以同一种方式填充，站在同一个 pfSense 入口后面。数据库留在原处，即 <code>app-demo</code> 上；其他 VM 通过私有网络访问它。你不需要任何新工具：代码已经在 <code>repos/deploy-cloud</code> 里了。</p>
+<blockquote>
+<p><strong>⚠️ 尚未在真实的 vSphere 上运行过。</strong> 本指南和它的代码是先写出来的（2026 年 12 月 21 日），只在一台 PC 上检查过（清单见<a href="#%E6%B5%8B%E8%AF%95%E8%BF%87%E4%BB%80%E4%B9%88%E6%B2%A1%E6%B5%8B%E8%AF%95%E4%BB%80%E4%B9%88">测试过什么，没测试什么</a>）。没有创建过任何 VM，没有任何 playbook 在三台主机上运行过，pfSense 从未见过六个服务器，<strong>下文的任何时间都没有测量过</strong>。pfSense 页面上的文字、HAProxy 的最后检查代码和 Terraform 的输出行，都是代码和文档让我们预期会看到的样子。如果某一步的表现和这里不同，请先看<a href="#%E6%AF%8F%E4%B8%AA%E5%88%9D%E5%AD%A6%E8%80%85%E9%83%BD%E4%BC%9A%E7%8A%AF%E7%9A%84%E9%94%99%E8%AF%AF">每个初学者都会犯的错误</a>这张表；真正运行之后会修正本页。</p>
+</blockquote>
+<div class="table"><table>
+<thead>
+<tr>
+<th></th>
+<th>本指南之前</th>
+<th>本指南之后</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>生产环境的 VM</td>
+<td><code>app-demo</code>（<code>10.10.0.30</code>）</td>
+<td><code>app-demo</code>、<code>app-demo-2</code>（<code>10.10.0.32</code>）、<code>app-demo-3</code>（<code>10.10.0.33</code>）：三台，即上限</td>
+</tr>
+<tr>
+<td><code>clients/demo/instance.yml</code></td>
+<td><code>vm_ip: 10.10.0.30</code></td>
+<td><code>vms: 3</code>、<code>min_vms: 2</code>、<code>max_vms: 3</code>、<code>vm_ips: …</code>（三个地址）</td>
+</tr>
+<tr>
+<td>pfSense 的后端 <code>demo</code></td>
+<td>四个服务器：<code>10.10.0.30</code>，端口 <code>3000</code> 到 <code>3003</code></td>
+<td>六个服务器：三个地址各两个端口，<code>3000</code> 和 <code>3001</code></td>
+</tr>
+<tr>
+<td>front 和 back 的副本</td>
+<td>两个，在一台 VM 上</td>
+<td><strong>每台</strong> VM 上两个：各六个</td>
+</tr>
+<tr>
+<td>数据库 <code>app_demo</code></td>
+<td>在 <code>app-demo</code> 上，以 <code>mysql</code> 这个名字访问</td>
+<td>仍然只在 <code>app-demo</code> 上；其他 VM 的 back 访问 <code>10.10.0.30:3306</code>，也只有它们能打开这个端口</td>
+</tr>
+<tr>
+<td>谁来改变数量</td>
+<td>你，在 <code>instance.yml</code> 里改，然后 ▸ <code>demo:lancer</code></td>
+<td>一样</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>已经决定的</strong>（2026 年 12 月 21 日）：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>选择</th>
+<th>状态</th>
+<th>在哪里</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>数据库留在 <code>app-demo</code> 上；其他 VM 通过 <code>10.10.0.30:3306</code> 访问它；站点防火墙只放行其他生产 VM</td>
+<td>已决定</td>
+<td>第 1、6、7 步</td>
+</tr>
+<tr>
+<td>Terraform 用 <code>count</code> 创建 VM，一个 <code>moved</code> 块让今天这台 VM 成为 0 号。移除时去掉编号最大的那台</td>
+<td>已决定</td>
+<td>第 5 步</td>
+</tr>
+<tr>
+<td>vSphere 还有空间放两台 2 vCPU、4 GB、40 GB 的 VM</td>
+<td>已决定</td>
+<td>第 1 步</td>
+</tr>
+<tr>
+<td>每台 VM 上两个 front 副本，因此每台 VM 在 pfSense 里有两个位置（<code>max_replicas: 2</code>）</td>
+<td>已决定</td>
+<td>第 1、3、4 步</td>
+</tr>
+<tr>
+<td>上限是三台 VM，即 vSphere 的空间：<code>min_vms: 2</code>、<code>vms: 3</code>、<code>max_vms: 3</code>，地址 <code>10.10.0.30</code>、<code>10.10.0.32</code> 和 <code>10.10.0.33</code></td>
+<td>已决定</td>
+<td>第 1、4 步</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>你需要什么。</strong> <a href="CLOUD.zh.html">实验环境的站点</a>做到第 12 步：生产环境在 <code>app-demo</code> 上运行一个发布版本，位于 pfSense 的后端 <code>demo</code> 后面。能离开 VM 的备份（<a href="../../../repos/deploy-cloud/README.md#encrypted-backups-and-a-restore-drill">deploy-cloud 仓库的 README</a>，&quot;Encrypted backups and a restore drill&quot; 一节）：第 2 步会在任何改动之前先保存数据库。vSphere 上有放两台 2 vCPU、4 GB、40 GB 的 VM 的空间，私有网络上 <code>10.10.0.32</code> 和 <code>10.10.0.33</code> 这两个地址空闲。</p>
+<p><strong>每一页都用到的名称。</strong> 与<a href="CLOUD.zh.html">实验环境的站点</a>相同：<code>gitlab.example.com</code>、<code>demo.example.com</code>、<code>10.10.0.0/24</code>，pfSense 在 <code>10.10.0.1</code>，<code>applab</code> 在 <code>10.10.0.10</code>。请换成你自己的。</p>
+<hr />
+<h2 id="第-1-步--计划三台-vm六个位置一个数据库">第 1 步 — 计划：三台 VM、六个位置、一个数据库</h2>
+<p>先写好计划再点击。后面每一步都从这里读取取值。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>VM</th>
+<th>在 Terraform 中的编号</th>
+<th>地址</th>
+<th>大小</th>
+<th>上面有什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>app-demo</code></td>
+<td><code>module.instance[0]</code></td>
+<td><code>10.10.0.30</code></td>
+<td>2 vCPU、4 GB、40 GB</td>
+<td>两个 front、两个 back、<strong>数据库 <code>app_demo</code></strong> 及其备份</td>
+</tr>
+<tr>
+<td><code>app-demo-2</code></td>
+<td><code>module.instance[1]</code></td>
+<td><code>10.10.0.32</code></td>
+<td>相同</td>
+<td>两个 front、两个 back</td>
+</tr>
+<tr>
+<td><code>app-demo-3</code></td>
+<td><code>module.instance[2]</code></td>
+<td><code>10.10.0.33</code></td>
+<td>相同</td>
+<td>两个 front、两个 back</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>.30</code> 旁边的地址并不都是空闲的：<code>10.10.0.31</code> 是 scratch 实验室的（<code>clients/scratch/instance.yml</code>），实验环境的演练使用 <code>10.10.0.50</code> 和 <code>10.10.0.60</code>。所以新 VM 使用 <code>.32</code> 和 <code>.33</code>。</p>
+<p>这个计划带出四条规则：</p>
+<ol>
+<li><strong>一个模块。</strong> 每台 VM 都从同一个模板克隆，大小相同、cloud-init 相同；只有名字和地址不同。它们不会彼此走样。</li>
+<li><strong>每台 VM 除了它的副本，里面什么都不保存</strong>：任何一台 VM 都能回答任何访问者。唯一的例外是 <code>app-demo</code>，它保存着数据库。停掉 <code>app-demo</code>，所有 VM 的 back 就都失去了数据库（见<a href="#%E5%9C%A8%E7%9C%9F%E5%AE%9E%E9%A1%B9%E7%9B%AE%E4%B8%AD">在真实项目中</a>）。</li>
+<li><strong>pfSense 把每个位置列出一次</strong>，按最大规模列：<code>max_vms</code> 个地址 × 2 个端口 = 6 个服务器。一个位置如果它的 VM 不存在，或者还没准备好，它的健康检查就会失败，不会分到访问者。数量变化时，pfSense 永远不需要改。</li>
+<li><strong>在下限和上限之间</strong>：<code>1 ≤ min_vms ≤ vms ≤ max_vms</code>。上限 <code>max_vms: 3</code> 是 vSphere 的空间（<code>app-demo</code> 旁边还能放两台 VM）、六个位置，以及一个数据库能承受的连接数。代码最多接受 4（<code>scripts/lib.sh</code> 里的 <code>MAX_VMS=4</code>，由 <code>validate</code> 检查）：那是代码的上界，不是本实验环境的选择。下限（<code>min_vms: 2</code>）保证总有一台 VM 可以停下来；今天只有 <code>validate</code> 读取它，以后的自动扩缩容程序也会遵守它。</li>
+</ol>
+<blockquote>
+<p><strong>速查 — 第 1 步</strong></p>
+<ul>
+<li>🖥️ <strong>三台 VM，即上限</strong>：<code>app-demo</code> <code>.30</code>、<code>app-demo-2</code> <code>.32</code>、<code>app-demo-3</code> <code>.33</code></li>
+<li>🗄️ <strong>一个数据库</strong>：在 <code>app-demo</code> 上，其他 VM 通过 <code>10.10.0.30:3306</code> 访问</li>
+<li>🚪 pfSense 里<strong>六个位置</strong>：三个地址 × 端口 <code>3000</code>、<code>3001</code></li>
+<li>✅ <strong>记住</strong>：<code>1 ≤ min_vms ≤ vms ≤ max_vms</code>；这里是 2 ≤ 3 ≤ 3</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-2-步--先保存数据库">第 2 步 — 先保存数据库</h2>
+<p>本指南不会动数据，但 socle 作业会让 <code>app-demo</code> 的 MySQL 重启一次，以便打开它的端口（第 6 步）。现在先做一次备份。<strong>在 <code>applab</code> 上</strong>：</p>
+<pre><code class="language-bash">ssh prod sudo /usr/local/lib/app-lab/db-backup.sh daily
+</code></pre>
+<p><strong>你应该看到：</strong> <code>/srv/app-mysql/backups/daily/</code> 下一个新文件的路径；如果打开了 VM 之外的备份，还会看到它被复制到的 <code>s3://…sql.gz.age</code> 地址。</p>
+<p><strong>如果失败：</strong> <code>the container app-mysql-mysql-1 does not exist</code> 说明生产环境不是<a href="CLOUD.zh.html">实验环境的站点</a>第 12 步留下的样子：先把那一步做完。</p>
+<blockquote>
+<p><strong>速查 — 第 2 步</strong></p>
+<ul>
+<li>💾 <strong>现在备份</strong>：<code>ssh prod sudo /usr/local/lib/app-lab/db-backup.sh daily</code></li>
+<li>✅ <strong>记住</strong>：真正算数的是 VM 之外的那份副本</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-3-步--pfsense后端-demo-里的六个位置只录入一次">第 3 步 — pfSense：后端 <code>demo</code> 里的六个位置，只录入一次</h2>
+<p>今天后端 <code>demo</code> 列着 <code>front1</code> 到 <code>front4</code>，都在 <code>10.10.0.30</code>，端口 <code>3000</code> 到 <code>3003</code>（<a href="CLOUD.zh.html">实验环境的站点</a>第 10 步）。它要变成三个地址各两个端口。</p>
+<p><strong>先检查生产环境的两个 front 在哪里。</strong> 新列表在 <code>10.10.0.30</code> 上只保留端口 <code>3000</code> 和 <code>3001</code>。<strong>在 <code>applab</code> 上</strong>：</p>
+<pre><code class="language-bash">ssh prod sudo docker ps --filter name=app-prod-demo-front --format &quot;{{.Names}} {{.Ports}}&quot;
+</code></pre>
+<p><strong>你应该看到：</strong> 两行，分别在 <code>3000</code> 和 <code>3001</code>：</p>
+<pre><code class="language-text">app-prod-demo-front-1 0.0.0.0:3000-&gt;3000/tcp
+app-prod-demo-front-2 0.0.0.0:3001-&gt;3000/tcp
+</code></pre>
+<p><strong>如果有一个在 <code>3002</code> 或 <code>3003</code>：</strong> 在下面的列表里把那个端口的服务器作为第七行保留，直到第 6 步变绿（部署作业会把两个 front 都移到 <code>3000</code> 和 <code>3001</code>），然后删掉它，Save，<strong>Apply Changes</strong>。</p>
+<p><strong>列表。</strong> 📍 <strong>Services › HAProxy › Backend</strong>，点 <code>demo</code> 的铅笔图标。在 <strong>Server list</strong> 里，改第三行和第四行，再加两行，使它恰好是：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Address</th>
+<th>Port</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>front1</code></td>
+<td><code>10.10.0.30</code></td>
+<td><code>3000</code></td>
+</tr>
+<tr>
+<td><code>front2</code></td>
+<td><code>10.10.0.30</code></td>
+<td><code>3001</code></td>
+</tr>
+<tr>
+<td><code>front3</code></td>
+<td><code>10.10.0.32</code></td>
+<td><code>3000</code></td>
+</tr>
+<tr>
+<td><code>front4</code></td>
+<td><code>10.10.0.32</code></td>
+<td><code>3001</code></td>
+</tr>
+<tr>
+<td><code>front5</code></td>
+<td><code>10.10.0.33</code></td>
+<td><code>3000</code></td>
+</tr>
+<tr>
+<td><code>front6</code></td>
+<td><code>10.10.0.33</code></td>
+<td><code>3001</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>每一行：<strong>Mode</strong> <code>active</code>，<strong>Forwardto</strong> <code>Address+Port</code>，<strong>Encrypt(SSL)</strong> 不勾，和最前面几行一样。<strong>Health checking</strong> 保持第 10 步的设置：<strong>Health check method</strong> <code>HTTP</code>，URL <code>/health</code>，检查频率留空（每秒敲一次门）。Save，然后 <strong>Apply Changes</strong>。📍 <strong>Services › HAProxy › Backend</strong> 现在显示 <code>demo</code> 有 <strong>6</strong> 个服务器。</p>
+<p><strong>你应该看到：</strong> 📍 <strong>Services › HAProxy › Stats</strong>，<code>demo</code> 这一块：<code>front1</code> 和 <code>front2</code> 为 <strong>UP</strong>，最后检查 <code>L7OK/200</code>；<code>front3</code> 到 <code>front6</code> 为 <strong>DOWN</strong>：还没有 VM 持有它们的地址。这是正常的：等待 VM 的位置不是故障，它不会分到访问者。<code>https://demo.example.com</code> 照常回答。</p>
+<p><strong>如果失败：</strong> 站点回答 <code>503</code>：<code>demo</code> 没有任何服务器通过检查。要么 front 不在 <code>3000</code> 和 <code>3001</code>（上面的检查），要么某一行地址写错了。把原来的四行改回去，Apply，再看一遍。</p>
+<blockquote>
+<p><strong>速查 — 第 3 步</strong></p>
+<ul>
+<li>🔎 <strong>之前</strong>：<code>ssh prod sudo docker ps --filter name=app-prod-demo-front</code> → <code>3000</code> 和 <code>3001</code></li>
+<li>🚪 <strong>后端 <code>demo</code></strong>：<code>front1</code> … <code>front6</code> = <code>.30</code>、<code>.32</code>、<code>.33</code> × <code>3000</code>、<code>3001</code>；同样的 HTTP <code>/health</code> 检查</li>
+<li>🔴 <strong>四个 DOWN</strong>：在 VM 存在之前，这是预期的</li>
+<li>✅ <strong>记住</strong>：只录入一次；<code>vms</code> 变化时 pfSense 不用改</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-4-步--在-instanceyml-里要三台-vm">第 4 步 — 在 <code>instance.yml</code> 里要三台 VM</h2>
+<p><strong>在 PC 上</strong>，在 <code>repos\deploy-cloud</code> 里，在最新的 <code>main</code> 上：</p>
+<pre><code class="language-powershell">git checkout main
+git pull
+git checkout -b demo-3-vms
+</code></pre>
+<p>打开 <code>clients/demo/instance.yml</code>。删掉 <code>vm_ip: 10.10.0.30</code> 这一行，在它的位置写上这四行（文件末尾以注释的形式带着它们：把它们移上来，去掉 <code># </code>），并把 <code>max_replicas</code> 改成 <code>2</code>：</p>
+<pre><code class="language-yaml">vms: 3
+min_vms: 2
+max_vms: 3
+vm_ips: 10.10.0.30 10.10.0.32 10.10.0.33
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>键</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>vms</code></td>
+<td>生产环境现在运行几台 VM</td>
+</tr>
+<tr>
+<td><code>min_vms</code>、<code>max_vms</code></td>
+<td>第 1 步的下限和上限</td>
+</tr>
+<tr>
+<td><code>vm_ips</code></td>
+<td>每个位置一个地址，共 <code>max_vms</code> 个，写在一行上；<strong>第一个是 <code>app-demo</code> 的</strong>。永远不要调换顺序，永远不要改一台已存在的 VM 的地址</td>
+</tr>
+<tr>
+<td><code>replicas</code>（不变，<code>2</code>）</td>
+<td><strong>每台 VM 上</strong>的 front 和 back 副本数</td>
+</tr>
+<tr>
+<td><code>max_replicas: 2</code></td>
+<td>每台 VM 在 pfSense 里有两个位置：一台 VM 上的副本永远不能比这更多</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>validate</code> 在每次推送时检查这条规则：<code>1 ≤ min_vms ≤ vms ≤ max_vms ≤ 4</code>（4 是代码的上界）；<code>vm_ips</code> 恰好有 <code>max_vms</code> 个地址，没有一个被网关、<code>applab</code>、预发布环境、另一个实验室占用，也没有在本实验室里出现两次；<code>max_replicas ≤ 2</code>；<code>vm_ips</code> 旁边不能有 <code>vm_ip</code>。想先在 PC 上像流水线那样运行它（PowerShell，在这个文件夹里）：</p>
+<pre><code class="language-powershell">docker run --rm -v &quot;${PWD}:/repo&quot; -w /repo docker:29.9.3-cli sh scripts/validate.sh
+</code></pre>
+<p><strong>你应该看到</strong>，在 <code>clients</code> 这一块里：</p>
+<pre><code class="language-text">demo ok (release 1.2.0, 3 VMs (2 to 3))
+</code></pre>
+<p>然后通过一个合并请求提交：</p>
+<pre><code class="language-powershell">git commit -am &quot;demo: three VMs&quot;
+git push -u origin demo-3-vms
+</code></pre>
+<p><strong>如果失败：</strong> 每一条拒绝都会说出它的规则，例如 <code>demo: min_vms '2', vms '4' and max_vms '3' must be numbers with 1 &lt;= min_vms &lt;= vms &lt;= max_vms &lt;= 4</code>，或者 <code>demo: vm_ips holds 2 address(es): it must hold max_vms (3), one per VM pfSense lists</code>。<a href="#%E6%AF%8F%E4%B8%AA%E5%88%9D%E5%AD%A6%E8%80%85%E9%83%BD%E4%BC%9A%E7%8A%AF%E7%9A%84%E9%94%99%E8%AF%AF">每个初学者都会犯的错误</a>这张表给出每一种的修法。</p>
+<blockquote>
+<p><strong>速查 — 第 4 步</strong></p>
+<ul>
+<li>✏️ <strong>代替 <code>vm_ip</code></strong>：<code>vms: 3</code> · <code>min_vms: 2</code> · <code>max_vms: 3</code> · <code>vm_ips: .30 .32 .33</code> · 以及 <code>max_replicas: 2</code></li>
+<li>🧪 <strong><code>validate</code></strong>：<code>demo ok (release …, 3 VMs (2 to 3))</code></li>
+<li>✅ <strong>记住</strong>：第一个地址是 <code>app-demo</code> 的；顺序永远不变</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-5-步--terraform-拿它做什么一个模块count和一个-moved-块">第 5 步 — Terraform 拿它做什么：一个模块、<code>count</code>，和一个 <code>moved</code> 块</h2>
+<p>这里什么都不用输入：<code>terraform/vm/main.tf</code> 已经会读取这个数量。值得读一遍：</p>
+<pre><code class="language-hcl">module &quot;instance&quot; {
+  source = &quot;../modules/instance&quot;
+  count  = var.vms
+
+  name                  = count.index == 0 ? var.name : &quot;${var.name}-${count.index + 1}&quot;
+  vm                    = merge(var.vm, { ip = var.ips[count.index] })
+  vsphere               = var.vsphere
+  deploy_ssh_public_key = var.deploy_ssh_public_key
+}
+
+moved {
+  from = module.instance
+  to   = module.instance[0]
+}
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>行</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>count = var.vms</code></td>
+<td>同一个模块，用 <code>vms</code> 次：<code>module.instance[0]</code>、<code>[1]</code>、<code>[2]</code>。预发布环境和没有 <code>vms</code> 的实验室得到 <code>1</code></td>
+</tr>
+<tr>
+<td><code>name = …</code></td>
+<td>0 号保留名字 <code>app-demo</code>；其他的是 <code>app-demo-2</code>、<code>app-demo-3</code></td>
+</tr>
+<tr>
+<td><code>vm = merge(var.vm, { ip = … })</code></td>
+<td>所有 VM 的大小和网络相同；只有地址按顺序取自 <code>vm_ips</code></td>
+</tr>
+<tr>
+<td><code>moved { … }</code></td>
+<td>在有 <code>count</code> 之前，那唯一的 VM 叫 <code>module.instance</code>。这个块说明它现在是 0 号，还是同一台 VM。没有它，计划会销毁 <code>app-demo</code> 再重新创建，计划守卫会让作业停下</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>scripts/lib.sh</code> 把数量和地址交给 Terraform（<code>TF_VAR_vms</code>、<code>TF_VAR_ips</code>），Terraform 会再检查一遍：<code>vms</code> 在 1 到 4 之间（代码的上界），每台 VM 一个地址，第一个地址是这台 VM 自己的。以后调低 <code>vms</code>，会移除编号最大的 VM：先是 <code>app-demo-3</code>。</p>
+<p><strong>在创建任何东西之前先看计划。</strong> 等 <code>validate</code> 变绿后，合并第 4 步的合并请求。在 <code>main</code> 上启动的流水线里，<code>prod</code> 这一列，打开 <strong><code>demo:lancer</code></strong>，📍 <strong>Run job with variables</strong>：键 <code>PLAN_SEULEMENT</code>，值 <code>1</code>，<strong>Run job</strong>。<code>demo:infra</code> 会自动跟着运行。</p>
+<p><strong>你应该看到</strong>，在 <code>demo:infra</code> 的日志里（其他行省略）：</p>
+<pre><code class="language-text">lab demo · mode plan · VMs app-demo, app-demo-2, app-demo-3 (10.10.0.30, 10.10.0.32, 10.10.0.33) · release 1.2.0 (…) · 2 copies of each, on each VM
+
+===== Terraform: plan of the VMs of demo (3) =====
+  # module.instance[1].vsphere_virtual_machine.vm will be created
+  # module.instance[2].vsphere_virtual_machine.vm will be created
+Plan: 2 to add, 0 to change, 0 to destroy.
+module.instance[1].vsphere_virtual_machine.vm: create
+module.instance[2].vsphere_virtual_machine.vm: create
+Plan only: nothing is applied.
+</code></pre>
+<p>计划后面那两行是计划守卫（<code>scripts/tf-plan-guard.py</code>）输出的：两次创建可以通过；如果有删除，就会在这里停下。<code>app-demo</code> 不在其中：它保持原样。</p>
+<p><strong>更早的 VM 会多出两行。</strong> 你的 <code>app-demo</code> 是在 <code>main.tf</code> 有 <code>count</code> 之前由 Terraform 创建的吗？那么计划和守卫还会说一次它移动了。vSphere 里什么都不变：</p>
+<pre><code class="language-text">  # module.instance.vsphere_virtual_machine.vm has moved to module.instance[0].vsphere_virtual_machine.vm
+module.instance[0].vsphere_virtual_machine.vm: moved from module.instance.vsphere_virtual_machine.vm
+</code></pre>
+<p><strong>如果失败：</strong> 计划显示 <code>1 to destroy</code>，或者作业以 <code>Automatic apply blocked for app-demo</code> 结束：你的 <code>main.tf</code> 里缺少 <code>moved</code> 块，或者 <code>vm_ips</code> 不是以 <code>10.10.0.30</code> 开头。把它改对；这里永远不要用 <code>PROD_REPLACE_VM=1</code> 启动：它会把 <code>app-demo</code> 重建成空的。</p>
+<p><strong>其他每个实验室，以及预发布环境。</strong> 它们保持一台 VM。如果这台 VM 也早于 <code>count</code>，它们的下一次计划会出现同样的 <code>has moved</code> 一行，只出现一次，同时是 <code>0 to add, 0 to change, 0 to destroy</code>。作业会应用它（只改变 Terraform 的记忆，vSphere 里什么都不变），之后的计划又是空的。输出会多两行：<code>ips</code> 和 <code>names</code>，在 <code>ip</code> 和 <code>name</code> 旁边。</p>
+<blockquote>
+<p><strong>速查 — 第 5 步</strong></p>
+<ul>
+<li>🧬 <strong><code>count = var.vms</code></strong>：一个模块，<code>vms</code> 台 VM，名叫 <code>app-demo</code>、<code>app-demo-2</code>、<code>app-demo-3</code></li>
+<li>🔀 <strong><code>moved</code></strong>：在有 <code>count</code> 之前创建的 VM 成为 0 号，不受影响；更新的 VM 本来就是 0 号</li>
+<li>👀 <strong>预览</strong>：带 <code>PLAN_SEULEMENT=1</code> 的 ▸ <code>demo:lancer</code> → <code>Plan: 2 to add, 0 to change, 0 to destroy.</code></li>
+<li>✅ <strong>记住</strong>：计划里有删除，作业就会停下；这里永远不要用 <code>PROD_REPLACE_VM=1</code> 去回应它</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-6-步---demolancervm-诞生然后被填充">第 6 步 — ▸ <code>demo:lancer</code>：VM 诞生，然后被填充</h2>
+<p>⚠️ <strong>点击之前，先选一个访问少的时段。</strong> <code>app-demo</code> 正在为真实的访问者工作，而它会被动两次。它的 MySQL 会重启一次，以便发布它的端口：站点可能有几秒钟显示数据库错误。然后它的两个 front 会重新启动一次，因为它们的端口范围缩小为 <code>3000</code>-<code>3001</code>：如果这时新 VM 还没准备好，站点在这几秒钟里可能回答 <code>503</code>。第 2 步的备份做了吗？</p>
+<p>在同一条流水线里，再点一次 ▸ <strong><code>demo:lancer</code></strong>，这次不带变量。三个作业会自动跟着运行，和<a href="CLOUD.zh.html">实验环境的站点</a>第 12 步一样，只是现在每个都作用在三台 VM 上。把 pfSense 的 Stats 页面开在流水线旁边。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>作业</th>
+<th>现在做什么</th>
+<th>要找的行</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>demo:infra</code></td>
+<td>Terraform：并排克隆两次模板</td>
+<td><code>Apply complete! Resources: 2 added, 0 changed, 0 destroyed.</code>；输出 <code>names</code> 和 <code>ips</code> 各有三项</td>
+</tr>
+<tr>
+<td><code>demo:socle</code></td>
+<td>Ansible 同时作用于三台主机：每台装 Docker、站点防火墙和代理；数据库任务只在 <code>app-demo</code> 上执行，它现在发布 <code>10.10.0.30:3306</code>；另外两台上建一个空的网络 <code>app-db</code></td>
+<td><code>===== Ansible: socle of the VMs of demo (3) =====</code>；<code>TASK [Start the database]</code> <code>changed: [app-demo]</code>（仅此第一次：Compose 重建容器以打开端口；之后的运行为 <code>ok</code>）、<code>skipping: [app-demo-2]</code>、<code>skipping: [app-demo-3]</code>；每台主机一行汇总</td>
+</tr>
+<tr>
+<td><code>demo:deployer</code></td>
+<td>Ansible 作用于三台主机：每台 VM 上部署发布版本，两个 front 和两个 back；备份和迁移只在 <code>app-demo</code> 上执行；然后每台 VM 检查 pfSense 能访问到它的每一个 front</td>
+<td>六行 <code>pfSense received an HTTP 2xx reply from app-prod-demo front &lt;id&gt; on 10.10.0.3x:300x</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>中间的那一刻。</strong> <code>demo:infra</code> 变绿时，客户端里 <code>app-demo-2</code> 和 <code>app-demo-3</code> 已经开机，位于 <code>VSPHERE_FOLDER</code> 的文件夹里（<code>devops/apps</code>，在 <code>app-demo</code> 旁边），但 pfSense 仍然把 <code>front3</code> 到 <code>front6</code> 标为 <strong>DOWN</strong>：VM 有应答，但它们的端口上还没有任何东西在监听。开机的 VM 并不是准备好的 VM：Docker、防火墙和副本要等 socle 和部署作业，几分钟之后才到。在此期间，健康检查把这些位置挡在外面，所以每个访问者仍然落在 <code>app-demo</code> 上。预计 <code>front3</code> 到 <code>front6</code> 会在部署作业里出现它们那台 VM 的那一行之后几秒变成 <strong>UP</strong>。</p>
+<p><strong>要多久。</strong> 还没有测量。Terraform 同时创建两个克隆；socle 作业在两台全新的 VM 上安装 Docker；部署作业在那里拉取镜像。初版设计估计从点击到最后一个 UP 大约八分钟：计时，把你的数字写在这里。</p>
+<p><strong>你应该看到</strong>，在 <code>demo:socle</code> 的末尾，每台新 VM 一行：</p>
+<pre><code class="language-text">app-demo-2 is ready: Docker Compose …, database app_demo on 10.10.0.30, agent pushing to 10.10.0.10
+</code></pre>
+<p>而 <code>app-demo</code> 和以前一样：<code>app-demo is ready: Docker Compose …, database app_demo, agent pushing to 10.10.0.10</code>。部署作业变绿时，上面预告的两次短暂中断就结束了。</p>
+<p><strong>如果失败：</strong> 见<a href="#%E6%AF%8F%E4%B8%AA%E5%88%9D%E5%AD%A6%E8%80%85%E9%83%BD%E4%BC%9A%E7%8A%AF%E7%9A%84%E9%94%99%E8%AF%AF">每个初学者都会犯的错误</a>。最可能的情况：部署作业等了 60 秒，以 <code>no fresh HTTP 2xx reply to pfSense on 10.10.0.32, ports [3000]</code> 结束（pfSense 里缺这个位置，或者第 3 步没有点 <strong>Apply Changes</strong>）；以及新 VM 上的 back 访问不到它的数据库（第 7 步说明怎么查看）。</p>
+<blockquote>
+<p><strong>速查 — 第 6 步</strong></p>
+<ul>
+<li>🌙 <strong>先选访问少的时段</strong>：<code>app-demo</code> 的数据库和 front 会重启一次</li>
+<li>▶️ <strong>▸ <code>demo:lancer</code></strong>：infra（2 added）→ socle（三台主机，数据库只在 <code>app-demo</code> 上）→ deployer（检查六个端口）</li>
+<li>🔴 <strong>在 infra 和部署之间</strong>：新的位置保持 DOWN；没有访问者会去那里</li>
+<li>⏱️ <strong>计时</strong>：从点击到最后一个 UP；尚未测量</li>
+<li>✅ <strong>记住</strong>：开机不等于准备好</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-7-步--检查六个位置-up一个数据库">第 7 步 — 检查：六个位置 UP，一个数据库</h2>
+<p><strong>在 <code>applab</code> 上给新 VM 起名字</strong>，就像<a href="CLOUD.zh.html">实验环境的站点</a>第 9 步给 <code>prod</code> 做的那样：</p>
+<pre><code class="language-bash">cat &gt;&gt; ~/.ssh/config &lt;&lt;'EOF'
+Host prod-2
+    HostName 10.10.0.32
+Host prod-3
+    HostName 10.10.0.33
+Host prod-2 prod-3
+    User deploy
+    IdentityFile ~/devops-lab/secrets/lab_ssh_key
+EOF
+</code></pre>
+<p><strong>第二台 VM 上的副本。</strong> <strong>在 <code>applab</code> 上</strong>：</p>
+<pre><code class="language-bash">ssh prod-2 sudo docker ps --filter name=app-prod-demo --format &quot;table {{.Names}}\t{{.Status}}\t{{.Ports}}&quot;
+</code></pre>
+<p><strong>你应该看到：</strong> 两个 front，在 <code>3000</code> 和 <code>3001</code>，两个 back，没有 MySQL：</p>
+<pre><code class="language-text">NAMES                   STATUS                   PORTS
+app-prod-demo-front-1   Up 2 minutes (healthy)   0.0.0.0:3000-&gt;3000/tcp
+app-prod-demo-front-2   Up 2 minutes (healthy)   0.0.0.0:3001-&gt;3000/tcp
+app-prod-demo-back-1    Up 2 minutes (healthy)   80/tcp
+app-prod-demo-back-2    Up 2 minutes (healthy)   80/tcp
+</code></pre>
+<p><strong>数据库，只对其他 VM 开放。</strong> <strong>在 <code>applab</code> 上</strong>，看三样：</p>
+<pre><code class="language-bash">ssh prod sudo docker ps --filter name=app-mysql --format &quot;{{.Names}} {{.Ports}}&quot;
+ssh prod sudo nft list chain inet app_lab_site db_sources
+ssh prod-2 &quot;timeout 3 bash -c '&lt;/dev/tcp/10.10.0.30/3306' 2&gt;/dev/null &amp;&amp; echo open || echo closed&quot;
+timeout 3 bash -c '&lt;/dev/tcp/10.10.0.30/3306' 2&gt;/dev/null &amp;&amp; echo open || echo closed
+</code></pre>
+<p><strong>你应该看到：</strong> MySQL 只发布在私有地址上；规则里列着另外两个位置；从 <code>app-demo-2</code> 看端口是 <code>open</code>，从 <code>applab</code> 自己看是 <code>closed</code>：</p>
+<pre><code class="language-text">app-mysql-mysql-1 10.10.0.30:3306-&gt;3306/tcp, 33060/tcp
+table inet app_lab_site {
+	chain db_sources {
+		ip saddr { 10.10.0.32, 10.10.0.33 } return
+		drop
+	}
+}
+open
+closed
+</code></pre>
+<p><strong>pfSense。</strong> 📍 <strong>Services › HAProxy › Stats</strong>，<code>demo</code> 这一块：<code>front1</code> 到 <code>front6</code> 为 <strong>UP</strong>（<code>L7OK/200</code>）：每个位置都有了它的 VM，没有空着的。打开 <code>https://demo.example.com</code>，刷新几次：无论哪台 VM 回答，页面都一样。一小时后，<code>front1</code> 到 <code>front6</code> 的 <strong>Total</strong> 列显示的数字很接近：pfSense 让每个位置轮流接待（<code>front1</code> 和 <code>front2</code> 会多一点，因为一开始只有它们）。</p>
+<p><strong>如果失败：</strong> 从 <code>prod-2</code> 看是 <code>closed</code>：<code>app-demo</code> 上缺少 MySQL 的端口或那条规则（前两样能看出是哪一个）；再启动一次 ▸ <code>demo:lancer</code>，它的 socle 作业会把两者都写好。<code>ssh prod-2</code> 要密码或者超时：上面那段配置缺失或有拼写错误。</p>
+<blockquote>
+<p><strong>速查 — 第 7 步</strong></p>
+<ul>
+<li>🔑 <strong><code>~/.ssh/config</code></strong>：<code>prod-2</code> → <code>.32</code>，<code>prod-3</code> → <code>.33</code></li>
+<li>🐳 <strong><code>ssh prod-2 sudo docker ps --filter name=app-prod-demo</code></strong>：两个 front，两个 back，没有 MySQL</li>
+<li>🗄️ <strong><code>10.10.0.30:3306</code></strong>：从 <code>prod-2</code> 是开的，从 <code>applab</code> 是关的</li>
+<li>✅ <strong>记住</strong>：六个位置 UP，已到上限；数据库只在 <code>app-demo</code> 上</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-8-步--以后改变数量">第 8 步 — 以后改变数量</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>你想要</th>
+<th>在 <code>instance.yml</code> 里</th>
+<th>pfSense</th>
+<th>计划会说什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>第四台 VM</td>
+<td><code>vms: 4</code> 会被 <code>validate</code> 拒绝：超过了 <code>max_vms: 3</code></td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>更高的上限</td>
+<td>先要 vSphere 上有空间和一个空闲地址；然后 <code>max_vms: 4</code>，<code>vm_ips</code> 里加第四个地址</td>
+<td>多两行：<code>front7</code> 和 <code>front8</code>，Apply</td>
+<td>什么都没有，直到 <code>vms</code> 调高</td>
+</tr>
+<tr>
+<td>第五台 VM</td>
+<td><code>max_vms: 5</code> 会被 <code>validate</code> 拒绝：4 是代码的上界</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>少一台 VM</td>
+<td><code>vms: 2</code></td>
+<td>不用动</td>
+<td><code>module.instance[2]… will be destroyed</code>：<strong>作业会停下</strong>（见下文）</td>
+</tr>
+<tr>
+<td>回到一台 VM</td>
+<td>不在本指南范围内：数据库的端口和 <code>vm_ips</code> 保持原样</td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>移除一台 VM。</strong> 调低 <code>vms</code> 会销毁编号最大的 VM，先是 <code>app-demo-3</code>，永远不会是 <code>app-demo</code>。计划守卫今天会拦下任何删除，和以往一样。<code>app-demo</code> 以外的 VM 什么都不保存，所以失去它不会丢数据，但它当时的访问者会遇到错误，直到健康检查把它排除。计划中的移除怎样才能通过（一次明确的批准，一段先让它的位置排空的等待），留给自动扩缩容程序的指南决定。在那之前，唯一的办法是审阅过的计划加上 <code>PROD_REPLACE_VM=1</code>，而且只用于 <code>app-demo</code> 以外的 VM。</p>
+<blockquote>
+<p><strong>速查 — 第 8 步</strong></p>
+<ul>
+<li>➕ <strong>更多</strong>：把 <code>vms</code> 调高，最多到 <code>max_vms</code>；pfSense 不变</li>
+<li>➖ <strong>更少</strong>：计划会删除编号最大的那台；守卫会拦下</li>
+<li>✅ <strong>记住</strong>：永远不要把 <code>vms</code> 调到 <code>min_vms</code> 以下；<code>validate</code> 会拒绝</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="第-9-步--一页看完全部">第 9 步 — 一页看完全部</h2>
+<p><strong>顺序</strong></p>
+<ol>
+<li>备份：<code>ssh prod sudo /usr/local/lib/app-lab/db-backup.sh daily</code>（第 2 步）。</li>
+<li>pfSense：生产环境的 front 在 <code>3000</code>、<code>3001</code>；后端 <code>demo</code> 列出 <code>front1</code> … <code>front6</code>；Apply（第 3 步）。</li>
+<li><code>instance.yml</code>：<code>vms: 3</code>、<code>min_vms: 2</code>、<code>max_vms: 3</code>、<code>vm_ips: 10.10.0.30 10.10.0.32 10.10.0.33</code>、<code>max_replicas: 2</code>，没有 <code>vm_ip</code>；合并请求；合并（第 4 步）。</li>
+<li>带 <code>PLAN_SEULEMENT=1</code> 的 ▸ <code>demo:lancer</code>：两次创建，没有销毁（第 5 步）。</li>
+<li>在访问少的时段，▸ <code>demo:lancer</code>：infra、socle、deployer；计时（第 6 步）。</li>
+<li><code>~/.ssh/config</code>：<code>prod-2</code>、<code>prod-3</code>；<code>docker ps</code>、数据库的规则、Stats（第 7 步）。</li>
+</ol>
+<p><strong>会再次用到的命令</strong></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>我想…</th>
+<th>在哪里</th>
+<th>命令</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>查看一台 VM 的副本</td>
+<td><code>applab</code></td>
+<td><code>ssh prod-2 sudo docker ps --filter name=app-prod-demo</code></td>
+</tr>
+<tr>
+<td>查看哪些位置有应答</td>
+<td>pfSense</td>
+<td>📍 <strong>Services › HAProxy › Stats</strong></td>
+</tr>
+<tr>
+<td>查看谁可以打开数据库</td>
+<td><code>applab</code></td>
+<td><code>ssh prod sudo nft list chain inet app_lab_site db_sources</code></td>
+</tr>
+<tr>
+<td>只看计划不应用</td>
+<td>GitLab</td>
+<td>带 <code>PLAN_SEULEMENT=1</code> 的 ▸ <code>demo:lancer</code></td>
+</tr>
+<tr>
+<td>推送前检查文件</td>
+<td>PC</td>
+<td><code>docker run --rm -v &quot;${PWD}:/repo&quot; -w /repo docker:29.9.3-cli sh scripts/validate.sh</code></td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p><strong>速查 — 更多 VM 的三条规则</strong></p>
+<ul>
+<li>🧩 <strong>更多副本 = 更多 VM</strong>，每台什么都不保存；数据库单独放在 <code>app-demo</code> 上</li>
+<li>🚪 <strong>一个模块让它们完全相同；一个入口敲每个位置的门</strong>，每个位置只列一次</li>
+<li>⏱️ <strong>一台 VM 要几分钟</strong>：提前扩容，在 <code>min_vms</code> 和 <code>max_vms</code> 之间</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="术语">术语</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>术语</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>位置（place）</td>
+<td>pfSense 后端里的一行服务器：一个地址加一个端口，那里可能有一个 front 副本</td>
+</tr>
+<tr>
+<td><code>count</code></td>
+<td>Terraform 的一个设置，把一个模块或资源复制成几份，从 0 开始编号</td>
+</tr>
+<tr>
+<td><code>moved</code> 块</td>
+<td>Terraform 的一个块，说明某个对象换了地址：不销毁，也不创建</td>
+</tr>
+<tr>
+<td>下限、上限</td>
+<td><code>min_vms</code> 和 <code>max_vms</code>：VM 永远不少于、不多于这个数</td>
+</tr>
+<tr>
+<td>发布的端口</td>
+<td>VM 上通向某个容器的端口；这里是 <code>10.10.0.30:3306</code>，通向 MySQL</td>
+</tr>
+<tr>
+<td><code>L7OK</code>、<code>L4CON</code>、<code>L4TOUT</code></td>
+<td>HAProxy 的最后检查：页面有应答 / 连接被拒绝 / 规定时间内没有任何应答</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="每个初学者都会犯的错误">每个初学者都会犯的错误</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>现象</th>
+<th>原因</th>
+<th>修法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>validate</code>：<code>vm_ip and vm_ips together</code></td>
+<td>保留了 <code>vm_ip</code></td>
+<td>删掉 <code>vm_ip</code>：<code>vm_ips</code> 的第一个地址代替它</td>
+</tr>
+<tr>
+<td><code>validate</code>：<code>… must be numbers with 1 &lt;= min_vms &lt;= vms &lt;= max_vms &lt;= 4</code></td>
+<td>某个数字顺序不对（<code>vms: 4</code> 超过了 <code>max_vms: 3</code>）、大于 4，或者是个单词</td>
+<td>第 1 步的规则</td>
+</tr>
+<tr>
+<td><code>validate</code>：<code>vm_ips holds 2 address(es): it must hold max_vms (3)</code></td>
+<td>每个位置一个地址，共 <code>max_vms</code> 个</td>
+<td>写三个地址，即使某台 VM 还不存在</td>
+</tr>
+<tr>
+<td><code>validate</code>：<code>vm_ips: '10.10.0.31' is already used</code></td>
+<td>这个地址属于网关、<code>applab</code>、预发布环境、另一个实验室，或者出现了两次</td>
+<td>一个空闲地址（第 1 步）</td>
+</tr>
+<tr>
+<td><code>validate</code>：<code>… &lt;= max_replicas &lt;= 2</code></td>
+<td>一台 VM 上的副本比它在 pfSense 里的两个位置还多</td>
+<td><code>max_replicas: 2</code></td>
+</tr>
+<tr>
+<td>第 3 步之后站点回答 <code>503</code></td>
+<td><code>app-demo</code> 的 front 原来在 <code>3002</code> 或 <code>3003</code> 上</td>
+<td>第 3 步的检查；把那个位置保留到第 6 步</td>
+</tr>
+<tr>
+<td><code>demo:infra</code>：<code>1 to destroy</code>，然后 <code>Automatic apply blocked for app-demo</code></td>
+<td>旧的 <code>main.tf</code> 没有 <code>moved</code>、<code>vm_ips</code> 不以 <code>10.10.0.30</code> 开头，或者调低了 <code>vms</code></td>
+<td>改对；永远不要对 <code>app-demo</code> 用 <code>PROD_REPLACE_VM=1</code></td>
+</tr>
+<tr>
+<td><code>demo:infra</code>：<code>ips: at least one address per VM, and the first one is vm.ip.</code></td>
+<td><code>lib.sh</code> 和 <code>terraform/vm</code> 来自仓库的不同版本</td>
+<td>两者都从同一个提交拉取</td>
+</tr>
+<tr>
+<td><code>demo:socle</code> 在 <code>app-demo-2</code> 上等了五分钟，然后 SSH 失败</td>
+<td>克隆没有拿到它的地址：已经有一台 VM 占着 <code>10.10.0.32</code>，或者 cloud-init 没有运行</td>
+<td>启动前 <code>ping 10.10.0.32</code> 必须失败；模板（<a href="CLOUD.zh.html">实验环境的站点</a>第 4 步）</td>
+</tr>
+<tr>
+<td><code>demo:deployer</code>：<code>no fresh HTTP 2xx reply to pfSense on 10.10.0.32, ports [3000]</code></td>
+<td>pfSense 没有 <code>10.10.0.32:3000</code> 这个位置，或者改动没有应用</td>
+<td>第 3 步：那一行，然后 <strong>Apply Changes</strong></td>
+</tr>
+<tr>
+<td><code>demo:deployer</code>：<code>app-demo-2</code> 的 back 一直不健康</td>
+<td>它们访问不到 <code>10.10.0.30:3306</code></td>
+<td>第 7 步的三样检查；再启动一次 ▸ <code>demo:lancer</code>：它的 socle 作业会写好 <code>app-demo</code> 的规则和 MySQL 的端口</td>
+</tr>
+<tr>
+<td><code>app-demo-2</code> 上没有备份文件，也没有备份定时器</td>
+<td>只有 <code>app-demo</code> 保存数据库</td>
+<td>预期如此：备份都是 <code>app-demo</code> 的</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="测试过什么没测试什么">测试过什么，没测试什么</h2>
+<p>2026 年 12 月 21 日，在 PC 上，没有任何 vSphere、pfSense 或 GitLab：</p>
+<ul>
+<li><code>scripts/test-scale-vms.py</code>：<code>validate</code> 的规则（接受和拒绝的情况）；计划守卫面对一次移动加两次创建（删除仍然被拦下）；三台主机的清单和 Ansible 新增的变量；第一台 VM 和其他 VM 上的防火墙模板和设置模板。实验环境原有的 <code>test-safeguards.py</code> 和 <code>test-gateway-replicas.py</code> 没有改动，并且通过。</li>
+<li>Terraform 1.9：<code>fmt</code>、<code>validate</code>，以及用模拟 vSphere provider 的 <code>terraform/vm/tests/vms.tftest.hcl</code>：一台 VM，名字和地址与以前相同；三台 VM <code>app-demo</code>、<code>app-demo-2</code>、<code>app-demo-3</code>；五台被拒绝；地址太少被拒绝。</li>
+<li>Ansible：三个 playbook 的 <code>--syntax-check</code>。渲染出来的防火墙规则通过了 <code>nft --check</code>。</li>
+<li><code>validate.sh</code> 在实验环境自己的 <code>clients/</code> 上给出和以前相同的结果。</li>
+</ul>
+<p>没有测试、留给真正运行的：真实状态上的 <code>moved</code> 那一行；在同一条流水线里第二次点击 <code>demo:lancer</code> 时，它的三个作业会不会再次启动（如果不会：📍 <strong>Build › Pipelines › New pipeline</strong>，选 <code>main</code>，在那里点击 ▸）；同时创建两个克隆；socle 在三台主机上运行；真实 VM 上 MySQL 发布的端口和防火墙规则；<code>app-demo-2</code> 的 back 访问 <code>10.10.0.30</code>；pfSense 带六个服务器，以及它对没有 VM 的位置、对还没准备好的 VM 显示什么最后检查；所有时间。</p>
+<hr />
+<h2 id="在真实项目中">在真实项目中</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>在本指南中</th>
+<th>在真实项目中</th>
+<th>为什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>数据库在 <code>app-demo</code> 上，和副本放在一起</td>
+<td>数据库放在自己的服务器上，或使用托管数据库，并带一个副本</td>
+<td>这样任何 VM 都可以停下，包括 <code>app-demo</code></td>
+</tr>
+<tr>
+<td>pfSense 手工列出六个位置</td>
+<td>由流水线告诉负载均衡器有哪些 VM（通过 API，或服务发现）</td>
+<td>不需要维护一份要保持同步的列表</td>
+</tr>
+<tr>
+<td>三台 VM 同时部署</td>
+<td>一次一台 VM（滚动更新），先把它的位置排空</td>
+<td>站点永远不会同时失去所有副本</td>
+</tr>
+<tr>
+<td>你选定 <code>vms</code>，然后点击</td>
+<td>负载均衡器后面的自动扩缩容组根据测量值增减 VM，在最小值和最大值之间</td>
+<td>夜里没有人盯着负载</td>
+</tr>
+<tr>
+<td>新 VM 现装 Docker、现拉镜像</td>
+<td>一个已经包含它们的模板</td>
+<td>几分钟变成几秒钟</td>
+</tr>
+<tr>
+<td><code>count</code>：VM 编号 0、1、2</td>
+<td><code>for_each</code>，每台 VM 一个名字</td>
+<td>移除中间的一台不会让其他 VM 重新编号</td>
+</tr>
+</tbody>
+</table></div>
+<p>无论用什么工具，规则不变：副本里面什么都不保存，状态放在一个地方，每个位置都有健康检查，有下限和上限，并且在高峰到来之前扩容，因为一台 VM 要几分钟。</p>
+
+<footer>由 <code>docs/cloud/SCALE-VMS.zh.md</code> 生成。请修改 Markdown 文件，然后重新运行 <code>python docs/html/build_html.py</code>。</footer>
+</main>
+</div>
+</body>
+</html>

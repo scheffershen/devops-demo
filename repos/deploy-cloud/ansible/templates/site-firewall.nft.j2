@@ -1,4 +1,5 @@
 # App site VMs only. nft -f replaces our table in one transaction.
+{% set db_open = (db_here | default(true) | bool) and (db_clients | default('') | length > 0) %}
 add table inet app_lab_site
 delete table inet app_lab_site
 table inet app_lab_site {
@@ -15,11 +16,23 @@ table inet app_lab_site {
         ip saddr {{ gateway_ip }} return
         drop
     }
+{% if db_open %}
+
+    # The first VM of a lab with several keeps the database (guide SCALE-VMS): its port 3306, published by
+    # compose/mysql/publish.yml, for the lab's other VMs only.
+    chain db_sources {
+        ip saddr { {{ db_clients.split(',') | join(', ') }} } return
+        drop
+    }
+{% endif %}
 
     chain incoming {
         type filter hook input priority -5; policy accept;
         tcp dport 22 jump ssh_sources
         tcp dport 3000-3003 jump front_sources
+{% if db_open %}
+        tcp dport 3306 jump db_sources
+{% endif %}
     }
 
     chain forwarded {
@@ -28,6 +41,9 @@ table inet app_lab_site {
         # before Docker's filter accepts the packet. Only incoming DNAT flows are restricted.
         meta l4proto tcp ct direction original ct status dnat ct original proto-dst 22 jump ssh_sources
         meta l4proto tcp ct direction original ct status dnat ct original proto-dst 3000-3003 jump front_sources
+{% if db_open %}
+        meta l4proto tcp ct direction original ct status dnat ct original proto-dst 3306 jump db_sources
+{% endif %}
         # HAProxy probes /health over HTTP/1.x. At the TCP payload start (@ih),
         # "HTTP" followed by a 2 in the status-code position identifies a successful response.
         # Use the original published port since every front listens on container port 3000.

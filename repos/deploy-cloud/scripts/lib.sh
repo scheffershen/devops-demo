@@ -28,6 +28,29 @@ registry_login() {
 # ── Gateway: a pfSense VM with HAProxy, configured in its web interface, not by this repo ─────────────────
 # For each lab it lists the ports 3000 to 3003 of the lab's VM: the most copies of one front it can serve.
 GATEWAY_SLOTS=4
+# A lab with several VMs (the keys vms, min_vms, max_vms and vm_ips of its instance.yml; guide SCALE-VMS) is listed
+# once for its largest size: VM_SLOTS ports of each of its max_vms addresses, 3000 and 3001, so at most MAX_VMS VMs and
+# MAX_VMS × VM_SLOTS places. A place whose VM does not exist fails its health check and gets no visitor.
+VM_SLOTS=2
+MAX_VMS=4
+
+# ── Several VMs for one lab (guide SCALE-VMS): the same module, the same playbooks, the database on the first ──────
+# lab_vms FILE : how many VMs the lab runs: its key `vms`, or 1 when absent (one VM at `vm_ip`, as before).
+lab_vms() {
+  _vms="$(yaml_get "$1" vms)"
+  printf '%s' "${_vms:-1}"
+}
+
+# lab_ips FILE : the addresses of the lab's places, the first VM's first: its key `vm_ips`, or `vm_ip` alone.
+lab_ips() {
+  _ips="$(yaml_get "$1" vm_ips)"
+  printf '%s' "${_ips:-$(yaml_get "$1" vm_ip)}"
+}
+
+# vm_name NAME INDEX : the name Terraform gives the VM number INDEX (0, 1, 2…): app-demo, app-demo-2, app-demo-3.
+vm_name() {
+  if [ "$2" -eq 0 ]; then printf '%s' "$1"; else printf '%s-%s' "$1" "$(($2 + 1))"; fi
+}
 
 # ── SSH: every VM Terraform creates has one user, `deploy`, who accepts one key ───────────────────────────
 # deploy_ssh_setup : installs the deploy key in the job, so that ssh, Ansible and Docker over ssh reach the VMs
@@ -42,10 +65,16 @@ deploy_ssh_setup() {
   chmod 600 "$HOME/.ssh/config"
 }
 
-# ansible_setup NAME IP : deploy_ssh_setup, then an inventory of one machine for Ansible.
+# ansible_setup NAME IP [NAME IP]… : deploy_ssh_setup, then an inventory for Ansible: one line per machine, in that
+# order. One machine for staging and for a lab with one VM; the first is the one that holds the database.
 ansible_setup() {
   deploy_ssh_setup
-  printf '%s ansible_host=%s ansible_user=deploy ansible_ssh_private_key_file=%s\n' "$1" "$2" "$HOME/.ssh/lab_key" > inventory.ini
+  : > inventory.ini
+  while [ "$#" -ge 2 ]; do
+    printf '%s ansible_host=%s ansible_user=deploy ansible_ssh_private_key_file=%s\n' "$1" "$2" "$HOME/.ssh/lab_key" >> inventory.ini
+    shift 2
+  done
+  [ "$#" -eq 0 ] || { echo "ansible_setup: a name without its address" >&2; return 1; }
   export ANSIBLE_CONFIG="$PWD/ansible/ansible.cfg"
 }
 
@@ -104,20 +133,27 @@ tf_verify_clean() {
   esac
 }
 
-# ── Terraform: one VM per environment, cloned in vSphere (terraform/vm) ───────────────────────────────────
-# vm_terraform NAME STATE IP CPU MEMORY_MB DISK_GB MODE [REPLACE]
+# ── Terraform: the VMs of one environment, cloned in vSphere (terraform/vm) ───────────────────────────────
+# vm_terraform NAME STATE IPS CPU MEMORY_MB DISK_GB MODE [REPLACE] [MEDIA] [COUNT]
 #   NAME   app-staging or app-<lab>      STATE  the name of its state in GitLab (staging, <lab>)
+#   IPS    the VM's address; for a lab with several VMs, one address per place, the first VM's first (vm_ips)
 #   MODE   plan = show and stop; appliquer = show, then apply
-#   REPLACE 1 = accept a plan that destroys or replaces the VM (its disk, so its database, is lost)
+#   REPLACE 1 = accept a plan that destroys or replaces a VM (its disk, so its database, is lost)
+#   COUNT  how many VMs (the key vms): NAME, then NAME-2, NAME-3…; 1 when absent
 # The plan is always shown first, and summed up in one plain sentence.
 vm_terraform() {
   case "$7:${8:-}" in plan:|plan:1|appliquer:|appliquer:1) ;; *) echo "Invalid Terraform launch mode" >&2; return 1 ;; esac
   : "${VSPHERE_USER:?variable VSPHERE_USER missing}" "${VSPHERE_PASSWORD:?variable VSPHERE_PASSWORD missing}"
   : "${PROD_DEPLOY_SSH_KEY:?File variable PROD_DEPLOY_SSH_KEY missing}"
+  vm_count="${10:-1}"
   # State kept in GitLab (Operate ▸ Terraform states), one per environment, locked while a job uses it.
   tf_http_state "$2"
   export TF_VAR_name="$1"
-  export TF_VAR_vm="{\"ip\":\"$3\",\"prefix_len\":$NET_PREFIX,\"gateway\":\"$NET_GATEWAY\",\"dns\":[\"$NET_DNS\"],\"cpu\":$4,\"memory_mb\":$5,\"disk_gb\":$6}"
+  export TF_VAR_vm="{\"ip\":\"${3%% *}\",\"prefix_len\":$NET_PREFIX,\"gateway\":\"$NET_GATEWAY\",\"dns\":[\"$NET_DNS\"],\"cpu\":$4,\"memory_mb\":$5,\"disk_gb\":$6}"
+  # How many VMs, and every address as a list: ["10.10.0.30"] for one VM, ["10.10.0.30","10.10.0.32",…] for several.
+  export TF_VAR_vms="$vm_count"
+  TF_VAR_ips="$(printf '%s\n' $3 | awk 'NF { printf "%s\"%s\"", (n++ ? "," : "["), $1 } END { printf "]" }')"
+  export TF_VAR_ips
   export TF_VAR_vsphere="{\"datacenter\":\"$VSPHERE_DATACENTER\",\"cluster\":\"$VSPHERE_CLUSTER\",\"resource_pool\":\"$VSPHERE_RESOURCE_POOL\",\"datastore\":\"$VSPHERE_DATASTORE\",\"network\":\"$VSPHERE_NETWORK\",\"template\":\"$VSPHERE_TEMPLATE\",\"folder\":\"${VSPHERE_FOLDER:-}\"}"
   export TF_VAR_vsphere_server="$VSPHERE_SERVER" TF_VAR_vsphere_user="$VSPHERE_USER" TF_VAR_vsphere_password="$VSPHERE_PASSWORD"
   export TF_VAR_vsphere_allow_unverified_ssl="${VSPHERE_ALLOW_UNVERIFIED_SSL:-false}"
@@ -130,7 +166,7 @@ vm_terraform() {
     cd terraform/vm
     umask 077
     trap 'rm -f tfplan plan.json' EXIT
-    title "Terraform: plan of the VM $1"
+    if [ "$vm_count" -gt 1 ]; then title "Terraform: plan of the VMs of $2 ($vm_count)"; else title "Terraform: plan of the VM $1"; fi
     terraform init -input=false -no-color
     terraform plan -input=false -no-color -out=tfplan
     terraform show -json tfplan > plan.json

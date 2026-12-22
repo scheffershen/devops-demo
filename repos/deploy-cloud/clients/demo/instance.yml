@@ -12,7 +12,15 @@ vm_disk_gb: 40
 host: demo.example.com
 # S3 bucket of the lab's media, in the Object Storage.
 bucket: app-demo-media
-# Copies of the front and of the back that a deployment starts, at most max_replicas. Each copy of the front takes one
-# of the ports 3000 to 3003 of the VM, the four servers the gateway knows for this lab. Optional: 1 and 1 when absent.
+# Copies of the front and of the back that a deployment starts on each VM, at most max_replicas. Each copy of the front
+# takes one of the ports the gateway knows for this lab: 3000 to 3003 of its VM, four servers, when the lab has one VM;
+# 3000 and 3001 of each VM, two servers a VM, when it has several (below). Optional: 1 and 1 when absent.
 replicas: 2
 max_replicas: 4
+# Several VMs (the guide SCALE-VMS, devops-lab/docs/cloud/SCALE-VMS.md): put these four lines in place of vm_ip, with
+# max_replicas: 2. The first address is the first VM's (app-demo, the one that keeps the database); pfSense lists all.
+# The ceiling is the vSphere's room: three VMs here (the code accepts up to four).
+# vms: 3
+# min_vms: 2
+# max_vms: 3
+# vm_ips: 10.10.0.30 10.10.0.32 10.10.0.33

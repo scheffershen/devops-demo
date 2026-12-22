@@ -20,6 +20,25 @@ variable "vm" {
   })
 }
 
+variable "vms" {
+  description = "How many VMs: 1 for staging and most labs; the key vms of clients/<lab>/instance.yml (guide SCALE-VMS)"
+  type        = number
+  default     = 1
+  validation {
+    condition     = var.vms >= 1 && var.vms <= 4 && floor(var.vms) == var.vms
+    error_message = "vms: a whole number from 1 to 4."
+  }
+}
+
+variable "ips" {
+  description = "One address per place, the first VM's first: [vm.ip] for one VM; vm_ips of instance.yml for several"
+  type        = list(string)
+  validation {
+    condition     = length(var.ips) >= var.vms && try(var.ips[0], "") == var.vm.ip
+    error_message = "ips: at least one address per VM, and the first one is vm.ip."
+  }
+}
+
 variable "vsphere" {
   description = "Where vSphere puts the VM (the VSPHERE_… lines of site.env)"
   type = object({

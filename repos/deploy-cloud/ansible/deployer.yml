@@ -4,6 +4,9 @@
 # Variables (-e): lab, release, front_tag, back_tag, host, bucket, s3_endpoint, s3_region, s3_access_key, db_name,
 # replicas, brand_name, registry.
 # The lab's database is the MySQL container of this VM (compose/mysql), started by socle.yml before this playbook.
+# A lab with several VMs (guide SCALE-VMS) runs it on all of them at once and adds db_host (the first VM's address,
+# where the database is) and front_ports (3000-3001): the backup and the migrations run there only, before any VM
+# starts the new release; the other VMs' backs reach that database at db_host.
 # The secret key of the lab's S3 user comes from the environment (S3_SECRET_KEY), like the database password.
 # Secrets (registry token, database passwords) are read from the job's environment, never passed on the command line.
 - name: Deploy a release on a lab VM
@@ -13,6 +16,8 @@
   vars:
     app_dir: /opt/app
     project: "app-prod-{{ lab }}"
+    # True on the VM that keeps the database: on every VM when db_host is not given (a lab with one VM).
+    db_here: "{{ (db_host | default(ansible_host)) == ansible_host }}"
 
   tasks:
     - name: Copy the Compose file of the stack
@@ -66,18 +71,21 @@
     - name: Back up the database before migrating
       ansible.builtin.command: /usr/local/lib/app-lab/db-backup.sh pre-migrate
       register: backup
-      when: pending | int > 0
+      when: pending | int > 0 and db_here | bool
 
     - name: Apply the migrations
       ansible.builtin.command:
         cmd: docker compose run --rm --no-deps back php bin/migrate.php
         chdir: "{{ app_dir }}"
       register: migrate
-      when: pending | int > 0
+      when: pending | int > 0 and db_here | bool
 
     - name: Show what was migrated
       ansible.builtin.debug:
-        msg: "{{ (backup.stdout_lines + migrate.stdout_lines) if pending | int > 0 else 'No pending migration: no backup, nothing applied.' }}"
+        msg: >-
+          {{ (backup.stdout_lines + migrate.stdout_lines) if pending | int > 0 and db_here | bool
+          else ('Migrated on ' ~ db_host ~ ', the VM that keeps the database.') if pending | int > 0
+          else 'No pending migration: no backup, nothing applied.' }}
 
     - name: Start the stack and wait for every replica's Docker health check
       ansible.builtin.command:

@@ -13,7 +13,7 @@ DevOps 实验环境**在 OVHcloud 上**的部署仓库。它就是实验环境�
 | `site.env` | 这次安装的各个地址：镜像仓库、私有网络、vSphere、预发布环境的虚拟机、S3 存储、Grafana。不含任何机密 | 你，只做一次 |
 | `staging.yml` | 预发布环境运行的那一对 front + back | back 和 front 的 `staging:bump` 作业，每次推送到 `dev` 之后 |
 | `releases/<版本>.yml` | 一对在预发布环境验证过、被命名的镜像。一旦写好就永不修改 | 作业 `release:record`，通过一个合并请求 |
-| `clients/<lab>/instance.yml` | 一个实验室：`name`、`release`、它的虚拟机（`vm_ip`、`vm_cpu`、`vm_memory_mb`、`vm_disk_gb`）、`host`、`bucket`，以及可选的 `replicas` / `max_replicas` | 你 |
+| `clients/<lab>/instance.yml` | 一个实验室：`name`、`release`、它的虚拟机（`vm_ip`、`vm_cpu`、`vm_memory_mb`、`vm_disk_gb`）、`host`、`bucket`，以及可选的 `replicas` / `max_replicas`。多台虚拟机时，用 `vms`、`min_vms`、`max_vms` 和 `vm_ips` 代替 `vm_ip`（指南 SCALE-VMS） | 你 |
 
 后三种文件都只使用扁平的 `key: value` 行：脚本用 `sed` 读取它们（`scripts/lib.sh` 中的 `yaml_get`）。如果 `site.env` 或某个 `instance.yml` 里还留着示例值（`example.com`、`xxxxxxxx`、`replace-with`），`validate` 会拒绝。
 
@@ -55,6 +55,7 @@ Prometheus 会触发 `AppReplicaUnavailable`，并标明具体容器。容器被
 会停止三个前端中的一个，持续经由 HAProxy 请求站点，并检查报警、剩余两个前端和恢复结果。
 
 站点虚拟机仅允许 runner（`OPS_IP`）通过 SSH 访问，仅允许 pfSense（`NET_GATEWAY`）连接 TCP 3000–3003。
+有多台虚拟机的实验室，第一台虚拟机还接受 TCP 3306（它的数据库），但只接受该实验室其他虚拟机的地址。
 部署后会逐一检查当前各前端副本实际占用的端口，等待每个端口向 pfSense 返回新的 HTTP 2xx 响应。
 详见[站点虚拟机访问规则](README.md#site-vm-network-access)。
 

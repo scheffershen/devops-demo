@@ -18,7 +18,8 @@ services:
     command: ["--innodb-buffer-pool-size=${DB_BUFFER_POOL:-256M}"]
     volumes:
       - /srv/app-mysql/data:/var/lib/mysql
-    # No published port: only the containers of the network app-db reach it, under the name `mysql`.
+    # No published port: only the containers of the network app-db reach it, under the name `mysql`. On the first VM
+    # of a lab with several VMs, publish.yml adds one, for the other VMs' backs (guide SCALE-VMS).
     networks:
       db:
         aliases: [mysql]

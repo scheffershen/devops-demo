@@ -1,7 +1,8 @@
 # Stack of ONE lab, copied to /opt/app on the lab's VM by ansible/deployer.yml.
 # Values come from /opt/app/.env, written by the same playbook (ansible/templates/env.j2).
 # The lab's database is a MySQL container on this same VM (compose/mysql, started by ansible/socle.yml); its files
-# are in its bucket in the Object Storage.
+# are in its bucket in the Object Storage. A lab with several VMs (guide SCALE-VMS) keeps that database on its first VM
+# only: the backs of the others reach it at DB_HOST, the first VM's address.
 #
 # Several copies of the front and of the back can run side by side (FRONT_REPLICAS / BACK_REPLICAS, from the key
 # `replicas` of clients/<lab>/instance.yml). Nothing is kept inside a container, so any copy can answer any request:
@@ -16,8 +17,9 @@ services:
     environment:
       APP_ENV: production
       BRAND_NAME: ${BRAND_NAME:?BRAND_NAME required}
-      # The lab's own database: the MySQL container of this VM (compose/mysql), reached as `mysql` on the network app-db.
-      DATABASE_URL: mysql://${DB_NAME:?DB_NAME required}:${DB_PASSWORD:?DB_PASSWORD required}@mysql:3306/${DB_NAME}
+      # The lab's own database: the MySQL container of this VM (compose/mysql), reached as `mysql` on the network app-db;
+      # or, on the other VMs of a lab with several, the first VM's MySQL at DB_HOST.
+      DATABASE_URL: mysql://${DB_NAME:?DB_NAME required}:${DB_PASSWORD:?DB_PASSWORD required}@${DB_HOST:-mysql}:3306/${DB_NAME}
       # This lab's own bucket and key in the Object Storage, reached by its address.
       S3_ENDPOINT: ${S3_ENDPOINT:?S3_ENDPOINT required}
       S3_REGION: ${S3_REGION:?S3_REGION required}
@@ -38,8 +40,9 @@ services:
     depends_on: [back]
     # Each copy of the front takes one free port of the VM between 3000 and 3003. The gateway knows those four
     # servers and sends visitors to the ones that answer. The VM firewall accepts those ports only from pfSense.
+    # A lab with several VMs sets FRONT_PORTS=3000-3001: two places on each VM, the ones pfSense lists.
     ports:
-      - "3000-3003:3000"
+      - "${FRONT_PORTS:-3000-3003}:3000"
     networks: [internal]
 
 networks:

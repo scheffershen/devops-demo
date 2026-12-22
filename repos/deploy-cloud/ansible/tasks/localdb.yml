@@ -1,5 +1,6 @@
 # The VM's own database: a MySQL container (compose/mysql), its data folder, and a backup every night.
 # Included by socle.yml. Variables: db_name; secrets from the job's environment (MYSQL_ROOT_PASSWORD, DB_PASSWORD).
+# With db_clients (the first VM of a lab with several, guide SCALE-VMS), MySQL also listens on the VM's private address.
 - name: Create the folders of the database
   ansible.builtin.file:
     path: "{{ item.path }}"
@@ -22,6 +23,15 @@
     owner: deploy
     group: deploy
     mode: "0640"
+
+- name: Copy the Compose file that opens the database to the lab's other VMs
+  ansible.builtin.copy:
+    src: ../compose/mysql/publish.yml
+    dest: /opt/app-mysql/publish.yml
+    owner: deploy
+    group: deploy
+    mode: "0640"
+  when: db_clients | default('') | length > 0
 
 - name: Check for an existing off-VM backup configuration
   # A previously enabled VM must not silently revert to local-only backups.
