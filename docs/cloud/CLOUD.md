@@ -638,6 +638,10 @@ On your PC, the job `gateway:apply` wrote HAProxy's configuration. Here you ente
 pages. The words are the ones of [The gateway](../local/GATEWAY.md): a **frontend** receives, a **backend** is where a request
 goes.
 
+> 🧪 **Not tested yet.** On 22 December 2026, this step had not been played on a real pfSense. The names of the pages and
+> buttons, the condition `not-acme` and the renewal come from pfSense's documentation and from the code of the two
+> packages: your version may show slightly different words. If a page differs, trust the page.
+
 **Install two packages.** 📍 **System › Package Manager › Available Packages**: for `haproxy`, then for `acme`,
 click **Install**, then **Confirm**, and wait for the end of the installation.
 

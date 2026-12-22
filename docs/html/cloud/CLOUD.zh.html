@@ -874,6 +874,9 @@ chmod 600 ~/.ssh/config
 <hr />
 <h2 id="第-10-步--pfsense-成为网关haproxy-和一张证书">第 10 步 — pfSense 成为网关：HAProxy 和一张证书</h2>
 <p>在你的 PC 上，作业 <code>gateway:apply</code> 写出 HAProxy 的配置。在这里，你在 pfSense 的页面里把同样的路由输入一次。用词和<a href="../local/GATEWAY.zh.html">网关指南</a>中的一样：<strong>前端</strong>（frontend）负责接收，<strong>后端</strong>（backend）是请求要去的地方。</p>
+<blockquote>
+<p>🧪 <strong>尚未测试。</strong> 截至 2026 年 12 月 22 日，这一步还没有在真实的 pfSense 上做过。页面和按钮的名称、条件 <code>not-acme</code> 以及续期，都来自 pfSense 的文档和这两个软件包的代码：你的版本显示的文字可能略有不同。如果页面不一样，以页面为准。</p>
+</blockquote>
 <p><strong>安装两个软件包。</strong> 📍 <strong>System › Package Manager › Available Packages</strong>：先对 <code>haproxy</code>，再对 <code>acme</code>，点 <strong>Install</strong>，然后点 <strong>Confirm</strong>，等安装结束。</p>
 <p><strong>后端。</strong> 📍 <strong>Services › HAProxy › Backend › Add</strong>，做四次：</p>
 <div class="table"><table>

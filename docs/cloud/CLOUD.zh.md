@@ -520,6 +520,8 @@ chmod 600 ~/.ssh/config
 
 在你的 PC 上，作业 `gateway:apply` 写出 HAProxy 的配置。在这里，你在 pfSense 的页面里把同样的路由输入一次。用词和[网关指南](../local/GATEWAY.zh.md)中的一样：**前端**（frontend）负责接收，**后端**（backend）是请求要去的地方。
 
+> 🧪 **尚未测试。** 截至 2026 年 12 月 22 日，这一步还没有在真实的 pfSense 上做过。页面和按钮的名称、条件 `not-acme` 以及续期，都来自 pfSense 的文档和这两个软件包的代码：你的版本显示的文字可能略有不同。如果页面不一样，以页面为准。
+
 **安装两个软件包。** 📍 **System › Package Manager › Available Packages**：先对 `haproxy`，再对 `acme`，点 **Install**，然后点 **Confirm**，等安装结束。
 
 **后端。** 📍 **Services › HAProxy › Backend › Add**，做四次：
