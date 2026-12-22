@@ -638,7 +638,8 @@ On your PC, the job `gateway:apply` wrote HAProxy's configuration. Here you ente
 pages. The words are the ones of [The gateway](../local/GATEWAY.md): a **frontend** receives, a **backend** is where a request
 goes.
 
-**Install two packages.** 📍 **System › Package Manager › Available Packages**: install `haproxy` and `acme`.
+**Install two packages.** 📍 **System › Package Manager › Available Packages**: for `haproxy`, then for `acme`,
+click **Install**, then **Confirm**, and wait for the end of the installation.
 
 **The backends.** 📍 **Services › HAProxy › Backend › Add**, four times:
 
@@ -656,29 +657,35 @@ check finds the ones that answer; the others show as down, which is normal. It i
 **The certificate.** Let's Encrypt proves you own a name by calling `http://<name>/.well-known/acme-challenge/…`.
 
 1. 📍 **Services › Acme Certificates › Account keys › Add**: name `letsencrypt`, server **Let's Encrypt Production**,
-   **Create new account key**, **Register**, Save.
+   **Generate New Account Key**, **Register ACME Account Key**, Save.
 2. 📍 **Services › Acme Certificates › Certificates › Add**: name `applab-sites`; three entries in the domain list,
    `staging.example.com`, `demo.example.com` and `grafana.example.com`, method **Standalone HTTP server**, port `8189`; in the actions
-   list, add the shell command `/usr/local/etc/rc.d/haproxy.sh restart`. Save. Do not click **Issue** yet.
+   list, add the shell command `/usr/local/etc/rc.d/haproxy.sh restart`. Save. Do not click **Issue/Renew** yet.
 
 **The frontends.** There are two, both made in 📍 **Services › HAProxy › Frontend › Add**:
 
 | Name | Listens on | Rules |
 | --- | --- | --- |
-| `http` | WAN address, port `80`, type *http / https (offloading)* | a path that starts with `/.well-known/acme-challenge/` goes to the backend `acme`; everything else is redirected: `http-request redirect` with the rule `scheme https code 301` |
+| `http` | WAN address, port `80`, type *http / https (offloading)* | two access control lines: `acme`, *Path starts with:* `/.well-known/acme-challenge/`; `not-acme`, the same with **Not** ticked. Two actions: `Use Backend` `acme` if `acme`; `http-request redirect` with the rule `scheme https code 301` if `not-acme` |
 | `https` | WAN address, port `443`, **SSL Offloading** ticked, certificate `applab-sites` | host matches `staging.example.com` → backend `staging`; host matches `demo.example.com` → backend `demo`; host matches `grafana.example.com` **and** the source is the alias `office` → backend `grafana`; tick **Use "forwardfor" option** |
 
 Each rule is an **Access Control List** line (a name and an expression) plus an **Actions** line that uses that name.
+
+⚠️ **Never leave the redirect without its condition `not-acme`.** HAProxy applies the redirects before it chooses a
+backend, whatever the order of the lines on the page. Without the condition, Let's Encrypt's call would be sent to HTTPS
+too, and would never reach the backend `acme`: no certificate.
+
 The frontend `https` needs the certificate, which does not exist yet: create `http` only for now, then:
 
 1. 📍 **Services › HAProxy › Settings**: tick **Enable HAProxy**, set a **Maximum connections** value (`1000`), give
    the **Internal stats port** a number (`2200`), Save, **Apply Changes**.
 2. 📍 **Firewall › Rules › WAN › Add**: Pass, TCP, source *any*, destination **This firewall**, port `80`. Add the
    same for port `443`; for sites your company alone may see, give that second rule the source `office`.
-3. 📍 **Services › Acme Certificates › Certificates**: click **Issue** on `applab-sites`. Let's Encrypt calls port
+3. 📍 **Services › Acme Certificates › Certificates**: click **Issue/Renew** on `applab-sites`. Let's Encrypt calls port
    80, HAProxy hands the call to port 8189, and the certificate appears in 📍 **System › Certificates**.
 4. Create the frontend `https`, Save, **Apply Changes**. In the ACME package's **General settings**, tick **Cron
-   Entry**: the certificate renews by itself.
+   Entry**, Save: pfSense checks the certificate every night and renews it by itself, by default when two thirds of its
+   life are left (about 60 days of 90).
 
 Open `https://staging.example.com`: the padlock is closed, and the page says **503**. That is right: the door is
 ready, and no site is behind it yet. 📍 **Services › HAProxy › Stats** shows the servers of `staging`, `demo` and
@@ -691,7 +698,7 @@ and select it in the frontend `https`; skip the backend `acme` and the ACME step
 > - 📦 **Packages:** `haproxy`, `acme`
 > - 🎯 **Backends:** `staging` → `10.10.0.20:3000` · `demo` → `10.10.0.30:3000` to `3003` · `grafana` → `10.10.0.10:3000`
 > - 📜 **Certificate:** ACME, standalone on port 8189, reached through the frontend `http`
-> - 🚪 **Frontends:** `http` (80: ACME, then redirect) and `https` (443: one rule per host name)
+> - 🚪 **Frontends:** `http` (80: ACME's calls to `acme`, the rest redirected, `not-acme`) and `https` (443: one rule per host name)
 > - ✅ **Remember:** `503` with a closed padlock means the gateway is ready and waits for the sites
 
 ---
@@ -876,7 +883,7 @@ the variable `GRAFANA_ADMIN_PASSWORD` of Step 8. 📍 **Dashboards › App Lab �
 | Panel | Reads as |
 | --- | --- |
 | Sites: do they answer over HTTPS? | one box per site, `UP` in green |
-| Certificates: days left | green above 30 days; the certificate renews itself around 30 |
+| Certificates: days left | green above 30 days. pfSense renews the certificate when about 60 days are left: below 30, the renewal does not work (Step 10) |
 | CPU, memory, disk used, per VM | one line per VM: `app-staging`, `app-demo`, `app-ops` |
 | Last nightly backup of each database | `OK` or `FAILED`, per VM; empty until the first night |
 | Logs of the containers | every line a container printed; filter with the label `host` |
@@ -1078,7 +1085,7 @@ pfSense backend, with the keys `vms`, `min_vms`, `max_vms` and `vm_ips` (written
 | `https://demo.example.com` answers `503` | No server of the backend `demo` passes its health check | pfSense's stats page; `ssh prod sudo docker ps`; the ports `3000` to `3003` in the backend |
 | `ops:apply` fails on SSH to `10.10.0.10` | The user `deploy` is missing on `applab` | The last block of Step 8 |
 | Grafana opens, the VM panels are empty | The agents cannot reach `applab` on ports 9090 and 3100 (a firewall on `applab`) | `sudo ufw status` on `applab`; allow `10.10.0.0/24` to those two ports |
-| **Issue** fails in the ACME page | A DNS record is missing, port 80 is closed on WAN, or the frontend `http` does not send the challenge to the backend `acme` | `nslookup staging.example.com`; the WAN rule for port 80; the rule of the frontend `http` (Step 10) |
+| **Issue/Renew** fails in the ACME page | A DNS record is missing, port 80 is closed on WAN, or the frontend `http` does not send the challenge to the backend `acme`: often a redirect without its condition `not-acme` | `nslookup staging.example.com`; the WAN rule for port 80; the two rules of the frontend `http` (Step 10) |
 
 ---
 

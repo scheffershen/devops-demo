@@ -874,7 +874,7 @@ chmod 600 ~/.ssh/config
 <hr />
 <h2 id="第-10-步--pfsense-成为网关haproxy-和一张证书">第 10 步 — pfSense 成为网关：HAProxy 和一张证书</h2>
 <p>在你的 PC 上，作业 <code>gateway:apply</code> 写出 HAProxy 的配置。在这里，你在 pfSense 的页面里把同样的路由输入一次。用词和<a href="../local/GATEWAY.zh.html">网关指南</a>中的一样：<strong>前端</strong>（frontend）负责接收，<strong>后端</strong>（backend）是请求要去的地方。</p>
-<p><strong>安装两个软件包。</strong> 📍 <strong>System › Package Manager › Available Packages</strong>：安装 <code>haproxy</code> 和 <code>acme</code>。</p>
+<p><strong>安装两个软件包。</strong> 📍 <strong>System › Package Manager › Available Packages</strong>：先对 <code>haproxy</code>，再对 <code>acme</code>，点 <strong>Install</strong>，然后点 <strong>Confirm</strong>，等安装结束。</p>
 <p><strong>后端。</strong> 📍 <strong>Services › HAProxy › Backend › Add</strong>，做四次：</p>
 <div class="table"><table>
 <thead>
@@ -910,8 +910,8 @@ chmod 600 ~/.ssh/config
 <p>生产环境运行它的 front 的两个副本，占四个端口中的两个，重新部署可能会让它们换端口。健康检查会找出有响应的那些；其他的显示为不可用，这是正常的。这就是<a href="../local/SCALING.zh.html">扩缩容指南</a>里实验环境的“8 个位置”，只是这里是 4 个。</p>
 <p><strong>证书。</strong> Let's Encrypt 通过访问 <code>http://&lt;name&gt;/.well-known/acme-challenge/…</code> 来确认这个名称是你的。</p>
 <ol>
-<li>📍 <strong>Services › Acme Certificates › Account keys › Add</strong>：名称 <code>letsencrypt</code>，服务器 <strong>Let's Encrypt Production</strong>，点 <strong>Create new account key</strong>，再点 <strong>Register</strong>，Save。</li>
-<li>📍 <strong>Services › Acme Certificates › Certificates › Add</strong>：名称 <code>applab-sites</code>；域名列表中三个条目，<code>staging.example.com</code>、<code>demo.example.com</code> 和 <code>grafana.example.com</code>，方法 <strong>Standalone HTTP server</strong>，端口 <code>8189</code>；在动作列表中，添加 shell 命令 <code>/usr/local/etc/rc.d/haproxy.sh restart</code>。Save。先不要点 <strong>Issue</strong>。</li>
+<li>📍 <strong>Services › Acme Certificates › Account keys › Add</strong>：名称 <code>letsencrypt</code>，服务器 <strong>Let's Encrypt Production</strong>，点 <strong>Generate New Account Key</strong>，再点 <strong>Register ACME Account Key</strong>，Save。</li>
+<li>📍 <strong>Services › Acme Certificates › Certificates › Add</strong>：名称 <code>applab-sites</code>；域名列表中三个条目，<code>staging.example.com</code>、<code>demo.example.com</code> 和 <code>grafana.example.com</code>，方法 <strong>Standalone HTTP server</strong>，端口 <code>8189</code>；在动作列表中，添加 shell 命令 <code>/usr/local/etc/rc.d/haproxy.sh restart</code>。Save。先不要点 <strong>Issue/Renew</strong>。</li>
 </ol>
 <p><strong>前端。</strong> 一共两个，都在 📍 <strong>Services › HAProxy › Frontend › Add</strong> 中创建：</p>
 <div class="table"><table>
@@ -926,7 +926,7 @@ chmod 600 ~/.ssh/config
 <tr>
 <td><code>http</code></td>
 <td>WAN address，端口 <code>80</code>，类型 <em>http / https (offloading)</em></td>
-<td>以 <code>/.well-known/acme-challenge/</code> 开头的路径交给后端 <code>acme</code>；其他一切都被重定向：<code>http-request redirect</code>，规则为 <code>scheme https code 301</code></td>
+<td>两行访问控制：<code>acme</code>，<em>Path starts with:</em> <code>/.well-known/acme-challenge/</code>；<code>not-acme</code>，内容相同，但勾选 <strong>Not</strong>。两个动作：<code>Use Backend</code> <code>acme</code>，条件 <code>acme</code>；<code>http-request redirect</code>，规则为 <code>scheme https code 301</code>，条件 <code>not-acme</code></td>
 </tr>
 <tr>
 <td><code>https</code></td>
@@ -935,12 +935,14 @@ chmod 600 ~/.ssh/config
 </tr>
 </tbody>
 </table></div>
-<p>每条规则都是一行 <strong>Access Control List</strong>（一个名称和一个表达式），加上一行使用这个名称的 <strong>Actions</strong>。前端 <code>https</code> 需要证书，而证书还不存在：现在只创建 <code>http</code>，然后：</p>
+<p>每条规则都是一行 <strong>Access Control List</strong>（一个名称和一个表达式），加上一行使用这个名称的 <strong>Actions</strong>。</p>
+<p>⚠️ <strong>重定向一定要带上条件 <code>not-acme</code>。</strong> 不管页面上各行的顺序如何，HAProxy 都会先执行重定向，再选择后端。没有这个条件，Let's Encrypt 的访问也会被转到 HTTPS，永远到不了后端 <code>acme</code>：也就没有证书。</p>
+<p>前端 <code>https</code> 需要证书，而证书还不存在：现在只创建 <code>http</code>，然后：</p>
 <ol>
 <li>📍 <strong>Services › HAProxy › Settings</strong>：勾选 <strong>Enable HAProxy</strong>，给 <strong>Maximum connections</strong> 设一个值（<code>1000</code>），给 <strong>Internal stats port</strong> 一个端口号（<code>2200</code>），Save，<strong>Apply Changes</strong>。</li>
 <li>📍 <strong>Firewall › Rules › WAN › Add</strong>：Pass，TCP，源 <em>any</em>，目标 <strong>This firewall</strong>，端口 <code>80</code>。为 <code>443</code> 端口再加一条同样的规则；如果站点只允许你们公司访问，就把第二条规则的源设为 <code>office</code>。</li>
-<li>📍 <strong>Services › Acme Certificates › Certificates</strong>：在 <code>applab-sites</code> 上点击 <strong>Issue</strong>。Let's Encrypt 访问 80 端口，HAProxy 把这次访问交给 8189 端口，证书随后出现在 📍 <strong>System › Certificates</strong> 中。</li>
-<li>创建前端 <code>https</code>，Save，<strong>Apply Changes</strong>。在 ACME 软件包的 <strong>General settings</strong> 中，勾选 <strong>Cron Entry</strong>：证书会自己续期。</li>
+<li>📍 <strong>Services › Acme Certificates › Certificates</strong>：在 <code>applab-sites</code> 上点击 <strong>Issue/Renew</strong>。Let's Encrypt 访问 80 端口，HAProxy 把这次访问交给 8189 端口，证书随后出现在 📍 <strong>System › Certificates</strong> 中。</li>
+<li>创建前端 <code>https</code>，Save，<strong>Apply Changes</strong>。在 ACME 软件包的 <strong>General settings</strong> 中，勾选 <strong>Cron Entry</strong>，Save：pfSense 每天夜里检查证书，并自动续期，默认在有效期还剩三分之二时（90 天里还剩约 60 天）。</li>
 </ol>
 <p>打开 <code>https://staging.example.com</code>：锁形图标是闭合的，页面显示 <strong>503</strong>。这是对的：入口已经准备好，只是后面还没有站点。📍 <strong>Services › HAProxy › Stats</strong> 显示 <code>staging</code>、<code>demo</code> 和 <code>grafana</code> 的服务器都是红色：两台 VM 还不存在，监控要到第 13 步才来。</p>
 <p><strong>不用 Let's Encrypt？</strong> 如果这些名称不是公开的，就在 📍 <strong>System › Certificates</strong> 中导入你们公司的证书，并在前端 <code>https</code> 中选用它；跳过后端 <code>acme</code> 和 ACME 的那些步骤。</p>
@@ -950,7 +952,7 @@ chmod 600 ~/.ssh/config
 <li>📦 <strong>软件包</strong>：<code>haproxy</code>、<code>acme</code></li>
 <li>🎯 <strong>后端</strong>：<code>staging</code> → <code>10.10.0.20:3000</code> · <code>demo</code> → <code>10.10.0.30:3000</code> 到 <code>3003</code> · <code>grafana</code> → <code>10.10.0.10:3000</code></li>
 <li>📜 <strong>证书</strong>：ACME，standalone 模式，端口 8189，通过前端 <code>http</code> 访问</li>
-<li>🚪 <strong>前端</strong>：<code>http</code>（80：ACME，然后重定向）和 <code>https</code>（443：每个主机名一条规则）</li>
+<li>🚪 <strong>前端</strong>：<code>http</code>（80：ACME 的访问交给 <code>acme</code>，其余的重定向，<code>not-acme</code>）和 <code>https</code>（443：每个主机名一条规则）</li>
 <li>✅ <strong>记住</strong>：<code>503</code> 加上闭合的锁形图标，表示网关已经就绪，在等站点</li>
 </ul>
 </blockquote>
@@ -1210,7 +1212,7 @@ app-agent-alloy-1       Up 4 minutes
 </tr>
 <tr>
 <td>Certificates: days left</td>
-<td>30 天以上是绿色；证书在剩 30 天左右时自己续期</td>
+<td>30 天以上是绿色。pfSense 在还剩约 60 天时就会续期：低于 30 天，说明续期没有成功（第 10 步）</td>
 </tr>
 <tr>
 <td>CPU, memory, disk used, per VM</td>
@@ -1743,9 +1745,9 @@ sudo sh -c 'gzip -dc /srv/app-mysql/backups/daily/&lt;file&gt;.sql.gz | docker e
 <td>在 <code>applab</code> 上执行 <code>sudo ufw status</code>；允许 <code>10.10.0.0/24</code> 访问这两个端口</td>
 </tr>
 <tr>
-<td>在 ACME 页面中 <strong>Issue</strong> 失败</td>
-<td>缺少某条 DNS 记录，WAN 上的 80 端口没开，或者前端 <code>http</code> 没有把验证请求交给后端 <code>acme</code></td>
-<td><code>nslookup staging.example.com</code>；80 端口的 WAN 规则；前端 <code>http</code> 的规则（第 10 步）</td>
+<td>在 ACME 页面中 <strong>Issue/Renew</strong> 失败</td>
+<td>缺少某条 DNS 记录，WAN 上的 80 端口没开，或者前端 <code>http</code> 没有把验证请求交给后端 <code>acme</code>：常见原因是重定向没有带条件 <code>not-acme</code></td>
+<td><code>nslookup staging.example.com</code>；80 端口的 WAN 规则；前端 <code>http</code> 的两条规则（第 10 步）</td>
 </tr>
 </tbody>
 </table></div>
