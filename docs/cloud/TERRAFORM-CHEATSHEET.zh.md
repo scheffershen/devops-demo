@@ -169,8 +169,8 @@ variable "vm" {
 | 输入 | `site.env`、`clients/<lab>/instance.yml`、CI/CD 变量 → `scripts/lib.sh`（`vm_terraform`）里的 `TF_VAR_…` |
 | 状态 | GitLab，📍 **deploy › Operate › Terraform states**，每个环境一份（`staging`、`demo`），作业期间加锁 |
 | 作业 | `infra:staging`（推送到 `main`）· `<lab>:infra`（点击 ▶ `<lab>:lancer` 之后） |
-| 只看 | ▶ `<lab>:lancer`，带 `PLAN_SEULEMENT=1` |
-| 接受销毁 | ▶ `<lab>:lancer`，带 `PROD_REPLACE_VM=1`：虚拟机的磁盘和数据库会丢失 |
+| 只看 | ▶ `<lab>:lancer`，带 `PLAN_SEULEMENT=1`；然后开一条新的流水线来应用 |
+| 接受销毁 | 开一条新的流水线，▶ `<lab>:lancer`，带 `PROD_REPLACE_VM=1`：虚拟机的磁盘和数据库会丢失 |
 | 格式检查 | `terraform -chdir=terraform fmt -check -recursive`（在 `<lab>:lancer` 里） |
 
 ![vm_terraform 在一个作业里做的八个步骤](../diagrams/tf-07-pipeline.zh.svg)

@@ -65,7 +65,7 @@ Prometheus 会触发 `AppReplicaUnavailable`，并标明具体容器。容器被
 配置项和演练命令见[备份与恢复指南](README.md#encrypted-backups-and-a-restore-drill)。
 
 `safeguards` 作业离线验证 Terraform 计划。删除、替换或就地修改虚拟机的网络、数据存储或资源池都会阻止自动应用。
-实验室可在审阅后重新启动并显式设置 `PROD_REPLACE_VM=1`。两个启动参数只接受 `0`、`1` 或留空。
+实验室可在审阅后开一条新的流水线，在启动作业上显式设置 `PROD_REPLACE_VM=1`。两个启动参数只接受 `0`、`1` 或留空。
 
 `validate` 在每次推送和每个合并请求上运行，不碰任何服务器。要在你的电脑上像流水线那样运行它（PowerShell，在这个文件夹中）：
 

@@ -425,7 +425,8 @@ module.instance[0].vsphere_virtual_machine.vm: moved from module.instance.vspher
 <hr />
 <h2 id="第-6-步---demolancervm-诞生然后被填充">第 6 步 — ▸ <code>demo:lancer</code>：VM 诞生，然后被填充</h2>
 <p>⚠️ <strong>点击之前，先选一个访问少的时段。</strong> <code>app-demo</code> 正在为真实的访问者工作，而它会被动两次。它的 MySQL 会重启一次，以便发布它的端口：站点可能有几秒钟显示数据库错误。然后它的两个 front 会重新启动一次，因为它们的端口范围缩小为 <code>3000</code>-<code>3001</code>：如果这时新 VM 还没准备好，站点在这几秒钟里可能回答 <code>503</code>。第 2 步的备份做了吗？</p>
-<p>在同一条流水线里，再点一次 ▸ <strong><code>demo:lancer</code></strong>，这次不带变量。三个作业会自动跟着运行，和<a href="CLOUD.zh.html">实验环境的站点</a>第 12 步一样，只是现在每个都作用在三台 VM 上。把 pfSense 的 Stats 页面开在流水线旁边。</p>
+<p><strong>先开一条新的流水线。</strong> 在预览用的那条流水线里再点 <code>demo:lancer</code> 是不行的：GitLab 会重新运行这个按钮，但不会重新运行它后面的三个作业，因为它们已经通过了；而且 <strong>Retry</strong> 会保留变量 <code>PLAN_SEULEMENT=1</code>。所以：📍 <strong>App Lab › deploy › Build › Pipelines › New pipeline</strong>，分支 <code>main</code>，<strong>New pipeline</strong>。它会先用 <code>staging.yml</code> 里写的那一对重新运行预发布环境的作业：正常情况下，那里什么都不会变。</p>
+<p>在这条新的流水线里，点击 ▸ <strong><code>demo:lancer</code></strong>，不带变量。三个作业会自动跟着运行，和<a href="CLOUD.zh.html">实验环境的站点</a>第 12 步一样，只是现在每个都作用在三台 VM 上。把 pfSense 的 Stats 页面开在流水线旁边。</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -463,6 +464,7 @@ module.instance[0].vsphere_virtual_machine.vm: moved from module.instance.vspher
 <p><strong>速查 — 第 6 步</strong></p>
 <ul>
 <li>🌙 <strong>先选访问少的时段</strong>：<code>app-demo</code> 的数据库和 front 会重启一次</li>
+<li>🆕 <strong>在 <code>main</code> 上开一条新的流水线</strong>：预览用的那条不会把它的三个作业再运行一遍</li>
 <li>▶️ <strong>▸ <code>demo:lancer</code></strong>：infra（2 added）→ socle（三台主机，数据库只在 <code>app-demo</code> 上）→ deployer（检查六个端口）</li>
 <li>🔴 <strong>在 infra 和部署之间</strong>：新的位置保持 DOWN；没有访问者会去那里</li>
 <li>⏱️ <strong>计时</strong>：从点击到最后一个 UP；尚未测量</li>
@@ -510,7 +512,7 @@ open
 closed
 </code></pre>
 <p><strong>pfSense。</strong> 📍 <strong>Services › HAProxy › Stats</strong>，<code>demo</code> 这一块：<code>front1</code> 到 <code>front6</code> 为 <strong>UP</strong>（<code>L7OK/200</code>）：每个位置都有了它的 VM，没有空着的。打开 <code>https://demo.example.com</code>，刷新几次：无论哪台 VM 回答，页面都一样。一小时后，<code>front1</code> 到 <code>front6</code> 的 <strong>Total</strong> 列显示的数字很接近：pfSense 让每个位置轮流接待（<code>front1</code> 和 <code>front2</code> 会多一点，因为一开始只有它们）。</p>
-<p><strong>如果失败：</strong> 从 <code>prod-2</code> 看是 <code>closed</code>：<code>app-demo</code> 上缺少 MySQL 的端口或那条规则（前两样能看出是哪一个）；再启动一次 ▸ <code>demo:lancer</code>，它的 socle 作业会把两者都写好。<code>ssh prod-2</code> 要密码或者超时：上面那段配置缺失或有拼写错误。</p>
+<p><strong>如果失败：</strong> 从 <code>prod-2</code> 看是 <code>closed</code>：<code>app-demo</code> 上缺少 MySQL 的端口或那条规则（前两样能看出是哪一个）；在 <code>main</code> 上开一条<strong>新的流水线</strong>，在那里点击 ▸ <code>demo:lancer</code>：它的 socle 作业会把两者都写好。<code>ssh prod-2</code> 要密码或者超时：上面那段配置缺失或有拼写错误。</p>
 <blockquote>
 <p><strong>速查 — 第 7 步</strong></p>
 <ul>
@@ -581,7 +583,7 @@ closed
 <li>pfSense：生产环境的 front 在 <code>3000</code>、<code>3001</code>；后端 <code>demo</code> 列出 <code>front1</code> … <code>front6</code>；Apply（第 3 步）。</li>
 <li><code>instance.yml</code>：<code>vms: 3</code>、<code>min_vms: 2</code>、<code>max_vms: 3</code>、<code>vm_ips: 10.10.0.30 10.10.0.32 10.10.0.33</code>、<code>max_replicas: 2</code>，没有 <code>vm_ip</code>；合并请求；合并（第 4 步）。</li>
 <li>带 <code>PLAN_SEULEMENT=1</code> 的 ▸ <code>demo:lancer</code>：两次创建，没有销毁（第 5 步）。</li>
-<li>在访问少的时段，▸ <code>demo:lancer</code>：infra、socle、deployer；计时（第 6 步）。</li>
+<li>在访问少的时段，在 <code>main</code> 上开一条<strong>新的流水线</strong>，然后 ▸ <code>demo:lancer</code>：infra、socle、deployer；计时（第 6 步）。</li>
 <li><code>~/.ssh/config</code>：<code>prod-2</code>、<code>prod-3</code>；<code>docker ps</code>、数据库的规则、Stats（第 7 步）。</li>
 </ol>
 <p><strong>会再次用到的命令</strong></p>
@@ -729,7 +731,7 @@ closed
 <tr>
 <td><code>demo:deployer</code>：<code>app-demo-2</code> 的 back 一直不健康</td>
 <td>它们访问不到 <code>10.10.0.30:3306</code></td>
-<td>第 7 步的三样检查；再启动一次 ▸ <code>demo:lancer</code>：它的 socle 作业会写好 <code>app-demo</code> 的规则和 MySQL 的端口</td>
+<td>第 7 步的三样检查；然后在 <code>main</code> 上开一条新的流水线，在那里点击 ▸ <code>demo:lancer</code>：它的 socle 作业会写好 <code>app-demo</code> 的规则和 MySQL 的端口</td>
 </tr>
 <tr>
 <td><code>app-demo-2</code> 上没有备份文件，也没有备份定时器</td>
@@ -747,7 +749,8 @@ closed
 <li>Ansible：三个 playbook 的 <code>--syntax-check</code>。渲染出来的防火墙规则通过了 <code>nft --check</code>。</li>
 <li><code>validate.sh</code> 在实验环境自己的 <code>clients/</code> 上给出和以前相同的结果。</li>
 </ul>
-<p>没有测试、留给真正运行的：真实状态上的 <code>moved</code> 那一行；在同一条流水线里第二次点击 <code>demo:lancer</code> 时，它的三个作业会不会再次启动（如果不会：📍 <strong>Build › Pipelines › New pipeline</strong>，选 <code>main</code>，在那里点击 ▸）；同时创建两个克隆；socle 在三台主机上运行；真实 VM 上 MySQL 发布的端口和防火墙规则；<code>app-demo-2</code> 的 back 访问 <code>10.10.0.30</code>；pfSense 带六个服务器，以及它对没有 VM 的位置、对还没准备好的 VM 显示什么最后检查；所有时间。</p>
+<p>从 GitLab 的文档和代码中读到、没有在这里试过的：在同一条流水线里第二次点击 <code>demo:lancer</code>，不会重新启动已经通过或失败的作业；所以第 6 步要开一条新的流水线。</p>
+<p>没有测试、留给真正运行的：真实状态上的 <code>moved</code> 那一行；同时创建两个克隆；socle 在三台主机上运行；真实 VM 上 MySQL 发布的端口和防火墙规则；<code>app-demo-2</code> 的 back 访问 <code>10.10.0.30</code>；pfSense 带六个服务器，以及它对没有 VM 的位置、对还没准备好的 VM 显示什么最后检查；所有时间。</p>
 <hr />
 <h2 id="在真实项目中">在真实项目中</h2>
 <div class="table"><table>

@@ -291,7 +291,7 @@ commit.
 > **Cheatsheet — step 8**
 > - ❓ **In order:** plan mode? no change? destroys without permission? otherwise apply
 > - `-/+` **= replace** · `# forces replacement` **= why**
-> - ✅ **Remember:** read the plan, then relaunch with `PROD_REPLACE_VM=1` only if you mean it
+> - ✅ **Remember:** read the plan; only if you mean it, `PROD_REPLACE_VM=1` in a new pipeline (Step 9 says why)
 
 ---
 
@@ -338,12 +338,17 @@ All four green, and the lab untouched: the same four containers kept running, an
 before any launch you are unsure of: change `instance.yml` or a release on `main`, start a plan-only launch, read
 `demo:infra`, and only then launch for real.
 
+⚠️ **Launch for real from a new pipeline:** 📍 **deploy › Build › Pipelines › New pipeline**, branch `main`, and click ▶
+`demo:lancer` there. Clicked again in the same pipeline, the button runs, but GitLab does not start again the jobs behind
+it that have already passed or failed; and **Retry** keeps the variables of the first launch. The same goes for
+accepting a plan with `PROD_REPLACE_VM=1` (Step 8).
+
 One side effect to know: GitLab counts the green `demo:deployer` as a deployment, so **Operate ▸ Environments ▸
 prod-demo** lists this run too, although nothing was deployed. The job's log says `mode plan`.
 
 > **Cheatsheet — step 9**
 > - 👀 **PLAN_SEULEMENT=1:** infra shows the plan, nothing is applied, socle and deployer do nothing
-> - 🧪 **Use it first** when unsure what a launch will do
+> - 🧪 **Use it first** when unsure what a launch will do; then a new pipeline to launch for real
 > - ✅ **Remember:** the environment lists it as a deployment; the log says `mode plan`
 
 ---
@@ -455,7 +460,7 @@ place to read, and the three jobs always agree on the release and the mode.
 
 | I want to… | How |
 | --- | --- |
-| Launch the lab | ▶ `demo:lancer` on the last pipeline of `main`, or `python status.py --play deploy demo:lancer` |
+| Launch the lab | ▶ `demo:lancer` on the last pipeline of `main`, or `python status.py --play deploy demo:lancer`; already launched there? A **New pipeline** first |
 | Only see Terraform's plan | the same, with `PLAN_SEULEMENT=1` |
 | Accept a plan that replaces the VM | the same, with `PROD_REPLACE_VM=1`, after reading the plan |
 | Read a step's log | `python status.py --log deploy demo:infra` (or `demo:socle`, `demo:deployer`) |
@@ -486,8 +491,8 @@ place to read, and the three jobs always agree on the release and the mode.
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | The lab did not change after a push | A lab changes only on a click | Click ▶ `demo:lancer` |
-| `MODE INCONNU : RIEN N'EST APPLIQUÉ (lancer.env missing: relaunch demo:lancer)` | A step was retried after its artifact expired (7 days) | Click ▶ `demo:lancer` again |
-| `This plan destroys or replaces N resource(s). …` | The plan replaces the VM or something else | Read the plan; relaunch with `PROD_REPLACE_VM=1` only if it is wanted |
+| `MODE INCONNU : RIEN N'EST APPLIQUÉ (lancer.env missing: relaunch demo:lancer)` | A step was retried after its artifact expired (7 days) | Start a new pipeline on `main` and click ▶ `demo:lancer` there |
+| `This plan destroys or replaces N resource(s). …` | The plan replaces the VM or something else | Read the plan; only if it is wanted, a new pipeline and ▶ `demo:lancer` with `PROD_REPLACE_VM=1` |
 | `variable PROD_DEMO_S3_SECRET missing` (or `…_DB_PASSWORD`) | The lab's secrets were never created | Run `python bootstrap.py` ([Setting up GitLab](BOOTSTRAP.md)) |
 | `File variable PROD_DEPLOY_SSH_KEY missing` | The deploy key is absent | Run `python bootstrap.py` |
 | `unknown lab 'x' (no clients/x/instance.yml)` | The job names a lab without its folder | Add `clients/x/instance.yml`, or fix the include in `.gitlab-ci.yml` |

@@ -339,13 +339,14 @@ states**.
 
 ![Terraform state of the demo lab, stored in GitLab](../img/18-terraform-states.png)
 
-**Do it.** Run `demo:lancer` again without changing anything and open `demo:infra`: it says
-`No changes. Your infrastructure matches the configuration.` Running it twice is safe.
+**Do it.** Without changing anything, start a new pipeline on `main`, click ▸ on `demo:lancer` there, and open
+`demo:infra`: it says `No changes. Your infrastructure matches the configuration.` Running it twice is safe.
 
 **Try.** Build the server's template under a new name:
 `docker build -t applab/vm-template:24.04-r2 --label rev=2 images/vm-template`. Set `vm_template` to that name in
 `clients/demo/instance.yml`, merge, click ▸. The plan wants to replace the server (`2 to add, 2 to destroy`), so
-`demo:infra` stops red. Relaunch with `PROD_REPLACE_VM=1` to accept it.
+`demo:infra` stops red. To accept it, start a new pipeline and run `demo:lancer` there with `PROD_REPLACE_VM=1`:
+a click in the same pipeline does not restart a job that has failed.
 
 **In a real project.** Terraform creates a real VM on a hypervisor such as VMware vSphere, and a bucket and a DNS
 record at a cloud provider. Here it creates a container that behaves like a server, a bucket in MinIO and a database in the shared MySQL. The plan / apply / state logic is the same.
@@ -353,7 +354,7 @@ record at a cloud provider. Here it creates a container that behaves like a serv
 > **Cheatsheet — lesson 6**
 > - 📍 **Go to:** the job `demo:infra`, then App Lab › deploy › Operate › Terraform states
 > - 🔎 **Read first:** `Plan: x to add, y to change, z to destroy`
-> - 🛑 **A plan that destroys** stops the job. Relaunch with `PROD_REPLACE_VM=1` only if you mean it.
+> - 🛑 **A plan that destroys** stops the job. `PROD_REPLACE_VM=1`, in a new pipeline, only if you mean it.
 > - ✅ **Remember:** a second run says `No changes.`
 
 ---

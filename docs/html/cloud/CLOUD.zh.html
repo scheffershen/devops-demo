@@ -63,7 +63,7 @@ footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
 <li><a href="#第-9-步--一台-vm-是怎么诞生的terraformcloud-initansible">第 9 步 — 一台 VM 是怎么诞生的：Terraform、cloud-init、Ansible</a></li>
 <li><a href="#第-10-步--pfsense-成为网关haproxy-和一张证书">第 10 步 — pfSense 成为网关：HAProxy 和一张证书</a></li>
 <li><a href="#第-11-步--填好-deploy-cloud-并推送vm-staging-诞生了">第 11 步 — 填好 deploy-cloud 并推送：VM staging 诞生了</a></li>
-<li><a href="#第-12-步--生产环境先有一个发布版本再有-app-demo-vm-和-app-prod-demo">第 12 步 — 生产环境：先有一个发布版本，再有 app-demo-vm 和 app-prod-demo</a></li>
+<li><a href="#第-12-步--生产环境先有一个发布版本再有-vm-app-demo-和它的站点">第 12 步 — 生产环境：先有一个发布版本，再有 VM app-demo 和它的站点</a></li>
 <li><a href="#第-13-步--监控opsapply-和-grafana">第 13 步 — 监控：ops:apply 和 Grafana</a></li>
 <li><a href="#第-14-步--检查日常使用以及保证安全">第 14 步 — 检查、日常使用，以及保证安全</a></li>
 <li><a href="#第-15-步--一页看完整个安装过程">第 15 步 — 一页看完整个安装过程</a></li>
@@ -1112,9 +1112,9 @@ app-agent-alloy-1     Up 6 minutes
 </ul>
 </blockquote>
 <hr />
-<h2 id="第-12-步--生产环境先有一个发布版本再有-app-demo-vm-和-app-prod-demo">第 12 步 — 生产环境：先有一个发布版本，再有 <code>app-demo-vm</code> 和 <code>app-prod-demo</code></h2>
+<h2 id="第-12-步--生产环境先有一个发布版本再有-vm-app-demo-和它的站点">第 12 步 — 生产环境：先有一个发布版本，再有 VM <code>app-demo</code> 和它的站点</h2>
 <p><strong>发布版本必须存在于新的镜像仓库中。</strong> <code>releases/1.0.0.yml</code> 和 <code>1.1.0.yml</code> 写的是你 PC 上实验环境的 GitLab 构建的镜像；公司的镜像仓库里只有预发布环境现在运行的那一对。所以要给<strong>这一对</strong>起一个名字。在 <code>e2e:staging</code> 已经变绿的那条 <code>deploy</code> 流水线中（📍 <strong>App Lab › deploy › Build › Pipelines › <em>#编号</em></strong>，<code>release</code> 列），点击作业 <strong><code>release:record</code></strong>，然后 📍 <strong>Run job with variables</strong>：键 <code>RELEASE</code>，值 <code>1.2.0</code>。</p>
-<p>这个作业会打开一个<strong>合并请求</strong>，添加文件 <code>releases/1.2.0.yml</code>，里面是那条流水线部署并测试过的两个标签。它的最后一行就是链接。打开它，等 <code>validate</code> 变绿，然后点击 <strong>Merge</strong>。如果没带 <code>RELEASE</code> 就点击，这个作业会说明该怎么做，并且什么都不改。</p>
+<p>这个作业会打开一个<strong>合并请求</strong>，添加文件 <code>releases/1.2.0.yml</code>，里面是那条流水线部署并测试过的两个标签。链接在日志里，在 <code>Merge request opened: …</code> 这一行，也就是倒数第二行。打开它，等 <code>validate</code> 变绿，然后点击 <strong>Merge</strong>。如果没带 <code>RELEASE</code> 就点击，这个作业会说明该怎么做，什么都不改，最后显示为橙色。</p>
 <p>现在让实验室运行它。<strong>在 PC 上</strong>，在 <code>repos\deploy-cloud</code> 中：</p>
 <pre><code class="language-powershell">git checkout main
 git pull
@@ -1136,7 +1136,7 @@ git push -u origin demo-1.2.0
 <tbody>
 <tr>
 <td><code>demo:infra</code></td>
-<td>Terraform 把模板克隆成 VM <code>app-demo</code>，地址是 <code>10.10.0.30</code>：<code>Plan: 1 to add</code></td>
+<td>Terraform 把模板克隆成 VM <code>app-demo</code>，地址是 <code>10.10.0.30</code>：第一次是 <code>Plan: 1 to add</code>；以后只要 VM 的设置不变，就是 <code>No changes</code></td>
 <td><a href="DEPLOY.zh.html">导览</a>，第 7 步</td>
 </tr>
 <tr>
@@ -1151,7 +1151,7 @@ git push -u origin demo-1.2.0
 </tr>
 </tbody>
 </table></div>
-<p><code>app-demo-vm</code> 原来是一个表现得像服务器的容器。现在它是一台 VM，由 <code>demo:infra</code> 创建，就像在实验环境里由它创建那个容器一样。<strong>在 <code>applab</code> 上</strong>：</p>
+<p>在你的 PC 上，服务器是一个容器 <code>app-demo-vm</code>。在这里，它是一台真正的 VM，叫 <code>app-demo</code>，由 <code>demo:infra</code> 创建，就像在实验环境里由它创建那个容器一样。上面的站点名称不变，仍是 <code>app-prod-demo</code>。<strong>在 <code>applab</code> 上</strong>：</p>
 <pre><code class="language-bash">ssh prod sudo docker ps --format &quot;table {{.Names}}\t{{.Status}}\t{{.Ports}}&quot;
 </code></pre>
 <pre><code>NAMES                   STATUS                   PORTS
@@ -1164,12 +1164,14 @@ app-agent-alloy-1       Up 4 minutes
 </code></pre>
 <p>打开 <code>https://demo.example.com</code>。在 pfSense 中，📍 <strong>Services › HAProxy › Stats</strong> 显示后端 <code>demo</code> 中有两台绿色的服务器和两台红色的：红色的是那两个空着的位置。</p>
 <p><strong>先看再动。</strong> 启动 <code>demo:lancer</code> 时带上变量 <code>PLAN_SEULEMENT=1</code>：<code>demo:infra</code> 会显示 Terraform 将要做什么，而什么都不会被应用。</p>
+<p>⚠️ <strong>然后要在一条新的流水线里应用</strong>，不要在同一条流水线里再点 <code>demo:lancer</code>。GitLab 会重新运行这个按钮，但不会重新运行它后面的三个作业，因为它们已经通过了；而且 <strong>Retry</strong> 会保留变量 <code>PLAN_SEULEMENT=1</code>。所以：📍 <strong>App Lab › deploy › Build › Pipelines › New pipeline</strong>，分支 <code>main</code>，<strong>New pipeline</strong>，然后在那里点击 ▸ <code>demo:lancer</code>，不带变量。这条流水线会先用 <code>staging.yml</code> 里写的那一对重新运行预发布环境的作业：正常情况下，那里什么都不会变。</p>
 <blockquote>
 <p><strong>速查 — 第 12 步</strong></p>
 <ul>
 <li>🏷️ <strong>新的镜像仓库，新的发布版本</strong>：▸ <code>release:record</code>，带上 <code>RELEASE=1.2.0</code>，合并它的合并请求</li>
 <li>✏️ <strong>然后</strong>：在 <code>clients/demo/instance.yml</code> 中写 <code>release: 1.2.0</code>，一个合并请求，合并</li>
 <li>▶️ <strong>然后</strong>：▸ <code>demo:lancer</code> → <code>demo:infra</code>（VM）→ <code>demo:socle</code>（Docker、MySQL）→ <code>demo:deployer</code></li>
+<li>👀 <strong>先看一眼</strong>：在 ▸ <code>demo:lancer</code> 上带 <code>PLAN_SEULEMENT=1</code>；然后用一条<strong>新的流水线</strong>来应用</li>
 <li>✅ <strong>记住</strong>：发布版本 1.0.0 和 1.1.0 写的是这个镜像仓库从未构建过的镜像：不要在这里部署它们</li>
 </ul>
 </blockquote>
@@ -1708,7 +1710,7 @@ sudo sh -c 'gzip -dc /srv/app-mysql/backups/daily/&lt;file&gt;.sql.gz | docker e
 <tr>
 <td>VM 已经存在，但 Ansible 等了 5 分钟后在 SSH 上失败</td>
 <td>cloud-init 没有运行：模板在转换之前被启动过一次，或者缺少它的 vApp 属性</td>
-<td>删除这台 VM 和模板；重新部署云镜像（第 4 步）；重新启动作业</td>
+<td>删除这台 VM 和模板；重新部署云镜像（第 4 步）；然后在 <code>main</code> 上开一条新的流水线</td>
 </tr>
 <tr>
 <td><code>infra:staging</code>：预发布环境的密钥在自己的存储桶上得到 <code>403</code></td>
@@ -1723,7 +1725,7 @@ sudo sh -c 'gzip -dc /srv/app-mysql/backups/daily/&lt;file&gt;.sql.gz | docker e
 <tr>
 <td>某个作业拒绝执行：<code>This plan destroys or replaces the VM</code></td>
 <td>改了一个在运行中的 VM 上不能改的值（它的名称、它的模板）</td>
-<td>把这个值改回去；或者先把数据库保存到别处，再用 <code>PROD_REPLACE_VM=1</code></td>
+<td>把这个值改回去；或者先把数据库保存到别处，再在 <code>main</code> 上开一条新的流水线，带 <code>PROD_REPLACE_VM=1</code> 启动 <code>demo:lancer</code></td>
 </tr>
 <tr>
 <td><code>release:record</code> 以橙色结束，什么都没做</td>

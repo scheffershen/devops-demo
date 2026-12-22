@@ -216,7 +216,7 @@ played demo:lancer (job #<编号>) with 1 variable(s)
 按回车之前，先检查两件事：
 
 1. **哪一条流水线。** 和 `--log` 一样，脚本取的是它在最近 5 条流水线中找到的**最新的** `demo:lancer`。先运行 `python status.py`，看看那条流水线的提交。
-2. **作业还在等待。** 只有处于 `manual` 状态的作业才能被启动。已经运行过的作业会回应 `HTTP 400 … Unplayable Job`；要再运行一次，请在 GitLab 中使用 **Retry**。
+2. **作业还在等待。** 只有处于 `manual` 状态的作业才能被启动。已经运行过的作业会回应 `HTTP 400 … Unplayable Job`；要再运行一次，请在 GitLab 中使用 **Retry**。对 `demo:lancer`，则要在 `main` 上开一条新的流水线（**New pipeline**）：Retry 只运行这个按钮，不会运行它后面已经通过或失败的作业。
 
 ![--play 做什么：按回车之前先检查](../diagrams/status-06-play.zh.svg)
 

@@ -237,7 +237,8 @@ Before you press Enter, check two things:
 1. **Which pipeline.** Like `--log`, the script takes the **newest** `demo:lancer` it finds in the last 5
    pipelines. Run `python status.py` first and look at that pipeline's commit.
 2. **That the job is still waiting.** Only a job in the state `manual` can be started. A job that already ran
-   answers `HTTP 400 … Unplayable Job`; to run it again, use **Retry** in GitLab.
+   answers `HTTP 400 … Unplayable Job`; to run it again, use **Retry** in GitLab. For `demo:lancer`, start a **New
+   pipeline** on `main` instead: Retry runs the button alone, not the jobs behind it that have passed or failed.
 
 ![What --play does: check before you press Enter](../diagrams/status-06-play.svg)
 

@@ -788,11 +788,14 @@ terraform/
 **只看不改。** 在 `<lab>:lancer` 上，📍 **Run job with variables**，键 `PLAN_SEULEMENT`，值 `1`：作业 `<lab>:infra` 只打印 plan，
 什么都不应用。修改 `terraform/` 或某个实验室的大小之前，先这样看一遍。
 
+**然后，应用或接受销毁，都要在一条新的流水线里：** 📍 **deploy › Build › Pipelines › New pipeline**，分支 `main`，在那里点击 `<lab>:lancer`。
+在同一条流水线里再点一次，按钮会运行，但 GitLab 不会重新启动它后面已经通过或失败的作业。
+
 > **速查 — 第 12 步**
 > - 🦊 **状态：** `TF_HTTP_ADDRESS` → GitLab，名称为 `staging` 或 `<lab>`，用 `CI_JOB_TOKEN` 登录，加锁
 > - 🧾 **保存 plan：** `-out=tfplan`，用 `terraform show -json` + `jq` 读取，原样应用
 > - 🛑 **保险：** plan 里有删除就让作业停下；`PROD_REPLACE_VM=1` 表示接受
-> - 👀 **只看：** 在 `<lab>:lancer` 上设 `PLAN_SEULEMENT=1`
+> - 👀 **只看：** 在 `<lab>:lancer` 上设 `PLAN_SEULEMENT=1`；然后开一条新的流水线来应用
 
 ---
 
@@ -807,7 +810,7 @@ terraform/
 | `data` 块（数据中心、网络、模板）上出现 `… not found` | `site.env` 里的名称和 vSphere 里的差了一个字母、一个空格或一个大小写 | 从 vSphere Client 里重新复制名称 |
 | `x509: certificate signed by unknown authority` | 作业不信任 vCenter 的证书 | 最好用一个可信的证书；否则在 `site.env` 里设 `VSPHERE_ALLOW_UNVERIFIED_SSL=true` |
 | plan 要修改一台 git 里没人动过的虚拟机 | 有人在 vSphere 里手动改了它：**漂移** | 让 Terraform 把它改回去，或者把新值写进 git |
-| plan 显示 `-/+ … must be replaced`，作业停下 | 一个会导致替换的参数变了 | 读标有 `# forces replacement` 的那一行；撤销修改，或者用 `PROD_REPLACE_VM=1` 接受丢失磁盘 |
+| plan 显示 `-/+ … must be replaced`，作业停下 | 一个会导致替换的参数变了 | 读标有 `# forces replacement` 的那一行；撤销修改，或者接受丢失磁盘：开一条新的流水线，带 `PROD_REPLACE_VM=1` 启动 `<lab>:lancer` |
 | 创建虚拟机时出现 `already exists` | 状态丢了或用错了，Terraform 不知道这台虚拟机是它自己的 | 绝不删除状态；用 `terraform import` 把虚拟机重新纳入 Terraform 管理，或从 GitLab 恢复状态 |
 | `<lab>:lancer` 里 `terraform fmt -check` 失败 | 某个 `.tf` 文件不是标准格式 | 在 `terraform/` 里运行 `terraform fmt -recursive`，然后提交 |
 | 某次提交里出现了密码 | 提交了 `terraform.tfstate`、`tfplan` 或 `plan.json` | 它们都在 `.gitignore` 里；绝不强行添加。更换那个密码 |

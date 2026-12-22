@@ -555,7 +555,7 @@ app_staging -&gt; database app_demo : refused
 <li>创建 <code>releases/1.2.0.yml</code>，内容是 <code>staging.yml</code> 中的那两行，再加一行注释说明它带来了什么。</li>
 <li>在 <code>clients/demo/instance.yml</code> 中，设置 <code>release: 1.2.0</code>。</li>
 <li>把两者一起提交到 <code>main</code>，推送，等待 <code>validate</code> … <code>e2e:staging</code> 全部变绿。</li>
-<li>在那条流水线上，点击 ▶ <code>demo:lancer</code>。如果你想在应用之前先看计划，就先加上 <code>PLAN_SEULEMENT=1</code>。</li>
+<li>在那条流水线上，点击 ▶ <code>demo:lancer</code>。如果你想在应用之前先看计划，就加上 <code>PLAN_SEULEMENT=1</code>；然后在 <code>main</code> 上开一条新的流水线（<strong>Build ▸ Pipelines ▸ New pipeline</strong>），在那里点击 ▶，不带这个变量。</li>
 </ol>
 <p><img src="../../diagrams/05-release.zh.svg" alt="生产环境只通过发布和一次点击来改变" loading="lazy" /></p>
 <p>📍 <strong>App Lab › deploy › Build › Pipelines › #32</strong></p>
@@ -728,12 +728,12 @@ app_staging -&gt; database app_demo : refused
 <tr>
 <td><code>This plan destroys or replaces 1 resource(s)</code></td>
 <td>计划会删除虚拟机、存储桶或数据库</td>
-<td>读一读计划；如果这正是你想要的，就带上 <code>PROD_REPLACE_VM=1</code> 重新启动</td>
+<td>读一读计划；如果这正是你想要的，就开一条新的流水线，在那里带上 <code>PROD_REPLACE_VM=1</code> 运行 ▶ <code>&lt;lab&gt;:lancer</code></td>
 </tr>
 <tr>
 <td><code>MODE INCONNU : RIEN N'EST APPLIQUÉ</code></td>
 <td>缺少 <code>lancer.env</code>：在 <code>&lt;lab&gt;:lancer</code> 之后超过 7 天才重试链中的某个作业，它的制品已经过期</td>
-<td>重新运行 ▶ <code>&lt;lab&gt;:lancer</code></td>
+<td>在 <code>main</code> 上开一条新的流水线，在那里运行 ▶ <code>&lt;lab&gt;:lancer</code></td>
 </tr>
 <tr>
 <td><code>variable PROD_&lt;LAB&gt;_DB_PASSWORD missing</code></td>

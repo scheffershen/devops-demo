@@ -315,15 +315,15 @@ GitLab 会打印一个创建合并请求的链接。打开它，等 <code>valida
 <p>Terraform 把它创建过的东西记在<strong>状态</strong>（state）里。这里的状态保存在 GitLab 中：<strong>Operate ▸ Terraform states</strong>。</p>
 <p>📍 <strong>App Lab › deploy › Operate › Terraform states</strong></p>
 <p><img src="../../img/18-terraform-states.png" alt="demo 实验室的 Terraform 状态，保存在 GitLab 中" loading="lazy" /></p>
-<p><strong>动手。</strong> 不做任何改动，再运行一次 <code>demo:lancer</code>，然后打开 <code>demo:infra</code>：它会显示 <code>No changes. Your infrastructure matches the configuration.</code>。运行两次是安全的。</p>
-<p><strong>试一试。</strong> 用一个新名称构建服务器的模板：<code>docker build -t applab/vm-template:24.04-r2 --label rev=2 images/vm-template</code>。把 <code>clients/demo/instance.yml</code> 中的 <code>vm_template</code> 改成这个名称，合并，点击 ▸。计划想要替换服务器（<code>2 to add, 2 to destroy</code>），于是 <code>demo:infra</code> 变红并停止。带上 <code>PROD_REPLACE_VM=1</code> 重新启动即可接受该计划。</p>
+<p><strong>动手。</strong> 不做任何改动，在 <code>main</code> 上开一条新的流水线，在那里点击 <code>demo:lancer</code> 的 ▸，然后打开 <code>demo:infra</code>：它会显示 <code>No changes. Your infrastructure matches the configuration.</code>。运行两次是安全的。</p>
+<p><strong>试一试。</strong> 用一个新名称构建服务器的模板：<code>docker build -t applab/vm-template:24.04-r2 --label rev=2 images/vm-template</code>。把 <code>clients/demo/instance.yml</code> 中的 <code>vm_template</code> 改成这个名称，合并，点击 ▸。计划想要替换服务器（<code>2 to add, 2 to destroy</code>），于是 <code>demo:infra</code> 变红并停止。要接受它，就开一条新的流水线，在那里带上 <code>PROD_REPLACE_VM=1</code> 运行 <code>demo:lancer</code>：在同一条流水线里点击，不会重新启动已经失败的作业。</p>
 <p><strong>在真实项目中。</strong> Terraform 在虚拟化平台（例如 VMware vSphere）上创建真正的虚拟机，并在云服务商那里创建存储桶和 DNS 记录。在这里，它创建的是一个行为像服务器的容器、MinIO 中的一个存储桶，以及共享 MySQL 中的一个数据库。plan / apply / state 的逻辑是一样的。</p>
 <blockquote>
 <p><strong>速查 — 第 6 课</strong></p>
 <ul>
 <li>📍 <strong>去哪里：</strong> 作业 <code>demo:infra</code>，然后 App Lab › deploy › Operate › Terraform states</li>
 <li>🔎 <strong>先读：</strong> <code>Plan: x to add, y to change, z to destroy</code></li>
-<li>🛑 <strong>要销毁东西的计划</strong>会让作业停止。只有确实需要时才带 <code>PROD_REPLACE_VM=1</code> 重新启动。</li>
+<li>🛑 <strong>要销毁东西的计划</strong>会让作业停止。只有确实需要时，才在一条新的流水线里带 <code>PROD_REPLACE_VM=1</code> 启动。</li>
 <li>✅ <strong>记住：</strong> 第二次运行会显示 <code>No changes.</code></li>
 </ul>
 </blockquote>

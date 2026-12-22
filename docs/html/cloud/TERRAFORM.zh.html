@@ -1590,13 +1590,15 @@ terraform plan -var=&quot;name=Lab1&quot;
 📍 <strong>deploy › Operate › Terraform states</strong>：每个环境一行，显示上次修改的时间、是否被锁，还有一个菜单可以下载或解锁它。</p>
 <p><strong>只看不改。</strong> 在 <code>&lt;lab&gt;:lancer</code> 上，📍 <strong>Run job with variables</strong>，键 <code>PLAN_SEULEMENT</code>，值 <code>1</code>：作业 <code>&lt;lab&gt;:infra</code> 只打印 plan，
 什么都不应用。修改 <code>terraform/</code> 或某个实验室的大小之前，先这样看一遍。</p>
+<p><strong>然后，应用或接受销毁，都要在一条新的流水线里：</strong> 📍 <strong>deploy › Build › Pipelines › New pipeline</strong>，分支 <code>main</code>，在那里点击 <code>&lt;lab&gt;:lancer</code>。
+在同一条流水线里再点一次，按钮会运行，但 GitLab 不会重新启动它后面已经通过或失败的作业。</p>
 <blockquote>
 <p><strong>速查 — 第 12 步</strong></p>
 <ul>
 <li>🦊 <strong>状态：</strong> <code>TF_HTTP_ADDRESS</code> → GitLab，名称为 <code>staging</code> 或 <code>&lt;lab&gt;</code>，用 <code>CI_JOB_TOKEN</code> 登录，加锁</li>
 <li>🧾 <strong>保存 plan：</strong> <code>-out=tfplan</code>，用 <code>terraform show -json</code> + <code>jq</code> 读取，原样应用</li>
 <li>🛑 <strong>保险：</strong> plan 里有删除就让作业停下；<code>PROD_REPLACE_VM=1</code> 表示接受</li>
-<li>👀 <strong>只看：</strong> 在 <code>&lt;lab&gt;:lancer</code> 上设 <code>PLAN_SEULEMENT=1</code></li>
+<li>👀 <strong>只看：</strong> 在 <code>&lt;lab&gt;:lancer</code> 上设 <code>PLAN_SEULEMENT=1</code>；然后开一条新的流水线来应用</li>
 </ul>
 </blockquote>
 <hr />
@@ -1648,7 +1650,7 @@ terraform plan -var=&quot;name=Lab1&quot;
 <tr>
 <td>plan 显示 <code>-/+ … must be replaced</code>，作业停下</td>
 <td>一个会导致替换的参数变了</td>
-<td>读标有 <code># forces replacement</code> 的那一行；撤销修改，或者用 <code>PROD_REPLACE_VM=1</code> 接受丢失磁盘</td>
+<td>读标有 <code># forces replacement</code> 的那一行；撤销修改，或者接受丢失磁盘：开一条新的流水线，带 <code>PROD_REPLACE_VM=1</code> 启动 <code>&lt;lab&gt;:lancer</code></td>
 </tr>
 <tr>
 <td>创建虚拟机时出现 <code>already exists</code></td>

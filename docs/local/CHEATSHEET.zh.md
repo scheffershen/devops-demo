@@ -61,7 +61,7 @@
 | e2e 报告 | 📍 … › Build › Pipelines › *#编号* › Tests | 4 |
 | 哪里运行什么、由谁部署 | 📍 App Lab › deploy › Operate › Environments | 4 |
 | 发布到生产环境的 ▸ 按钮 | 📍 App Lab › deploy › Build › Pipelines › *#编号*（`prod` 列） | 5 |
-| 带选项启动（`PLAN_SEULEMENT=1`） | 点击名称 `demo:lancer`（不是 ▸）› Variables | 5 |
+| 带选项启动（`PLAN_SEULEMENT=1`） | 点击名称 `demo:lancer`（不是 ▸）› Variables；只看过计划之后，开一条新的流水线来应用 | 5 |
 | 手动启动一条流水线 | 📍 App Lab › deploy › Build › Pipelines › **New pipeline** | 5 |
 | Terraform 的记忆 | 📍 App Lab › deploy › Operate › Terraform states | 6 |
 | 密钥 | 📍 App Lab › deploy › Settings › CI/CD › Variables | 8 |
@@ -205,7 +205,7 @@ python loadtest.py --workers 4 --seconds 60  # 经由网关向 https://demo.loca
 | `deploy:staging` | 拉取、迁移、重启、检查 | 4 个带标题步骤中的最后一个 | 就是那一步出错了；预发布环境可能只更新了一半 |
 | `e2e:staging` | 像用户一样经由网关访问站点 | Tests 标签页 | 读报告；预发布环境**不会**回滚 |
 | `demo:lancer` | 手动：表示“现在开始”的 ▸ | 启动时带的变量 | — |
-| `demo:infra` | Terraform：实验室的服务器、存储桶和数据库 | `Plan: x to add, y to change, z to destroy` | 它想销毁某些东西：只有确实需要时才带 `PROD_REPLACE_VM=1` 重新启动 |
+| `demo:infra` | Terraform：实验室的服务器、存储桶和数据库 | `Plan: x to add, y to change, z to destroy` | 它想销毁某些东西：只有确实需要时，才开一条新的流水线，带 `PROD_REPLACE_VM=1` 启动 `demo:lancer` |
 | `demo:socle` | Ansible：准备服务器 | `PLAY RECAP … changed=` | 错误上方指出的那个任务 |
 | `demo:deployer` | Ansible：备份、迁移、启动、检查 | `Back up the database…`、`applied …` | 在“启动”这一步之前，旧版本一直在服务 |
 
@@ -258,7 +258,7 @@ python loadtest.py --workers 4 --seconds 60  # 经由网关向 https://demo.loca
 | `e2e:staging` 显示橙色 "passed with warnings" | 较新的流水线在检查之前替换了这一对版本 | 阅读较新那条流水线的检查结果 |
 | 预发布站点返回 503 | 它的 front 或 back 停止了 | http://localhost:8404 会显示哪一行变红；`docker start …` |
 | 浏览器对证书发出警告 | 没有信任实验环境的证书颁发机构 | **高级 ▸ 继续前往**，或用 `certutil`（第 3 节） |
-| `demo:infra` 变红，计划中有 "destroy" | 这次改动会替换服务器 | 读计划；只有确实需要时才带 `PROD_REPLACE_VM=1` 重新启动 |
+| `demo:infra` 变红，计划中有 "destroy" | 这次改动会替换服务器 | 读计划；只有确实需要时，才开一条新的流水线，带 `PROD_REPLACE_VM=1` 启动 `demo:lancer` |
 | ssh 提示 "host key changed" | 实验室的服务器被替换过 | `ssh-keygen -R "[127.0.0.1]:2222"` |
 | ssh 提示 "bad permissions" | 其他账户也能读取密钥文件 | 第 3 节的 `icacls` 那一行 |
 | 合并之后生产环境没有变化 | 合并只说明“运行什么”，不表示“现在” | 点击 `demo:lancer` 的 ▸ |

@@ -301,8 +301,13 @@ restarts once, to publish its port: the site may show a database error for a few
 started again once, as their range of ports shrinks to `3000`-`3001`: while the new VMs are not ready yet, the site may
 answer `503` for those seconds. Is the backup of Step 2 done?
 
-In the same pipeline, click ▸ **`demo:lancer`** again, without a variable. Three jobs follow by themselves, as in
-Step 12 of [The lab's sites](CLOUD.md), each now on three VMs. Keep pfSense's Stats page open beside the pipeline.
+**A new pipeline first.** Clicking `demo:lancer` again in the preview's pipeline would not do it: GitLab runs the button
+again, but not the three jobs behind it, as they have already passed; and **Retry** keeps the variable
+`PLAN_SEULEMENT=1`. So: 📍 **App Lab › deploy › Build › Pipelines › New pipeline**, branch `main`, **New pipeline**. It
+first runs staging's jobs again, with the pair that `staging.yml` names: normally, nothing changes there.
+
+In that new pipeline, click ▸ **`demo:lancer`**, without a variable. Three jobs follow by themselves, as in Step 12 of
+[The lab's sites](CLOUD.md), each now on three VMs. Keep pfSense's Stats page open beside the pipeline.
 
 | Job | What it does now | Lines to look for |
 | --- | --- | --- |
@@ -337,6 +342,7 @@ new VM (Step 7 shows how to look).
 
 > **Cheatsheet — step 6**
 > - 🌙 **A quiet hour first:** `app-demo`'s database and fronts restart once
+> - 🆕 **A new pipeline on `main`:** the preview's one does not run its three jobs a second time
 > - ▶️ **▸ `demo:lancer`:** infra (2 added) → socle (three hosts, the database on `app-demo` only) → deployer (six ports checked)
 > - 🔴 **Between infra and deploy:** the new places stay DOWN; no visitor goes there
 > - ⏱️ **Time it:** from the click to the last UP; not measured yet
@@ -406,8 +412,8 @@ page is the same whichever VM answers. An hour later, the column **Total** of `f
 numbers: pfSense gives each place its turn (`front1` and `front2` a little more, as they were alone at first).
 
 **If it fails:** `closed` from `prod-2`: MySQL's port or the rule is missing on `app-demo` (the first two looks show
-which); launch ▸ `demo:lancer` again, its socle job writes both. `ssh prod-2` asks for a password, or times out: the
-block above is missing or has a typo.
+which); start a **new pipeline** on `main` and click ▸ `demo:lancer` there: its socle job writes both. `ssh prod-2` asks
+for a password, or times out: the block above is missing or has a typo.
 
 > **Cheatsheet — step 7**
 > - 🔑 **`~/.ssh/config`:** `prod-2` → `.32`, `prod-3` → `.33`
@@ -449,7 +455,7 @@ the only way is a reviewed plan and `PROD_REPLACE_VM=1`, and only for a VM other
 3. `instance.yml`: `vms: 3`, `min_vms: 2`, `max_vms: 3`, `vm_ips: 10.10.0.30 10.10.0.32 10.10.0.33`, `max_replicas: 2`,
    no `vm_ip`; merge request; merge (Step 4).
 4. ▸ `demo:lancer` with `PLAN_SEULEMENT=1`: two creates, nothing destroyed (Step 5).
-5. At a quiet hour, ▸ `demo:lancer`: infra, socle, deployer; time it (Step 6).
+5. At a quiet hour, a **new pipeline** on `main`, then ▸ `demo:lancer`: infra, socle, deployer; time it (Step 6).
 6. `~/.ssh/config`: `prod-2`, `prod-3`; `docker ps`, the database's rule, Stats (Step 7).
 
 **Commands you will use again**
@@ -496,7 +502,7 @@ the only way is a reviewed plan and `PROD_REPLACE_VM=1`, and only for a VM other
 | `demo:infra`: `ips: at least one address per VM, and the first one is vm.ip.` | `lib.sh` and `terraform/vm` come from different versions of the repo | Pull both from the same commit |
 | `demo:socle` waits five minutes on `app-demo-2`, then fails on SSH | the clone did not get its address: a VM already holds `10.10.0.32`, or cloud-init did not run | `ping 10.10.0.32` before the launch must fail; the template (Step 4 of [The lab's sites](CLOUD.md)) |
 | `demo:deployer`: `no fresh HTTP 2xx reply to pfSense on 10.10.0.32, ports [3000]` | pfSense has no place `10.10.0.32:3000`, or its change was not applied | Step 3: the line, then **Apply Changes** |
-| `demo:deployer`: the backs of `app-demo-2` never become healthy | they cannot reach `10.10.0.30:3306` | Step 7's three looks; ▸ `demo:lancer` again: its socle job writes `app-demo`'s rule and MySQL's port |
+| `demo:deployer`: the backs of `app-demo-2` never become healthy | they cannot reach `10.10.0.30:3306` | Step 7's three looks; then a new pipeline on `main` and ▸ `demo:lancer` there: its socle job writes `app-demo`'s rule and MySQL's port |
 | No backup file and no backup timer on `app-demo-2` | only `app-demo` keeps the database | Expected: the backups are `app-demo`'s |
 
 ---
@@ -514,10 +520,11 @@ On the PC, on 21 December 2026, without any vSphere, pfSense or GitLab:
 - Ansible: `--syntax-check` of the three playbooks. The rendered firewall rules passed `nft --check`.
 - `validate.sh` on the lab's own `clients/` gives the same result as before.
 
-Not tested, for the run: the `moved` line on a real state; whether a second click on `demo:lancer` in the same
-pipeline starts its three jobs again (if not: 📍 **Build › Pipelines › New pipeline** on `main`, and click ▸ there);
-two clones at once; the socle on three hosts; MySQL's published port and the firewall rule on a real VM; the backs of
-`app-demo-2` reaching `10.10.0.30`; pfSense with six servers, and which last check it shows for a place without a VM
+Read in GitLab's documentation and code, not tried here: a second click on `demo:lancer` in the same pipeline does not
+start again the jobs that have passed or failed; hence the new pipeline of Step 6.
+
+Not tested, for the run: the `moved` line on a real state; two clones at once; the socle on three hosts; MySQL's
+published port and the firewall rule on a real VM; the backs of `app-demo-2` reaching `10.10.0.30`; pfSense with six servers, and which last check it shows for a place without a VM
 and for a VM not ready yet; every time.
 
 ---

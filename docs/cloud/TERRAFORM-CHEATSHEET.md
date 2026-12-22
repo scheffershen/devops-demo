@@ -170,8 +170,8 @@ variable "vm" {
 | The inputs | `site.env`, `clients/<lab>/instance.yml`, CI/CD variables → `TF_VAR_…` in `scripts/lib.sh` (`vm_terraform`) |
 | The state | GitLab, 📍 **deploy › Operate › Terraform states**, one per environment (`staging`, `demo`), locked during a job |
 | The jobs | `infra:staging` (push on `main`) · `<lab>:infra` (after ▶ `<lab>:lancer`) |
-| Look only | ▶ `<lab>:lancer` with `PLAN_SEULEMENT=1` |
-| Accept a destroy | ▶ `<lab>:lancer` with `PROD_REPLACE_VM=1`: the VM's disk and database are lost |
+| Look only | ▶ `<lab>:lancer` with `PLAN_SEULEMENT=1`; then a new pipeline to apply |
+| Accept a destroy | a new pipeline, ▶ `<lab>:lancer` with `PROD_REPLACE_VM=1`: the VM's disk and database are lost |
 | Format check | `terraform -chdir=terraform fmt -check -recursive` (in `<lab>:lancer`) |
 
 ![What vm_terraform does in a job, in eight steps](../diagrams/tf-07-pipeline.svg)

@@ -361,13 +361,16 @@ Do them in order; each one shows one idea.
    (the **Merge** button waits until the pipeline of the merge request, with its job `validate`, is green).
    Then click `demo:lancer` in the pipeline of `main`. https://demo.localhost now shows the new versions.
 4. **Look before you apply.** On `demo:lancer`, use "Run job with variables" with `PLAN_SEULEMENT=1`. `demo:infra`
-   prints the Terraform plan and applies nothing; `socle` and `deployer` do nothing.
+   prints the Terraform plan and applies nothing; `socle` and `deployer` do nothing. To apply it, start a new pipeline
+   on `main` (**Build › Pipelines › New pipeline**) and click `demo:lancer` there: in the same pipeline, the jobs that
+   have passed or failed do not run again.
 5. **Roll back.** Set `release: 1.0.0` again in `instance.yml`, merge, click `demo:lancer`. The old images are still
    in the registry, so nothing is rebuilt.
 6. **Terraform protects the VM.** Build the VM template under a new name:
    `docker build -t applab/vm-template:24.04-r2 --label rev=2 images/vm-template`. Set `vm_template` to that name in
-   `instance.yml`, merge, click `demo:lancer`. The plan wants to replace the VM, so `demo:infra` stops red. Relaunch
-   with `PROD_REPLACE_VM=1` to accept it: the new VM takes the place of the old one behind the same gateway port.
+   `instance.yml`, merge, click `demo:lancer`. The plan wants to replace the VM, so `demo:infra` stops red. To
+   accept it, start a new pipeline and run `demo:lancer` there with `PROD_REPLACE_VM=1`: the new VM takes the place
+   of the old one behind the same gateway port.
 7. **Add a second lab.** Copy `clients/demo` to `clients/acme` (other values: `ssh_port: 2224`,
    `host: acme.localhost`, other bucket), add `prod:acme` to `stages` and a second `include` with `lab: acme` in
    `.gitlab-ci.yml`. `validate` tells you if something is missing or used twice, and `gateway:apply` adds the two

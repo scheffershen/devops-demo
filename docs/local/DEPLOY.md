@@ -424,8 +424,8 @@ Only once the deploy pipeline of that pair is green, `e2e:staging` included:
 1. Create `releases/1.2.0.yml` with the two lines of `staging.yml`, and a comment saying what it brings.
 2. In `clients/demo/instance.yml`, set `release: 1.2.0`.
 3. Commit both on `main`, push, and wait until `validate` … `e2e:staging` are green.
-4. On that pipeline, click ▶ `demo:lancer`. Add `PLAN_SEULEMENT=1` first if you want to read the plan before applying
-   it.
+4. On that pipeline, click ▶ `demo:lancer`. To read the plan before applying it, add `PLAN_SEULEMENT=1`; then start a new
+   pipeline on `main` (**Build ▸ Pipelines ▸ New pipeline**) and click ▶ there, without the variable.
 
 ![Production changes only through a release and a click](../diagrams/05-release.svg)
 
@@ -537,8 +537,8 @@ None of these changes anything that is deployed.
 | The lab did not change after a push | A lab changes only on a click | Click ▶ `<lab>:lancer` |
 | Staging did not change after a release | A release changes labs, not staging | Staging follows `staging.yml` only |
 | `validate`: `replicas '…' and max_replicas '…' must be numbers with 1 <= replicas <= max_replicas <= 8` | Fewer than 1 copy, `max_replicas` below `replicas`, or more than the gateway's 8 places | Fix the two keys in `instance.yml` |
-| `This plan destroys or replaces 1 resource(s)` | The plan would remove the VM, the bucket or the database | Read the plan; if it is wanted, relaunch with `PROD_REPLACE_VM=1` |
-| `MODE INCONNU : RIEN N'EST APPLIQUÉ` | `lancer.env` is missing: a job of the chain was retried more than 7 days after `<lab>:lancer`, when its artifact had expired | Run ▶ `<lab>:lancer` again |
+| `This plan destroys or replaces 1 resource(s)` | The plan would remove the VM, the bucket or the database | Read the plan; if it is wanted, start a new pipeline and run ▶ `<lab>:lancer` there with `PROD_REPLACE_VM=1` |
+| `MODE INCONNU : RIEN N'EST APPLIQUÉ` | `lancer.env` is missing: a job of the chain was retried more than 7 days after `<lab>:lancer`, when its artifact had expired | Start a new pipeline on `main` and run ▶ `<lab>:lancer` there |
 | `variable PROD_<LAB>_DB_PASSWORD missing` | A new lab without its variables | Step 8, item 3 |
 | `Docker network app-edge missing` | The gateway has never been applied | Let `gateway:apply` run (it runs on every `main` pipeline) |
 | `Docker network app-db missing` | The shared MySQL has never been started | In `devops-lab`: `docker compose up -d mysql`, then retry the job |

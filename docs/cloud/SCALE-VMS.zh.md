@@ -246,7 +246,9 @@ module.instance[0].vsphere_virtual_machine.vm: moved from module.instance.vspher
 
 ⚠️ **点击之前，先选一个访问少的时段。** `app-demo` 正在为真实的访问者工作，而它会被动两次。它的 MySQL 会重启一次，以便发布它的端口：站点可能有几秒钟显示数据库错误。然后它的两个 front 会重新启动一次，因为它们的端口范围缩小为 `3000`-`3001`：如果这时新 VM 还没准备好，站点在这几秒钟里可能回答 `503`。第 2 步的备份做了吗？
 
-在同一条流水线里，再点一次 ▸ **`demo:lancer`**，这次不带变量。三个作业会自动跟着运行，和[实验环境的站点](CLOUD.zh.md)第 12 步一样，只是现在每个都作用在三台 VM 上。把 pfSense 的 Stats 页面开在流水线旁边。
+**先开一条新的流水线。** 在预览用的那条流水线里再点 `demo:lancer` 是不行的：GitLab 会重新运行这个按钮，但不会重新运行它后面的三个作业，因为它们已经通过了；而且 **Retry** 会保留变量 `PLAN_SEULEMENT=1`。所以：📍 **App Lab › deploy › Build › Pipelines › New pipeline**，分支 `main`，**New pipeline**。它会先用 `staging.yml` 里写的那一对重新运行预发布环境的作业：正常情况下，那里什么都不会变。
+
+在这条新的流水线里，点击 ▸ **`demo:lancer`**，不带变量。三个作业会自动跟着运行，和[实验环境的站点](CLOUD.zh.md)第 12 步一样，只是现在每个都作用在三台 VM 上。把 pfSense 的 Stats 页面开在流水线旁边。
 
 | 作业 | 现在做什么 | 要找的行 |
 | --- | --- | --- |
@@ -270,6 +272,7 @@ app-demo-2 is ready: Docker Compose …, database app_demo on 10.10.0.30, agent 
 
 > **速查 — 第 6 步**
 > - 🌙 **先选访问少的时段**：`app-demo` 的数据库和 front 会重启一次
+> - 🆕 **在 `main` 上开一条新的流水线**：预览用的那条不会把它的三个作业再运行一遍
 > - ▶️ **▸ `demo:lancer`**：infra（2 added）→ socle（三台主机，数据库只在 `app-demo` 上）→ deployer（检查六个端口）
 > - 🔴 **在 infra 和部署之间**：新的位置保持 DOWN；没有访问者会去那里
 > - ⏱️ **计时**：从点击到最后一个 UP；尚未测量
@@ -334,7 +337,7 @@ closed
 
 **pfSense。** 📍 **Services › HAProxy › Stats**，`demo` 这一块：`front1` 到 `front6` 为 **UP**（`L7OK/200`）：每个位置都有了它的 VM，没有空着的。打开 `https://demo.example.com`，刷新几次：无论哪台 VM 回答，页面都一样。一小时后，`front1` 到 `front6` 的 **Total** 列显示的数字很接近：pfSense 让每个位置轮流接待（`front1` 和 `front2` 会多一点，因为一开始只有它们）。
 
-**如果失败：** 从 `prod-2` 看是 `closed`：`app-demo` 上缺少 MySQL 的端口或那条规则（前两样能看出是哪一个）；再启动一次 ▸ `demo:lancer`，它的 socle 作业会把两者都写好。`ssh prod-2` 要密码或者超时：上面那段配置缺失或有拼写错误。
+**如果失败：** 从 `prod-2` 看是 `closed`：`app-demo` 上缺少 MySQL 的端口或那条规则（前两样能看出是哪一个）；在 `main` 上开一条**新的流水线**，在那里点击 ▸ `demo:lancer`：它的 socle 作业会把两者都写好。`ssh prod-2` 要密码或者超时：上面那段配置缺失或有拼写错误。
 
 > **速查 — 第 7 步**
 > - 🔑 **`~/.ssh/config`**：`prod-2` → `.32`，`prod-3` → `.33`
@@ -371,7 +374,7 @@ closed
 2. pfSense：生产环境的 front 在 `3000`、`3001`；后端 `demo` 列出 `front1` … `front6`；Apply（第 3 步）。
 3. `instance.yml`：`vms: 3`、`min_vms: 2`、`max_vms: 3`、`vm_ips: 10.10.0.30 10.10.0.32 10.10.0.33`、`max_replicas: 2`，没有 `vm_ip`；合并请求；合并（第 4 步）。
 4. 带 `PLAN_SEULEMENT=1` 的 ▸ `demo:lancer`：两次创建，没有销毁（第 5 步）。
-5. 在访问少的时段，▸ `demo:lancer`：infra、socle、deployer；计时（第 6 步）。
+5. 在访问少的时段，在 `main` 上开一条**新的流水线**，然后 ▸ `demo:lancer`：infra、socle、deployer；计时（第 6 步）。
 6. `~/.ssh/config`：`prod-2`、`prod-3`；`docker ps`、数据库的规则、Stats（第 7 步）。
 
 **会再次用到的命令**
@@ -418,7 +421,7 @@ closed
 | `demo:infra`：`ips: at least one address per VM, and the first one is vm.ip.` | `lib.sh` 和 `terraform/vm` 来自仓库的不同版本 | 两者都从同一个提交拉取 |
 | `demo:socle` 在 `app-demo-2` 上等了五分钟，然后 SSH 失败 | 克隆没有拿到它的地址：已经有一台 VM 占着 `10.10.0.32`，或者 cloud-init 没有运行 | 启动前 `ping 10.10.0.32` 必须失败；模板（[实验环境的站点](CLOUD.zh.md)第 4 步） |
 | `demo:deployer`：`no fresh HTTP 2xx reply to pfSense on 10.10.0.32, ports [3000]` | pfSense 没有 `10.10.0.32:3000` 这个位置，或者改动没有应用 | 第 3 步：那一行，然后 **Apply Changes** |
-| `demo:deployer`：`app-demo-2` 的 back 一直不健康 | 它们访问不到 `10.10.0.30:3306` | 第 7 步的三样检查；再启动一次 ▸ `demo:lancer`：它的 socle 作业会写好 `app-demo` 的规则和 MySQL 的端口 |
+| `demo:deployer`：`app-demo-2` 的 back 一直不健康 | 它们访问不到 `10.10.0.30:3306` | 第 7 步的三样检查；然后在 `main` 上开一条新的流水线，在那里点击 ▸ `demo:lancer`：它的 socle 作业会写好 `app-demo` 的规则和 MySQL 的端口 |
 | `app-demo-2` 上没有备份文件，也没有备份定时器 | 只有 `app-demo` 保存数据库 | 预期如此：备份都是 `app-demo` 的 |
 
 ---
@@ -432,7 +435,9 @@ closed
 - Ansible：三个 playbook 的 `--syntax-check`。渲染出来的防火墙规则通过了 `nft --check`。
 - `validate.sh` 在实验环境自己的 `clients/` 上给出和以前相同的结果。
 
-没有测试、留给真正运行的：真实状态上的 `moved` 那一行；在同一条流水线里第二次点击 `demo:lancer` 时，它的三个作业会不会再次启动（如果不会：📍 **Build › Pipelines › New pipeline**，选 `main`，在那里点击 ▸）；同时创建两个克隆；socle 在三台主机上运行；真实 VM 上 MySQL 发布的端口和防火墙规则；`app-demo-2` 的 back 访问 `10.10.0.30`；pfSense 带六个服务器，以及它对没有 VM 的位置、对还没准备好的 VM 显示什么最后检查；所有时间。
+从 GitLab 的文档和代码中读到、没有在这里试过的：在同一条流水线里第二次点击 `demo:lancer`，不会重新启动已经通过或失败的作业；所以第 6 步要开一条新的流水线。
+
+没有测试、留给真正运行的：真实状态上的 `moved` 那一行；同时创建两个克隆；socle 在三台主机上运行；真实 VM 上 MySQL 发布的端口和防火墙规则；`app-demo-2` 的 back 访问 `10.10.0.30`；pfSense 带六个服务器，以及它对没有 VM 的位置、对还没准备好的 VM 显示什么最后检查；所有时间。
 
 ---
 

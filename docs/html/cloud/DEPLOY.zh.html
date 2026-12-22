@@ -2085,7 +2085,7 @@ back: sha-d07c2d11
 <tr>
 <td>给一个实验室的虚拟机更多内存</td>
 <td><code>clients/demo/instance.yml</code></td>
-<td>9，然后点击 <code>demo:lancer</code>（先带上 <code>PLAN_SEULEMENT=1</code> 看一下计划）</td>
+<td>9，然后点击 <code>demo:lancer</code>（想先看计划：带上 <code>PLAN_SEULEMENT=1</code>，然后开一条新的流水线来应用）</td>
 </tr>
 <tr>
 <td>让一个实验室运行更多副本</td>
@@ -2246,7 +2246,7 @@ back: sha-d07c2d11
 <tr>
 <td>作业显示 <code>This plan destroys or replaces the VM</code></td>
 <td>改动了一个在运行中的虚拟机上不能改的值</td>
-<td>把它改回去；或者先保存数据库，再用 <code>PROD_REPLACE_VM=1</code></td>
+<td>把它改回去；或者先保存数据库，再在 <code>main</code> 上开一条新的流水线，带 <code>PROD_REPLACE_VM=1</code> 启动 <code>demo:lancer</code></td>
 </tr>
 <tr>
 <td><code>deploy:staging</code> 等待 60 秒，然后以状态码 503 失败</td>
@@ -2261,7 +2261,7 @@ back: sha-d07c2d11
 <tr>
 <td><code>demo:infra</code> 显示 <code>MODE INCONNU</code></td>
 <td>它运行时没有一份新的 <code>lancer.env</code></td>
-<td>再点一次 <code>demo:lancer</code>；不要在旧流水线里单独重试 <code>infra</code></td>
+<td>在 <code>main</code> 上开一条新的流水线（📍 <strong>Build › Pipelines › New pipeline</strong>），在那里点击 <code>demo:lancer</code>；在旧流水线里再点它，并不会重新启动失败的 <code>demo:infra</code></td>
 </tr>
 <tr>
 <td>你在虚拟机上编辑了 <code>/opt/app/.env</code>，改动却不见了</td>

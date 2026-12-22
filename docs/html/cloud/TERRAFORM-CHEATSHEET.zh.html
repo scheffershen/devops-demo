@@ -521,11 +521,11 @@ resource &quot;vsphere_virtual_machine&quot; &quot;vm&quot; {   # 块类型 · �
 </tr>
 <tr>
 <td>只看</td>
-<td>▶ <code>&lt;lab&gt;:lancer</code>，带 <code>PLAN_SEULEMENT=1</code></td>
+<td>▶ <code>&lt;lab&gt;:lancer</code>，带 <code>PLAN_SEULEMENT=1</code>；然后开一条新的流水线来应用</td>
 </tr>
 <tr>
 <td>接受销毁</td>
-<td>▶ <code>&lt;lab&gt;:lancer</code>，带 <code>PROD_REPLACE_VM=1</code>：虚拟机的磁盘和数据库会丢失</td>
+<td>开一条新的流水线，▶ <code>&lt;lab&gt;:lancer</code>，带 <code>PROD_REPLACE_VM=1</code>：虚拟机的磁盘和数据库会丢失</td>
 </tr>
 <tr>
 <td>格式检查</td>

@@ -812,7 +812,7 @@ An alert rule is one question asked of the numbers, again and again. `probe_succ
 | Point the repo at my installation | `site.env` | every value |
 | See what staging runs | `staging.yml` | 4 and 5 |
 | Ship a release to the lab demo | `clients/demo/instance.yml` | 4, then click `demo:lancer` |
-| Give a lab's VM more memory | `clients/demo/instance.yml` | 9, then click `demo:lancer` (read the plan first, with `PLAN_SEULEMENT=1`) |
+| Give a lab's VM more memory | `clients/demo/instance.yml` | 9, then click `demo:lancer` (to read the plan first: `PLAN_SEULEMENT=1`, then a new pipeline to apply) |
 | Run more copies of a lab | `clients/demo/instance.yml` | 17 and 18 |
 | Wait longer for the images | `scripts/staging-wait-images.sh` | 16, or the variable `WAIT_MAX_SECONDS` |
 | Add a check after a deployment | `scripts/staging-e2e.sh` | a function, and a line `run "…"` after 134 |
@@ -853,9 +853,9 @@ An alert rule is one question asked of the numbers, again and again. `probe_succ
 | `prepare` is red with `still missing` | An `image:build` of back or front is not finished, or failed | Wait for it to be green, then **Retry** on `prepare` |
 | `infra:staging` fails in Terraform with a name `not found` | A `VSPHERE_…` line of `site.env` does not match vSphere | Step 6 of the other guide |
 | Ansible waits 5 minutes for SSH, then fails | cloud-init did not run on the new VM: the template was started once | Step 4 of the other guide: deploy the cloud image again |
-| A job says `This plan destroys or replaces the VM` | A value that cannot change on a living VM was changed | Put it back; or save the database first, then `PROD_REPLACE_VM=1` |
+| A job says `This plan destroys or replaces the VM` | A value that cannot change on a living VM was changed | Put it back; or save the database first, then a new pipeline on `main` and `demo:lancer` with `PROD_REPLACE_VM=1` |
 | `deploy:staging` waits 60 seconds, then fails with status 503 | The containers run, but the gateway's route does not lead to port 3000 of the VM | pfSense, 📍 **Services › HAProxy › Backend** |
 | `release:record` is orange | It was clicked without the variable `RELEASE` | **Run job with variables** |
-| `demo:infra` says `MODE INCONNU` | It ran without a fresh `lancer.env` | Click `demo:lancer` again; do not retry `infra` alone in an old pipeline |
+| `demo:infra` says `MODE INCONNU` | It ran without a fresh `lancer.env` | Start a new pipeline on `main` (📍 **Build › Pipelines › New pipeline**) and click `demo:lancer` there; clicked again in the old one, it does not restart the failed `demo:infra` |
 | You edited `/opt/app/.env` on the VM and the change is gone | Ansible rewrites that file at every deployment | Change the template or the fact file, and deploy |
 | A new lab's site is not in Grafana | The list of sites is written by `ops:apply` | Click ▸ `ops:apply` after the lab is deployed |

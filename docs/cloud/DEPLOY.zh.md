@@ -811,7 +811,7 @@ docker run --rm -v "${PWD}:/repo" -w /repo -v /var/run/docker.sock:/var/run/dock
 | 让仓库指向我自己的安装 | `site.env` | 每一个值 |
 | 看预发布环境运行什么 | `staging.yml` | 4 和 5 |
 | 把一个发布版本发布到实验室 demo | `clients/demo/instance.yml` | 4，然后点击 `demo:lancer` |
-| 给一个实验室的虚拟机更多内存 | `clients/demo/instance.yml` | 9，然后点击 `demo:lancer`（先带上 `PLAN_SEULEMENT=1` 看一下计划） |
+| 给一个实验室的虚拟机更多内存 | `clients/demo/instance.yml` | 9，然后点击 `demo:lancer`（想先看计划：带上 `PLAN_SEULEMENT=1`，然后开一条新的流水线来应用） |
 | 让一个实验室运行更多副本 | `clients/demo/instance.yml` | 17 和 18 |
 | 等镜像等得更久一些 | `scripts/staging-wait-images.sh` | 16，或者变量 `WAIT_MAX_SECONDS` |
 | 在部署之后增加一项检查 | `scripts/staging-e2e.sh` | 一个函数，以及在 134 之后加一行 `run "…"` |
@@ -852,9 +852,9 @@ docker run --rm -v "${PWD}:/repo" -w /repo -v /var/run/docker.sock:/var/run/dock
 | `prepare` 变红，显示 `still missing` | back 或 front 的某个 `image:build` 还没完成，或者失败了 | 等它变绿，然后在 `prepare` 上点 **Retry** |
 | `infra:staging` 在 Terraform 里失败，显示某个名称 `not found` | `site.env` 的某一行 `VSPHERE_…` 与 vSphere 不一致 | 另一份指南的第 6 步 |
 | Ansible 等待 SSH 5 分钟，然后失败 | cloud-init 没有在新虚拟机上运行：模板曾经被启动过一次 | 另一份指南的第 4 步：重新部署云镜像 |
-| 作业显示 `This plan destroys or replaces the VM` | 改动了一个在运行中的虚拟机上不能改的值 | 把它改回去；或者先保存数据库，再用 `PROD_REPLACE_VM=1` |
+| 作业显示 `This plan destroys or replaces the VM` | 改动了一个在运行中的虚拟机上不能改的值 | 把它改回去；或者先保存数据库，再在 `main` 上开一条新的流水线，带 `PROD_REPLACE_VM=1` 启动 `demo:lancer` |
 | `deploy:staging` 等待 60 秒，然后以状态码 503 失败 | 容器在运行，但网关的路由没有通到虚拟机的 3000 端口 | pfSense，📍 **Services › HAProxy › Backend** |
 | `release:record` 是橙色的 | 点击它时没有变量 `RELEASE` | **Run job with variables** |
-| `demo:infra` 显示 `MODE INCONNU` | 它运行时没有一份新的 `lancer.env` | 再点一次 `demo:lancer`；不要在旧流水线里单独重试 `infra` |
+| `demo:infra` 显示 `MODE INCONNU` | 它运行时没有一份新的 `lancer.env` | 在 `main` 上开一条新的流水线（📍 **Build › Pipelines › New pipeline**），在那里点击 `demo:lancer`；在旧流水线里再点它，并不会重新启动失败的 `demo:infra` |
 | 你在虚拟机上编辑了 `/opt/app/.env`，改动却不见了 | Ansible 在每次部署时都会重写这个文件 | 修改模板或事实文件，然后部署 |
 | 新实验室的站点不在 Grafana 里 | 站点列表是由 `ops:apply` 写入的 | 实验室部署之后，点击 ▸ `ops:apply` |

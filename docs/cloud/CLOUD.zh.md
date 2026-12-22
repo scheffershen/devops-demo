@@ -655,11 +655,11 @@ app-agent-alloy-1     Up 6 minutes
 
 ---
 
-## 第 12 步 — 生产环境：先有一个发布版本，再有 `app-demo-vm` 和 `app-prod-demo`
+## 第 12 步 — 生产环境：先有一个发布版本，再有 VM `app-demo` 和它的站点
 
 **发布版本必须存在于新的镜像仓库中。** `releases/1.0.0.yml` 和 `1.1.0.yml` 写的是你 PC 上实验环境的 GitLab 构建的镜像；公司的镜像仓库里只有预发布环境现在运行的那一对。所以要给**这一对**起一个名字。在 `e2e:staging` 已经变绿的那条 `deploy` 流水线中（📍 **App Lab › deploy › Build › Pipelines › *#编号***，`release` 列），点击作业 **`release:record`**，然后 📍 **Run job with variables**：键 `RELEASE`，值 `1.2.0`。
 
-这个作业会打开一个**合并请求**，添加文件 `releases/1.2.0.yml`，里面是那条流水线部署并测试过的两个标签。它的最后一行就是链接。打开它，等 `validate` 变绿，然后点击 **Merge**。如果没带 `RELEASE` 就点击，这个作业会说明该怎么做，并且什么都不改。
+这个作业会打开一个**合并请求**，添加文件 `releases/1.2.0.yml`，里面是那条流水线部署并测试过的两个标签。链接在日志里，在 `Merge request opened: …` 这一行，也就是倒数第二行。打开它，等 `validate` 变绿，然后点击 **Merge**。如果没带 `RELEASE` 就点击，这个作业会说明该怎么做，什么都不改，最后显示为橙色。
 
 现在让实验室运行它。**在 PC 上**，在 `repos\deploy-cloud` 中：
 
@@ -680,11 +680,11 @@ git push -u origin demo-1.2.0
 
 | 作业 | 它从 `applab` 上做什么 | 它的指南 |
 | --- | --- | --- |
-| `demo:infra` | Terraform 把模板克隆成 VM `app-demo`，地址是 `10.10.0.30`：`Plan: 1 to add` | [导览](DEPLOY.zh.md)，第 7 步 |
+| `demo:infra` | Terraform 把模板克隆成 VM `app-demo`，地址是 `10.10.0.30`：第一次是 `Plan: 1 to add`；以后只要 VM 的设置不变，就是 `No changes` | [导览](DEPLOY.zh.md)，第 7 步 |
 | `demo:socle` | Ansible 等这台 VM 就绪，然后安装 Docker、带数据库 `app_demo` 的 MySQL、每晚的备份和代理 | [导览](DEPLOY.zh.md)，第 8 步和第 9 步 |
 | `demo:deployer` | Ansible 复制 Compose 文件，拉取发布版本，迁移数据库（先做一次备份），启动两个 front 和两个 back，然后访问 `https://demo.example.com/versions` | [导览](DEPLOY.zh.md)，第 13 步 |
 
-`app-demo-vm` 原来是一个表现得像服务器的容器。现在它是一台 VM，由 `demo:infra` 创建，就像在实验环境里由它创建那个容器一样。**在 `applab` 上**：
+在你的 PC 上，服务器是一个容器 `app-demo-vm`。在这里，它是一台真正的 VM，叫 `app-demo`，由 `demo:infra` 创建，就像在实验环境里由它创建那个容器一样。上面的站点名称不变，仍是 `app-prod-demo`。**在 `applab` 上**：
 
 ```bash
 ssh prod sudo docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
@@ -704,10 +704,13 @@ app-agent-alloy-1       Up 4 minutes
 
 **先看再动。** 启动 `demo:lancer` 时带上变量 `PLAN_SEULEMENT=1`：`demo:infra` 会显示 Terraform 将要做什么，而什么都不会被应用。
 
+⚠️ **然后要在一条新的流水线里应用**，不要在同一条流水线里再点 `demo:lancer`。GitLab 会重新运行这个按钮，但不会重新运行它后面的三个作业，因为它们已经通过了；而且 **Retry** 会保留变量 `PLAN_SEULEMENT=1`。所以：📍 **App Lab › deploy › Build › Pipelines › New pipeline**，分支 `main`，**New pipeline**，然后在那里点击 ▸ `demo:lancer`，不带变量。这条流水线会先用 `staging.yml` 里写的那一对重新运行预发布环境的作业：正常情况下，那里什么都不会变。
+
 > **速查 — 第 12 步**
 > - 🏷️ **新的镜像仓库，新的发布版本**：▸ `release:record`，带上 `RELEASE=1.2.0`，合并它的合并请求
 > - ✏️ **然后**：在 `clients/demo/instance.yml` 中写 `release: 1.2.0`，一个合并请求，合并
 > - ▶️ **然后**：▸ `demo:lancer` → `demo:infra`（VM）→ `demo:socle`（Docker、MySQL）→ `demo:deployer`
+> - 👀 **先看一眼**：在 ▸ `demo:lancer` 上带 `PLAN_SEULEMENT=1`；然后用一条**新的流水线**来应用
 > - ✅ **记住**：发布版本 1.0.0 和 1.1.0 写的是这个镜像仓库从未构建过的镜像：不要在这里部署它们
 
 ---
@@ -915,10 +918,10 @@ sudo sh -c 'gzip -dc /srv/app-mysql/backups/daily/<file>.sql.gz | docker exec -i
 | `infra:staging`：Terraform 在 `pcc-…` 上超时 | vCenter 不接受 pfSense 的地址 | 第 6 步，**Security** |
 | `infra:staging`：`… not found`，消息里带着一个名称 | `site.env` 中某一行 `VSPHERE_…` 和 vSphere 里的不是一字不差 | 第 6 步的那张表 |
 | `infra:staging`：`Cannot complete login` | `VSPHERE_USER`（要用完整名称）或 `VSPHERE_PASSWORD` 错了 | GitLab 中的那两个变量 |
-| VM 已经存在，但 Ansible 等了 5 分钟后在 SSH 上失败 | cloud-init 没有运行：模板在转换之前被启动过一次，或者缺少它的 vApp 属性 | 删除这台 VM 和模板；重新部署云镜像（第 4 步）；重新启动作业 |
+| VM 已经存在，但 Ansible 等了 5 分钟后在 SSH 上失败 | cloud-init 没有运行：模板在转换之前被启动过一次，或者缺少它的 vApp 属性 | 删除这台 VM 和模板；重新部署云镜像（第 4 步）；然后在 `main` 上开一条新的流水线 |
 | `infra:staging`：预发布环境的密钥在自己的存储桶上得到 `403` | `site.env` 中的访问密钥和 GitLab 中的秘密密钥属于两个不同的用户，或者策略写的是另一个存储桶 | 第 7 步；`STAGING_S3_ACCESS_KEY` 在 `site.env` 中，`STAGING_S3_SECRET` 在 GitLab 中 |
 | `deploy:staging` 在 `4/4 check` 处失败，容器是 healthy | pfSense 没有这个名称的路由，缺少 DNS 记录，或者证书还没签发 | 第 10 步；从 `applab` 上执行 `curl -I https://staging.example.com` |
-| 某个作业拒绝执行：`This plan destroys or replaces the VM` | 改了一个在运行中的 VM 上不能改的值（它的名称、它的模板） | 把这个值改回去；或者先把数据库保存到别处，再用 `PROD_REPLACE_VM=1` |
+| 某个作业拒绝执行：`This plan destroys or replaces the VM` | 改了一个在运行中的 VM 上不能改的值（它的名称、它的模板） | 把这个值改回去；或者先把数据库保存到别处，再在 `main` 上开一条新的流水线，带 `PROD_REPLACE_VM=1` 启动 `demo:lancer` |
 | `release:record` 以橙色结束，什么都没做 | 点击它时没有带变量 `RELEASE` | **Run job with variables**：`RELEASE` = `1.2.0` |
 | `demo:deployer` 在拉取时失败：`manifest unknown` | 发布版本写的是公司镜像仓库从未构建过的镜像 | 用预发布环境的那一对创建一个发布版本（第 12 步） |
 | `https://demo.example.com` 返回 `503` | 后端 `demo` 中没有一台服务器通过健康检查 | pfSense 的状态页；`ssh prod sudo docker ps`；后端中的端口 `3000` 到 `3003` |

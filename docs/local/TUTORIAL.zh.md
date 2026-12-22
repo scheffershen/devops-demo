@@ -287,16 +287,16 @@ Terraform 把它创建过的东西记在**状态**（state）里。这里的状�
 
 ![demo 实验室的 Terraform 状态，保存在 GitLab 中](../img/18-terraform-states.png)
 
-**动手。** 不做任何改动，再运行一次 `demo:lancer`，然后打开 `demo:infra`：它会显示 `No changes. Your infrastructure matches the configuration.`。运行两次是安全的。
+**动手。** 不做任何改动，在 `main` 上开一条新的流水线，在那里点击 `demo:lancer` 的 ▸，然后打开 `demo:infra`：它会显示 `No changes. Your infrastructure matches the configuration.`。运行两次是安全的。
 
-**试一试。** 用一个新名称构建服务器的模板：`docker build -t applab/vm-template:24.04-r2 --label rev=2 images/vm-template`。把 `clients/demo/instance.yml` 中的 `vm_template` 改成这个名称，合并，点击 ▸。计划想要替换服务器（`2 to add, 2 to destroy`），于是 `demo:infra` 变红并停止。带上 `PROD_REPLACE_VM=1` 重新启动即可接受该计划。
+**试一试。** 用一个新名称构建服务器的模板：`docker build -t applab/vm-template:24.04-r2 --label rev=2 images/vm-template`。把 `clients/demo/instance.yml` 中的 `vm_template` 改成这个名称，合并，点击 ▸。计划想要替换服务器（`2 to add, 2 to destroy`），于是 `demo:infra` 变红并停止。要接受它，就开一条新的流水线，在那里带上 `PROD_REPLACE_VM=1` 运行 `demo:lancer`：在同一条流水线里点击，不会重新启动已经失败的作业。
 
 **在真实项目中。** Terraform 在虚拟化平台（例如 VMware vSphere）上创建真正的虚拟机，并在云服务商那里创建存储桶和 DNS 记录。在这里，它创建的是一个行为像服务器的容器、MinIO 中的一个存储桶，以及共享 MySQL 中的一个数据库。plan / apply / state 的逻辑是一样的。
 
 > **速查 — 第 6 课**
 > - 📍 **去哪里：** 作业 `demo:infra`，然后 App Lab › deploy › Operate › Terraform states
 > - 🔎 **先读：** `Plan: x to add, y to change, z to destroy`
-> - 🛑 **要销毁东西的计划**会让作业停止。只有确实需要时才带 `PROD_REPLACE_VM=1` 重新启动。
+> - 🛑 **要销毁东西的计划**会让作业停止。只有确实需要时，才在一条新的流水线里带 `PROD_REPLACE_VM=1` 启动。
 > - ✅ **记住：** 第二次运行会显示 `No changes.`
 
 ---

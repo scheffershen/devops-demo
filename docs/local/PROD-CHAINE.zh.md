@@ -262,7 +262,7 @@ This plan destroys or replaces 2 resource(s). Read it above, then relaunch demo:
 > **速查 — 第 8 步**
 > - ❓ **按顺序：** plan 模式？没有改变？未经许可就销毁？否则应用
 > - `-/+` **= 替换** · `# forces replacement` **= 原因**
-> - ✅ **记住：** 先读计划，只有确实需要时才用 `PROD_REPLACE_VM=1` 重新发布
+> - ✅ **记住：** 先读计划；只有确实需要时，才在一条新的流水线里用 `PROD_REPLACE_VM=1`（原因见第 9 步）
 
 ---
 
@@ -306,11 +306,13 @@ Plan only: nothing to do.
 
 四个都是绿色，而实验室没有被碰过：同样的四个容器继续运行，站点继续回应。在任何你没有把握的发布之前都先用它：在 `main` 上修改 `instance.yml` 或一个发布版本，启动一次只看计划的发布，读 `demo:infra`，然后才真正发布。
 
+⚠️ **真正发布要在一条新的流水线里：** 📍 **deploy › Build › Pipelines › New pipeline**，分支 `main`，在那里点击 ▶ `demo:lancer`。在同一条流水线里再点一次，按钮会运行，但 GitLab 不会重新启动它后面已经通过或失败的作业；而且 **Retry** 会保留第一次启动的变量。用 `PROD_REPLACE_VM=1` 接受一个计划时也一样（第 8 步）。
+
 有一个副作用要知道：GitLab 把绿色的 `demo:deployer` 算作一次部署，所以 **Operate ▸ Environments ▸ prod-demo** 也会列出这次运行，尽管什么都没有部署。作业的日志写着 `mode plan`。
 
 > **速查 — 第 9 步**
 > - 👀 **PLAN_SEULEMENT=1：** infra 显示计划，什么都不应用，socle 和 deployer 什么都不做
-> - 🧪 **没有把握时先用它**
+> - 🧪 **没有把握时先用它**；然后开一条新的流水线真正发布
 > - ✅ **记住：** 环境页面会把它列为一次部署；日志写着 `mode plan`
 
 ---
@@ -410,7 +412,7 @@ case "$STEP" in
 
 | 我想要…… | 怎么做 |
 | --- | --- |
-| 发布实验室 | 在 `main` 的最后一条流水线上点击 ▶ `demo:lancer`，或者 `python status.py --play deploy demo:lancer` |
+| 发布实验室 | 在 `main` 的最后一条流水线上点击 ▶ `demo:lancer`，或者 `python status.py --play deploy demo:lancer`；那里已经启动过？先点 **New pipeline** |
 | 只看 Terraform 的计划 | 同上，加上 `PLAN_SEULEMENT=1` |
 | 接受一个会替换 VM 的计划 | 同上，读过计划之后加上 `PROD_REPLACE_VM=1` |
 | 读某一步的日志 | `python status.py --log deploy demo:infra`（或 `demo:socle`、`demo:deployer`） |
@@ -441,8 +443,8 @@ case "$STEP" in
 | 症状 | 原因 | 解决办法 |
 | --- | --- | --- |
 | 推送之后实验室没有变化 | 实验室只在点击时才改变 | 点击 ▶ `demo:lancer` |
-| `MODE INCONNU : RIEN N'EST APPLIQUÉ (lancer.env missing: relaunch demo:lancer)` | 某一步在它的产物过期（7 天）之后才被重试 | 再点击一次 ▶ `demo:lancer` |
-| `This plan destroys or replaces N resource(s). …` | 计划会替换 VM 或别的东西 | 读计划；只有确实需要时才用 `PROD_REPLACE_VM=1` 重新发布 |
+| `MODE INCONNU : RIEN N'EST APPLIQUÉ (lancer.env missing: relaunch demo:lancer)` | 某一步在它的产物过期（7 天）之后才被重试 | 在 `main` 上开一条新的流水线，在那里点击 ▶ `demo:lancer` |
+| `This plan destroys or replaces N resource(s). …` | 计划会替换 VM 或别的东西 | 读计划；只有确实需要时，才开一条新的流水线，带 `PROD_REPLACE_VM=1` 启动 ▶ `demo:lancer` |
 | `variable PROD_DEMO_S3_SECRET missing`（或 `…_DB_PASSWORD`） | 实验室的秘密从未创建 | 运行 `python bootstrap.py`（[搭建 GitLab](BOOTSTRAP.zh.md)） |
 | `File variable PROD_DEPLOY_SSH_KEY missing` | 缺少部署密钥 | 运行 `python bootstrap.py` |
 | `unknown lab 'x' (no clients/x/instance.yml)` | 作业指定了一个没有文件夹的实验室 | 添加 `clients/x/instance.yml`，或修正 `.gitlab-ci.yml` 中的 include |

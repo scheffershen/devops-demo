@@ -821,11 +821,15 @@ it last changed, whether it is locked, and a menu to download it or unlock it.
 the job `<lab>:infra` prints the plan and applies nothing. Do that before any change to `terraform/` or to a lab's
 size.
 
+**Then apply, or accept a destroy, from a new pipeline:** 📍 **deploy › Build › Pipelines › New pipeline**, branch `main`,
+and click `<lab>:lancer` there. Clicked again in the same pipeline, the button runs, but GitLab does not start again the
+jobs behind it that have already passed or failed.
+
 > **Cheatsheet — step 12**
 > - 🦊 **State:** `TF_HTTP_ADDRESS` → GitLab, name `staging` or `<lab>`, logged in with `CI_JOB_TOKEN`, locked
 > - 🧾 **Plan saved:** `-out=tfplan`, read with `terraform show -json` + `jq`, applied as is
 > - 🛑 **Safety catch:** a delete in the plan stops the job; `PROD_REPLACE_VM=1` accepts it
-> - 👀 **Look only:** `PLAN_SEULEMENT=1` on `<lab>:lancer`
+> - 👀 **Look only:** `PLAN_SEULEMENT=1` on `<lab>:lancer`; then a new pipeline to apply
 
 ---
 
@@ -840,7 +844,7 @@ size.
 | `… not found` on a `data` block (datacenter, network, template) | the name in `site.env` differs from vSphere's by one letter, a space or a capital | copy the name again from the vSphere Client ([The lab's sites, Step 6](CLOUD.md#step-6--what-terraform-needs-a-vsphere-user-and-seven-names)) |
 | `x509: certificate signed by unknown authority` | vCenter's certificate is not trusted by the job | prefer a trusted certificate; else `VSPHERE_ALLOW_UNVERIFIED_SSL=true` in `site.env` |
 | The plan wants to change a VM nobody touched in git | someone changed it by hand in vSphere: **drift** | let Terraform put it back, or write the new value in git |
-| The plan shows `-/+ … must be replaced` and the job stops | an argument that forces replacement changed | read the line marked `# forces replacement`; undo the change, or accept losing the disk with `PROD_REPLACE_VM=1` |
+| The plan shows `-/+ … must be replaced` and the job stops | an argument that forces replacement changed | read the line marked `# forces replacement`; undo the change, or accept losing the disk: a new pipeline, `<lab>:lancer` with `PROD_REPLACE_VM=1` |
 | `already exists` when creating a VM | the state was lost or is another one, so Terraform does not know the VM is its own | never delete a state; bring the VM back under Terraform with `terraform import`, or restore the state from GitLab |
 | `terraform fmt -check` fails in `<lab>:lancer` | a `.tf` file is not in the standard layout | run `terraform fmt -recursive` in `terraform/`, commit |
 | A password appears in a commit | `terraform.tfstate`, `tfplan` or `plan.json` was committed | they are in `.gitignore`; never force-add them. Change that password |

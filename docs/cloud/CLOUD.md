@@ -803,7 +803,7 @@ app-agent-alloy-1     Up 6 minutes
 
 ---
 
-## Step 12 — Production: a release, then `app-demo-vm` and `app-prod-demo`
+## Step 12 — Production: a release, then the VM `app-demo` and its site
 
 **The release must exist in the new registry.** `releases/1.0.0.yml` and `1.1.0.yml` name images built by the lab's
 GitLab on your PC; the company registry holds only the pair staging runs now. So give **that pair** a name. In the
@@ -811,8 +811,9 @@ pipeline of `deploy` whose `e2e:staging` is green (📍 **App Lab › deploy ›
 `release`), click the job **`release:record`**, then 📍 **Run job with variables**: key `RELEASE`, value `1.2.0`.
 
 The job opens a **merge request** that adds the file `releases/1.2.0.yml`, with the two tags that pipeline deployed
-and tested. Its last line is the link. Open it, wait for the green `validate`, and click **Merge**. Clicked without
-`RELEASE`, the job explains what to do and changes nothing.
+and tested. The link is in the log, on the line `Merge request opened: …`, just above the last one. Open it, wait for
+the green `validate`, and click **Merge**. Clicked without `RELEASE`, the job explains what to do, changes nothing and
+ends orange.
 
 Now tell the lab to run it. **On the PC**, in `repos\deploy-cloud`:
 
@@ -834,12 +835,12 @@ pipeline that starts on `main`, click ▸ on **`demo:lancer`** (column `prod`). 
 
 | Job | What it does, from `applab` | Its guide |
 | --- | --- | --- |
-| `demo:infra` | Terraform clones the template into the VM `app-demo`, at `10.10.0.30`: `Plan: 1 to add` | [The tour](DEPLOY.md), Step 7 |
+| `demo:infra` | Terraform clones the template into the VM `app-demo`, at `10.10.0.30`: `Plan: 1 to add` the first time; later, `No changes` as long as the VM's settings stay the same | [The tour](DEPLOY.md), Step 7 |
 | `demo:socle` | Ansible waits for the VM, then installs Docker, MySQL with the database `app_demo`, the nightly backup and the agent | [The tour](DEPLOY.md), Steps 8 and 9 |
 | `demo:deployer` | Ansible copies the Compose file, pulls the release, migrates the database (after a backup), starts two fronts and two backs, then asks `https://demo.example.com/versions` | [The tour](DEPLOY.md), Step 13 |
 
-`app-demo-vm` was a container that behaved like a server. It is now a VM, and `demo:infra` creates it, as it created
-the container in the lab. **On `applab`**:
+On your PC, the server was a container, `app-demo-vm`. Here it is a real VM, `app-demo`, and `demo:infra` creates it, as
+it created the container in the lab. The site on it keeps its name, `app-prod-demo`. **On `applab`**:
 
 ```bash
 ssh prod sudo docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
@@ -861,10 +862,17 @@ backend `demo`, and two red ones: the two places that are free.
 **To see before you touch.** Launch `demo:lancer` with the variable `PLAN_SEULEMENT=1`: `demo:infra` shows what
 Terraform would do, and nothing is applied.
 
+⚠️ **Then apply from a new pipeline**, not by clicking `demo:lancer` again in the same one. GitLab would run the button
+again, but not the three jobs behind it, as they have already passed; and **Retry** keeps the variable
+`PLAN_SEULEMENT=1`. So: 📍 **App Lab › deploy › Build › Pipelines › New pipeline**, branch `main`, **New pipeline**, and
+click ▸ `demo:lancer` there, without a variable. That pipeline first runs staging's jobs again, with the pair
+that `staging.yml` names: normally, nothing changes there.
+
 > **Cheatsheet — step 12**
 > - 🏷️ **New registry, new release:** ▸ `release:record` with `RELEASE=1.2.0`, merge its merge request
 > - ✏️ **Then:** `release: 1.2.0` in `clients/demo/instance.yml`, a merge request, merge
 > - ▶️ **Then:** ▸ `demo:lancer` → `demo:infra` (the VM) → `demo:socle` (Docker, MySQL) → `demo:deployer`
+> - 👀 **A look first:** `PLAN_SEULEMENT=1` on ▸ `demo:lancer`; then a **new pipeline** to apply
 > - ✅ **Remember:** releases 1.0.0 and 1.1.0 name images this registry never built: do not deploy them here
 
 ---
@@ -1084,10 +1092,10 @@ pfSense backend, with the keys `vms`, `min_vms`, `max_vms` and `vm_ips` (written
 | `infra:staging`: Terraform times out on `pcc-…` | vCenter does not accept pfSense's address | Step 6, **Security** |
 | `infra:staging`: `… not found` with a name in the message | A `VSPHERE_…` line of `site.env` does not match vSphere, letter for letter | The table of Step 6 |
 | `infra:staging`: `Cannot complete login` | A wrong `VSPHERE_USER` (it needs its full name) or `VSPHERE_PASSWORD` | The two variables in GitLab |
-| The VM exists, but Ansible waits 5 minutes and fails on SSH | cloud-init did not run: the template was started once before it was converted, or its vApp properties are missing | Delete the VM and the template; deploy the cloud image again (Step 4); relaunch |
+| The VM exists, but Ansible waits 5 minutes and fails on SSH | cloud-init did not run: the template was started once before it was converted, or its vApp properties are missing | Delete the VM and the template; deploy the cloud image again (Step 4); then a new pipeline on `main` |
 | `infra:staging`: the staging key gets `403` on its own bucket | The access key in `site.env` and the secret key in GitLab belong to two users, or the policy names another bucket | Step 7; `STAGING_S3_ACCESS_KEY` in `site.env`, `STAGING_S3_SECRET` in GitLab |
 | `deploy:staging` fails at `4/4 check`, containers healthy | pfSense has no route for the name, the DNS record is missing, or the certificate is not issued | Step 10; `curl -I https://staging.example.com` from `applab` |
-| A job refuses: `This plan destroys or replaces the VM` | A value that cannot change on a living VM was changed (its name, its template) | Put the value back; or save the database elsewhere first, then `PROD_REPLACE_VM=1` |
+| A job refuses: `This plan destroys or replaces the VM` | A value that cannot change on a living VM was changed (its name, its template) | Put the value back; or save the database elsewhere first, then a new pipeline on `main` and `demo:lancer` with `PROD_REPLACE_VM=1` |
 | `release:record` ends orange and did nothing | It was clicked without the variable `RELEASE` | **Run job with variables**: `RELEASE` = `1.2.0` |
 | `demo:deployer` fails on the pull: `manifest unknown` | The release names images the company registry never built | A release from staging's pair (Step 12) |
 | `https://demo.example.com` answers `503` | No server of the backend `demo` passes its health check | pfSense's stats page; `ssh prod sudo docker ps`; the ports `3000` to `3003` in the backend |

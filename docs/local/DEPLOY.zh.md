@@ -360,7 +360,7 @@ app_staging -> database app_demo : refused
 1. 创建 `releases/1.2.0.yml`，内容是 `staging.yml` 中的那两行，再加一行注释说明它带来了什么。
 2. 在 `clients/demo/instance.yml` 中，设置 `release: 1.2.0`。
 3. 把两者一起提交到 `main`，推送，等待 `validate` … `e2e:staging` 全部变绿。
-4. 在那条流水线上，点击 ▶ `demo:lancer`。如果你想在应用之前先看计划，就先加上 `PLAN_SEULEMENT=1`。
+4. 在那条流水线上，点击 ▶ `demo:lancer`。如果你想在应用之前先看计划，就加上 `PLAN_SEULEMENT=1`；然后在 `main` 上开一条新的流水线（**Build ▸ Pipelines ▸ New pipeline**），在那里点击 ▶，不带这个变量。
 
 ![生产环境只通过发布和一次点击来改变](../diagrams/05-release.zh.svg)
 
@@ -452,8 +452,8 @@ app_staging -> database app_demo : refused
 | 推送之后实验室没有变化 | 实验室只在点击后才变化 | 点击 ▶ `<lab>:lancer` |
 | 发布之后预发布环境没有变化 | 发布版本改变的是实验室，而不是预发布环境 | 预发布环境只跟随 `staging.yml` |
 | `validate`：`replicas '…' and max_replicas '…' must be numbers with 1 <= replicas <= max_replicas <= 8` | 副本少于 1 个、`max_replicas` 小于 `replicas`，或者超过网关的 8 个位置 | 修改 `instance.yml` 中的这两个键 |
-| `This plan destroys or replaces 1 resource(s)` | 计划会删除虚拟机、存储桶或数据库 | 读一读计划；如果这正是你想要的，就带上 `PROD_REPLACE_VM=1` 重新启动 |
-| `MODE INCONNU : RIEN N'EST APPLIQUÉ` | 缺少 `lancer.env`：在 `<lab>:lancer` 之后超过 7 天才重试链中的某个作业，它的制品已经过期 | 重新运行 ▶ `<lab>:lancer` |
+| `This plan destroys or replaces 1 resource(s)` | 计划会删除虚拟机、存储桶或数据库 | 读一读计划；如果这正是你想要的，就开一条新的流水线，在那里带上 `PROD_REPLACE_VM=1` 运行 ▶ `<lab>:lancer` |
+| `MODE INCONNU : RIEN N'EST APPLIQUÉ` | 缺少 `lancer.env`：在 `<lab>:lancer` 之后超过 7 天才重试链中的某个作业，它的制品已经过期 | 在 `main` 上开一条新的流水线，在那里运行 ▶ `<lab>:lancer` |
 | `variable PROD_<LAB>_DB_PASSWORD missing` | 新实验室没有它的变量 | 第 8 步第 3 项 |
 | `Docker network app-edge missing` | 网关从未被应用过 | 让 `gateway:apply` 运行（它在 `main` 的每条流水线上都会运行） |
 | `Docker network app-db missing` | 共享的 MySQL 从未启动过 | 在 `devops-lab` 中运行 `docker compose up -d mysql`，然后重试作业 |

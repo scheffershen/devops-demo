@@ -367,7 +367,7 @@ This plan destroys or replaces 2 resource(s). Read it above, then relaunch demo:
 <ul>
 <li>❓ <strong>按顺序：</strong> plan 模式？没有改变？未经许可就销毁？否则应用</li>
 <li><code>-/+</code> <strong>= 替换</strong> · <code># forces replacement</code> <strong>= 原因</strong></li>
-<li>✅ <strong>记住：</strong> 先读计划，只有确实需要时才用 <code>PROD_REPLACE_VM=1</code> 重新发布</li>
+<li>✅ <strong>记住：</strong> 先读计划；只有确实需要时，才在一条新的流水线里用 <code>PROD_REPLACE_VM=1</code>（原因见第 9 步）</li>
 </ul>
 </blockquote>
 <hr />
@@ -395,12 +395,13 @@ Plan only: nothing to do.
 Plan only: nothing to do.
 </code></pre>
 <p>四个都是绿色，而实验室没有被碰过：同样的四个容器继续运行，站点继续回应。在任何你没有把握的发布之前都先用它：在 <code>main</code> 上修改 <code>instance.yml</code> 或一个发布版本，启动一次只看计划的发布，读 <code>demo:infra</code>，然后才真正发布。</p>
+<p>⚠️ <strong>真正发布要在一条新的流水线里：</strong> 📍 <strong>deploy › Build › Pipelines › New pipeline</strong>，分支 <code>main</code>，在那里点击 ▶ <code>demo:lancer</code>。在同一条流水线里再点一次，按钮会运行，但 GitLab 不会重新启动它后面已经通过或失败的作业；而且 <strong>Retry</strong> 会保留第一次启动的变量。用 <code>PROD_REPLACE_VM=1</code> 接受一个计划时也一样（第 8 步）。</p>
 <p>有一个副作用要知道：GitLab 把绿色的 <code>demo:deployer</code> 算作一次部署，所以 <strong>Operate ▸ Environments ▸ prod-demo</strong> 也会列出这次运行，尽管什么都没有部署。作业的日志写着 <code>mode plan</code>。</p>
 <blockquote>
 <p><strong>速查 — 第 9 步</strong></p>
 <ul>
 <li>👀 <strong>PLAN_SEULEMENT=1：</strong> infra 显示计划，什么都不应用，socle 和 deployer 什么都不做</li>
-<li>🧪 <strong>没有把握时先用它</strong></li>
+<li>🧪 <strong>没有把握时先用它</strong>；然后开一条新的流水线真正发布</li>
 <li>✅ <strong>记住：</strong> 环境页面会把它列为一次部署；日志写着 <code>mode plan</code></li>
 </ul>
 </blockquote>
@@ -488,7 +489,7 @@ STEP=&quot;${2:?usage: prod-chaine.sh &lt;lab&gt; &lt;step&gt;}&quot;
 <tbody>
 <tr>
 <td>发布实验室</td>
-<td>在 <code>main</code> 的最后一条流水线上点击 ▶ <code>demo:lancer</code>，或者 <code>python status.py --play deploy demo:lancer</code></td>
+<td>在 <code>main</code> 的最后一条流水线上点击 ▶ <code>demo:lancer</code>，或者 <code>python status.py --play deploy demo:lancer</code>；那里已经启动过？先点 <strong>New pipeline</strong></td>
 </tr>
 <tr>
 <td>只看 Terraform 的计划</td>
@@ -593,12 +594,12 @@ STEP=&quot;${2:?usage: prod-chaine.sh &lt;lab&gt; &lt;step&gt;}&quot;
 <tr>
 <td><code>MODE INCONNU : RIEN N'EST APPLIQUÉ (lancer.env missing: relaunch demo:lancer)</code></td>
 <td>某一步在它的产物过期（7 天）之后才被重试</td>
-<td>再点击一次 ▶ <code>demo:lancer</code></td>
+<td>在 <code>main</code> 上开一条新的流水线，在那里点击 ▶ <code>demo:lancer</code></td>
 </tr>
 <tr>
 <td><code>This plan destroys or replaces N resource(s). …</code></td>
 <td>计划会替换 VM 或别的东西</td>
-<td>读计划；只有确实需要时才用 <code>PROD_REPLACE_VM=1</code> 重新发布</td>
+<td>读计划；只有确实需要时，才开一条新的流水线，带 <code>PROD_REPLACE_VM=1</code> 启动 ▶ <code>demo:lancer</code></td>
 </tr>
 <tr>
 <td><code>variable PROD_DEMO_S3_SECRET missing</code>（或 <code>…_DB_PASSWORD</code>）</td>

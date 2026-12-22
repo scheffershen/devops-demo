@@ -80,7 +80,9 @@ it contains the generated S3 secret. The VM state remains `scratch`.
 * DNS defaults to `manual`. To manage a new A record, set `dns: terraform` in the scratch manifest and set
   `DNS_ZONE` and `PUBLIC_IP` in `site.env` to the OVH zone and the public IPv4 address of pfSense. Grant the
   token permission to manage that record. For manual DNS, supply the record through your existing DNS service.
-* Preview with `PLAN_SEULEMENT=1` on **scratch:lancer**. Launch again in apply mode to provision storage and VM.
+* Preview with `PLAN_SEULEMENT=1` on **scratch:lancer**. Then start a new pipeline on `main`
+  and launch there without it, to provision storage and VM: a second click in the same pipeline does not run again the
+  jobs that have passed or failed.
   The OVH policy is installed before Terraform issues an S3 key. The app reads that key from the state at deployment.
   No generated credential is copied into Git, a pipeline artifact or a dotenv report.
 * **scratch:infra** runs a second, refreshed Terraform plan against each state and fails on drift or a provider
@@ -178,7 +180,8 @@ fronts, then restarts the replica and checks recovery. The gateway and Prometheu
 
 Use `PLAN_SEULEMENT=1` on the client's launch job to preview the saved plan. A normal CPU or memory update can apply.
 Deletes, replacements and in-place changes to VM network, datastore or resource pool require review. For a client,
-set `PROD_REPLACE_VM=1` on a new launch after reviewing the plan. Automatic staging has no such override.
+review the plan, then set `PROD_REPLACE_VM=1` on the launch job of a new pipeline. Automatic staging has no
+such override.
 Both launch flags accept only `0`, `1` or unset. An invalid or conflicting launch artifact stops the downstream job.
 The `safeguards` CI job exercises those cases offline using the production scripts and a simulated Terraform CLI.
 

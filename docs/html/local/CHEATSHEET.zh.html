@@ -204,7 +204,7 @@ footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
 </tr>
 <tr>
 <td>带选项启动（<code>PLAN_SEULEMENT=1</code>）</td>
-<td>点击名称 <code>demo:lancer</code>（不是 ▸）› Variables</td>
+<td>点击名称 <code>demo:lancer</code>（不是 ▸）› Variables；只看过计划之后，开一条新的流水线来应用</td>
 <td>5</td>
 </tr>
 <tr>
@@ -415,7 +415,7 @@ python loadtest.py --workers 4 --seconds 60  # 经由网关向 https://demo.loca
 <td><code>demo:infra</code></td>
 <td>Terraform：实验室的服务器、存储桶和数据库</td>
 <td><code>Plan: x to add, y to change, z to destroy</code></td>
-<td>它想销毁某些东西：只有确实需要时才带 <code>PROD_REPLACE_VM=1</code> 重新启动</td>
+<td>它想销毁某些东西：只有确实需要时，才开一条新的流水线，带 <code>PROD_REPLACE_VM=1</code> 启动 <code>demo:lancer</code></td>
 </tr>
 <tr>
 <td><code>demo:socle</code></td>
@@ -597,7 +597,7 @@ python loadtest.py --workers 4 --seconds 60  # 经由网关向 https://demo.loca
 <tr>
 <td><code>demo:infra</code> 变红，计划中有 &quot;destroy&quot;</td>
 <td>这次改动会替换服务器</td>
-<td>读计划；只有确实需要时才带 <code>PROD_REPLACE_VM=1</code> 重新启动</td>
+<td>读计划；只有确实需要时，才开一条新的流水线，带 <code>PROD_REPLACE_VM=1</code> 启动 <code>demo:lancer</code></td>
 </tr>
 <tr>
 <td>ssh 提示 &quot;host key changed&quot;</td>

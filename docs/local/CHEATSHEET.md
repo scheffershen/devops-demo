@@ -70,7 +70,7 @@ Every path starts from the group **App Lab** (http://localhost:8929/app-lab). Ea
 | The e2e report | 📍 … › Build › Pipelines › *#number* › Tests | 4 |
 | What runs where, and who deployed it | 📍 App Lab › deploy › Operate › Environments | 4 |
 | The ▸ button to ship to production | 📍 App Lab › deploy › Build › Pipelines › *#number* (column `prod`) | 5 |
-| Launch with options (`PLAN_SEULEMENT=1`) | click the name `demo:lancer` (not the ▸) › Variables | 5 |
+| Launch with options (`PLAN_SEULEMENT=1`) | click the name `demo:lancer` (not the ▸) › Variables; after a look, a new pipeline to apply | 5 |
 | Start a pipeline by hand | 📍 App Lab › deploy › Build › Pipelines › **New pipeline** | 5 |
 | Terraform's memory | 📍 App Lab › deploy › Operate › Terraform states | 6 |
 | Secrets | 📍 App Lab › deploy › Settings › CI/CD › Variables | 8 |
@@ -217,7 +217,7 @@ What a green `image:build` log looks like:
 | `deploy:staging` | Pulls, migrates, restarts, checks | the last of the 4 titled steps | that step broke; staging may be half updated |
 | `e2e:staging` | Calls the site through the gateway, like a user | Tests tab | read the report; staging is **not** rolled back |
 | `demo:lancer` | Manual: the ▸ that says "now" | the variables it was launched with | — |
-| `demo:infra` | Terraform: the lab's server, bucket and database | `Plan: x to add, y to change, z to destroy` | it wants to destroy something: relaunch with `PROD_REPLACE_VM=1` only if you mean it |
+| `demo:infra` | Terraform: the lab's server, bucket and database | `Plan: x to add, y to change, z to destroy` | it wants to destroy something: only if you mean it, a new pipeline and `demo:lancer` with `PROD_REPLACE_VM=1` |
 | `demo:socle` | Ansible: prepares the server | `PLAY RECAP … changed=` | the task named above the error |
 | `demo:deployer` | Ansible: backup, migrate, start, check | `Back up the database…`, `applied …` | the previous version still serves until the start step |
 
@@ -270,7 +270,7 @@ What a green `image:build` log looks like:
 | `e2e:staging` orange "passed with warnings" | a newer pipeline replaced the pair before the checks | read the checks of the newer pipeline |
 | Staging site answers 503 | its front or back is stopped | http://localhost:8404 shows which line is red; `docker start …` |
 | Browser warns about the certificate | the lab's authority is not trusted | **Advanced ▸ Continue**, or `certutil` (section 3) |
-| `demo:infra` red with "destroy" in the plan | the change would replace the server | read the plan; relaunch with `PROD_REPLACE_VM=1` only if intended |
+| `demo:infra` red with "destroy" in the plan | the change would replace the server | read the plan; only if intended, a new pipeline and `demo:lancer` with `PROD_REPLACE_VM=1` |
 | ssh: "host key changed" | the lab's server was replaced | `ssh-keygen -R "[127.0.0.1]:2222"` |
 | ssh: "bad permissions" | the key file is readable by others | the `icacls` line of section 3 |
 | Production did not change after merging | merging says *what*, not *now* | click ▸ on `demo:lancer` |
