@@ -2,6 +2,8 @@
 
 [English](CLOUD.md) · **中文** · 返回[教程](../local/TUTORIAL.zh.md)
 
+> **⚠️ 尚未在真实的 vSphere、pfSense 或公司 GitLab 上运行过**（2026 年 12 月 22 日）。本指南只有一部分在一台 PC 上检查过：下面的**测试过什么，没测试过什么**一段列出了它们。菜单和消息可能会有小的差别；在把真实的站点交给这些步骤之前，先在坏了也没关系的机器上试一遍。
+
 在实验环境的 PC 上打开 Docker Desktop，你会看到五个组。其中一个是 `applab`，里面是 GitLab 和它的 runner，旁边还有 MinIO 和 MySQL；现在你们公司已经有了真正的 GitLab 和 runner，是按 [OVHcloud vSphere 上的公司 GitLab](GITLAB-VSPHERE.zh.md) 搭建的。本指南让**另外四个组**在 OVHcloud 上各有一个真实的位置：给 `app-gateway` 一台防火墙，给 `app-staging` 一台 VM，给生产环境一台 VM（`app-demo-vm`，里面是 `app-prod-demo`），这两台 VM 上各有一个 MySQL，再加上一个由 OVHcloud 替你运行的存储服务，用来代替 MinIO。网关、一台 VM 和一个模板由你手工搭建。之后由流水线创建其他 VM 并安装站点。这种布局照着一个真实的生产仓库来做：Terraform 创建服务器，每台服务器保留自己的数据库并且每晚备份一次，还有一套监控盯着这一切。你需要 vSphere 指南的两台 VM、那个 GitLab 上的一个管理员账户、OVHcloud 的一个 Public Cloud 项目，以及实验环境里用过的那点 Linux（终端、`ssh`、一个文本编辑器）。
 
 | Docker 显示的 | 它在 OVHcloud 上的位置 | 谁创建它 | 步骤 |
@@ -22,7 +24,7 @@
 
 **怎么读这份指南。** 图是会动的：圆点沿着箭头移动，把过程一遍遍重放。每张图的底部都说明了它的颜色代表什么。一条 **📍 路径** 指出 GitLab、vSphere、pfSense 或 OVHcloud Control Panel 的一个页面。每个命令块都说明它在哪里运行。每一步都以一个**速查**框结束；第 15 步把它们汇总在一页上。
 
-**测试过什么，没测试过什么。** 实验环境的 deploy 仓库是为一个装下一切的 Docker 写的。本指南使用为这种布局准备的第二个仓库 `deploy-cloud`（第 11 步）。在实验环境的 PC 上：这个仓库通过了它自己的检查；Terraform 接受了对 VM 的描述，但一台也没有创建；三个 Ansible playbook 通过了语法检查，但没有在任何机器上运行过；数据库容器和它的备份脚本真正运行过（备份、轮换、一份装着数据的转储）；Prometheus、它的告警规则和 Alertmanager 接受了各自的配置文件。**没有任何东西在 OVHcloud 上运行过**：vSphere 没有，cloud-init 没有，pfSense 没有，Object Storage 没有，VM 之间通过 SSH 使用 Docker 没有，公司 GitLab 上的流水线也没有。vSphere、pfSense 和 Control Panel 的菜单名称会随版本变化。如果某一步在你那里表现不同，先看**每个初学者都会犯的错误**那张表。
+**测试过什么，没测试过什么。** 实验环境的 deploy 仓库是为一个装下一切的 Docker 写的。本指南使用为这种布局准备的第二个仓库 `deploy-cloud`（第 11 步）。在实验环境的 PC 上：这个仓库通过了它自己的检查；Terraform 接受了对 VM 的描述，但一台也没有创建；三个 Ansible playbook 通过了语法检查，但没有在任何机器上运行过；数据库容器和它的备份脚本真正运行过（备份、轮换、一份装着数据的转储）；监控代理把它的数字和日志推送到了一个 Prometheus 和一个 Loki，七条告警规则也都加载了。**没有任何东西在 OVHcloud 上运行过**：vSphere 没有，cloud-init 没有，pfSense 没有，Object Storage 没有，VM 之间通过 SSH 使用 Docker 没有，公司 GitLab 上的流水线也没有。vSphere、pfSense 和 Control Panel 的菜单名称会随版本变化。如果某一步在你那里表现不同，先看**每个初学者都会犯的错误**那张表。
 
 **每一页都会用到的词。** 把它们换成你自己的：
 

@@ -2,6 +2,10 @@
 
 **English** · [中文](CLOUD.zh.md) · Back to [the tutorial](../local/TUTORIAL.md)
 
+> **⚠️ Not yet run on a real vSphere, pfSense or company GitLab** (22 December 2026). Only parts of this guide were
+> checked, on a PC: the paragraph **What was tested, and what was not**, below, lists them. Expect small differences in
+> menus and messages, and try the steps on machines you can afford to lose before you trust them with a real site.
+
 Open Docker Desktop on the lab's PC and you see five groups. One of them, `applab`, held GitLab and its runner, next to
 MinIO and MySQL; your company now has a GitLab and a runner for real, built in
 [A company GitLab on OVHcloud vSphere](GITLAB-VSPHERE.md). This guide gives the **four other groups** a real place on
