@@ -87,6 +87,10 @@ for d in clients/*/; do
   host_ok "$host" || fail "$lab: host '$host' is not a host name (lower case letters, digits, dashes, dots)"
   case "$seen_hosts" in *" $host "*) fail "$lab: host '$host' is already used by another site" ;; esac
   seen_hosts="$seen_hosts$host "
+  # autoscale: on = a scheduled pipeline changes the number of VMs (guide AUTOSCALE-VMS); absent or off = nobody does.
+  autoscale="$(yaml_get "$f" autoscale)"
+  case "$autoscale" in ''|on|off) ;; *) fail "$lab: autoscale '$autoscale' must be on or off" ;; esac
+  if [ "$autoscale" = on ] && [ -z "$several" ]; then fail "$lab: autoscale: on needs vms, min_vms, max_vms and vm_ips"; fi
   if [ -z "$several" ]; then
     server="$(yaml_get "$f" vm_ip)"
     ip_ok "$server" || fail "$lab: vm_ip '$server' is not an IPv4 address"
@@ -112,6 +116,7 @@ for d in clients/*/; do
     [ "$n" = "$max_vms" ] || fail "$lab: vm_ips holds $n address(es): it must hold max_vms ($max_vms), one per VM pfSense lists"
     slots=$VM_SLOTS
     size=", $vms VMs ($min_vms to $max_vms)"
+    if [ "$autoscale" = on ]; then size="$size, autoscale on"; fi
   fi
   number_ok "$(yaml_get "$f" vm_cpu)" 1 || fail "$lab: vm_cpu must be a number, 1 or more"
   number_ok "$(yaml_get "$f" vm_memory_mb)" 2048 || fail "$lab: vm_memory_mb must be 2048 or more"

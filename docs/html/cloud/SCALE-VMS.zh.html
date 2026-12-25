@@ -111,7 +111,7 @@ footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
 <tr>
 <td>谁来改变数量</td>
 <td>你，在 <code>instance.yml</code> 里改，然后 ▸ <code>demo:lancer</code></td>
-<td>一样</td>
+<td>一样；以后如果你愿意，可以交给<a href="AUTOSCALE-VMS.zh.html">一个程序</a></td>
 </tr>
 </tbody>
 </table></div>
@@ -197,7 +197,7 @@ footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
 <li><strong>一个模块。</strong> 每台 VM 都从同一个模板克隆，大小相同、cloud-init 相同；只有名字和地址不同。它们不会彼此走样。</li>
 <li><strong>每台 VM 除了它的副本，里面什么都不保存</strong>：任何一台 VM 都能回答任何访问者。唯一的例外是 <code>app-demo</code>，它保存着数据库。停掉 <code>app-demo</code>，所有 VM 的 back 就都失去了数据库（见<a href="#%E5%9C%A8%E7%9C%9F%E5%AE%9E%E9%A1%B9%E7%9B%AE%E4%B8%AD">在真实项目中</a>）。</li>
 <li><strong>pfSense 把每个位置列出一次</strong>，按最大规模列：<code>max_vms</code> 个地址 × 2 个端口 = 6 个服务器。一个位置如果它的 VM 不存在，或者还没准备好，它的健康检查就会失败，不会分到访问者。数量变化时，pfSense 永远不需要改。</li>
-<li><strong>在下限和上限之间</strong>：<code>1 ≤ min_vms ≤ vms ≤ max_vms</code>。上限 <code>max_vms: 3</code> 是 vSphere 的空间（<code>app-demo</code> 旁边还能放两台 VM）、六个位置，以及一个数据库能承受的连接数。代码最多接受 4（<code>scripts/lib.sh</code> 里的 <code>MAX_VMS=4</code>，由 <code>validate</code> 检查）：那是代码的上界，不是本实验环境的选择。下限（<code>min_vms: 2</code>）保证总有一台 VM 可以停下来；今天只有 <code>validate</code> 读取它，以后的自动扩缩容程序也会遵守它。</li>
+<li><strong>在下限和上限之间</strong>：<code>1 ≤ min_vms ≤ vms ≤ max_vms</code>。上限 <code>max_vms: 3</code> 是 vSphere 的空间（<code>app-demo</code> 旁边还能放两台 VM）、六个位置，以及一个数据库能承受的连接数。代码最多接受 4（<code>scripts/lib.sh</code> 里的 <code>MAX_VMS=4</code>，由 <code>validate</code> 检查）：那是代码的上界，不是本实验环境的选择。下限（<code>min_vms: 2</code>）保证总有一台 VM 可以停下来；<code>validate</code> 会检查它，<a href="AUTOSCALE-VMS.zh.html">自动扩缩容程序</a>也永远不会低于它。</li>
 </ol>
 <blockquote>
 <p><strong>速查 — 第 1 步</strong></p>
@@ -406,7 +406,7 @@ module.instance[1].vsphere_virtual_machine.vm: create
 module.instance[2].vsphere_virtual_machine.vm: create
 Plan only: nothing is applied.
 </code></pre>
-<p>计划后面那两行是计划守卫（<code>scripts/tf-plan-guard.py</code>）输出的：两次创建可以通过；如果有删除，就会在这里停下。<code>app-demo</code> 不在其中：它保持原样。</p>
+<p>计划后面那两行是计划守卫（<code>scripts/tf-plan-guard.py</code>）输出的：两次创建可以通过；如果有删除，就会在这里停下，由人启动的每一次都是这样。<code>app-demo</code> 不在其中：它保持原样。</p>
 <p><strong>更早的 VM 会多出两行。</strong> 你的 <code>app-demo</code> 是在 <code>main.tf</code> 有 <code>count</code> 之前由 Terraform 创建的吗？那么计划和守卫还会说一次它移动了。vSphere 里什么都不变：</p>
 <pre><code class="language-text">  # module.instance.vsphere_virtual_machine.vm has moved to module.instance[0].vsphere_virtual_machine.vm
 module.instance[0].vsphere_virtual_machine.vm: moved from module.instance.vsphere_virtual_machine.vm
@@ -419,7 +419,7 @@ module.instance[0].vsphere_virtual_machine.vm: moved from module.instance.vspher
 <li>🧬 <strong><code>count = var.vms</code></strong>：一个模块，<code>vms</code> 台 VM，名叫 <code>app-demo</code>、<code>app-demo-2</code>、<code>app-demo-3</code></li>
 <li>🔀 <strong><code>moved</code></strong>：在有 <code>count</code> 之前创建的 VM 成为 0 号，不受影响；更新的 VM 本来就是 0 号</li>
 <li>👀 <strong>预览</strong>：带 <code>PLAN_SEULEMENT=1</code> 的 ▸ <code>demo:lancer</code> → <code>Plan: 2 to add, 0 to change, 0 to destroy.</code></li>
-<li>✅ <strong>记住</strong>：计划里有删除，作业就会停下；这里永远不要用 <code>PROD_REPLACE_VM=1</code> 去回应它</li>
+<li>✅ <strong>记住</strong>：计划里有删除，你的启动就会停下；这里永远不要用 <code>PROD_REPLACE_VM=1</code> 去回应它</li>
 </ul>
 </blockquote>
 <hr />
@@ -566,12 +566,13 @@ closed
 </tr>
 </tbody>
 </table></div>
-<p><strong>移除一台 VM。</strong> 调低 <code>vms</code> 会销毁编号最大的 VM，先是 <code>app-demo-3</code>，永远不会是 <code>app-demo</code>。计划守卫今天会拦下任何删除，和以往一样。<code>app-demo</code> 以外的 VM 什么都不保存，所以失去它不会丢数据，但它当时的访问者会遇到错误，直到健康检查把它排除。计划中的移除怎样才能通过（一次明确的批准，一段先让它的位置排空的等待），留给自动扩缩容程序的指南决定。在那之前，唯一的办法是审阅过的计划加上 <code>PROD_REPLACE_VM=1</code>，而且只用于 <code>app-demo</code> 以外的 VM。</p>
+<p><strong>移除一台 VM。</strong> 调低 <code>vms</code> 会销毁编号最大的 VM，先是 <code>app-demo-3</code>，永远不会是 <code>app-demo</code>。对由人启动的作业，计划守卫会拦下任何删除。<code>app-demo</code> 以外的 VM 什么都不保存，所以失去它不会丢数据，但它当时的访问者会遇到错误，直到健康检查把它排除。只有一种移除能通过守卫：自动扩缩容程序的移除，它只移除最新的那台，一次一台，并且先把它排空（<a href="AUTOSCALE-VMS.zh.html">在 vSphere 上自动扩缩容</a>第 7 步）。手动的话，唯一的办法是审阅过的计划加上 <code>PROD_REPLACE_VM=1</code>，而且只用于 <code>app-demo</code> 以外的 VM。</p>
+<p><strong>有了 <code>autoscale: on</code></strong>，<code>vms</code> 不再是 VM 的数量，只是它的起点：请先读那篇指南。</p>
 <blockquote>
 <p><strong>速查 — 第 8 步</strong></p>
 <ul>
 <li>➕ <strong>更多</strong>：把 <code>vms</code> 调高，最多到 <code>max_vms</code>；pfSense 不变</li>
-<li>➖ <strong>更少</strong>：计划会删除编号最大的那台；守卫会拦下</li>
+<li>➖ <strong>更少</strong>：计划会删除编号最大的那台；守卫会拦下，除非是自动扩缩容程序要求的</li>
 <li>✅ <strong>记住</strong>：永远不要把 <code>vms</code> 调到 <code>min_vms</code> 以下；<code>validate</code> 会拒绝</li>
 </ul>
 </blockquote>
@@ -778,7 +779,7 @@ closed
 <td>站点永远不会同时失去所有副本</td>
 </tr>
 <tr>
-<td>你选定 <code>vms</code>，然后点击</td>
+<td>你选定 <code>vms</code>，然后点击；或者每十分钟一条<a href="AUTOSCALE-VMS.zh.html">定时流水线</a></td>
 <td>负载均衡器后面的自动扩缩容组根据测量值增减 VM，在最小值和最大值之间</td>
 <td>夜里没有人盯着负载</td>
 </tr>

@@ -23,7 +23,7 @@ reach it over the private network. You need no new tool: the code is in `repos/d
 | pfSense's backend `demo` | four servers: `10.10.0.30`, ports `3000` to `3003` | six servers: two ports, `3000` and `3001`, of each of the three addresses |
 | Copies of the front and of the back | two, on one VM | two on **each** VM: six of each |
 | The database `app_demo` | on `app-demo`, reached as `mysql` | still on `app-demo` only; the other VMs' backs reach `10.10.0.30:3306`, which only they may open |
-| Who changes the number | you, in `instance.yml`, then ▸ `demo:lancer` | the same |
+| Who changes the number | you, in `instance.yml`, then ▸ `demo:lancer` | the same; later, if you want, [a program](AUTOSCALE-VMS.md) |
 
 **What was decided** (21 December 2026):
 
@@ -71,7 +71,7 @@ Four rules follow from the plan:
 4. **Between a floor and a ceiling**: `1 ≤ min_vms ≤ vms ≤ max_vms`. The ceiling, `max_vms: 3`, is the vSphere's room
    (two VMs beside `app-demo`), the six places and the connections one database can take. The code accepts up to 4
    (`MAX_VMS=4` in `scripts/lib.sh`, which `validate` checks): that is its upper bound, not this lab's choice. The
-   floor (`min_vms: 2`) keeps a VM free to stop; today only `validate` reads it, a later autoscaler will respect it too.
+   floor (`min_vms: 2`) keeps a VM free to stop; `validate` checks it, and [the autoscaler](AUTOSCALE-VMS.md) never goes below it.
 
 > **Cheatsheet — step 1**
 > - 🖥️ **Three VMs, the ceiling:** `app-demo` `.30`, `app-demo-2` `.32`, `app-demo-3` `.33`
@@ -268,7 +268,7 @@ Plan only: nothing is applied.
 ```
 
 The two lines after the plan are the plan guard's (`scripts/tf-plan-guard.py`): two creates pass; a delete would stop
-here. `app-demo` is not among them: it stays as it is.
+here, as in every launch a person makes. `app-demo` is not among them: it stays as it is.
 
 **An older VM prints two lines more.** Did Terraform make your `app-demo` before `main.tf` had its `count`? Then the
 plan and the guard also say, once, that it moved. Nothing changes in vSphere:
@@ -290,7 +290,7 @@ changes, nothing in vSphere), and the plans after it are empty again. The output
 > - 🧬 **`count = var.vms`:** one module, `vms` VMs, named `app-demo`, `app-demo-2`, `app-demo-3`
 > - 🔀 **`moved`:** a VM made before `count` becomes number 0, untouched; a newer one is number 0 already
 > - 👀 **Preview:** ▸ `demo:lancer` with `PLAN_SEULEMENT=1` → `Plan: 2 to add, 0 to change, 0 to destroy.`
-> - ✅ **Remember:** a delete in the plan stops the job; never answer it with `PROD_REPLACE_VM=1` here
+> - ✅ **Remember:** a delete in the plan stops your launch; never answer it with `PROD_REPLACE_VM=1` here
 
 ---
 
@@ -434,14 +434,17 @@ for a password, or times out: the block above is missing or has a typo.
 | Back to one VM | not covered: the database's port and `vm_ips` stay as they are | — | — |
 
 **Removing a VM.** A lower `vms` destroys the VM of the highest number, `app-demo-3` first, never `app-demo`. The
-plan guard stops every delete today, as it always has. A VM other than `app-demo` keeps nothing, so losing it loses no
-data, but its visitors of the moment would get errors until the health check takes it out. How a planned removal
-passes (an explicit approval, a pause that lets its place drain first) is left to the autoscaler's guide. Until then,
-the only way is a reviewed plan and `PROD_REPLACE_VM=1`, and only for a VM other than `app-demo`.
+plan guard stops every delete in a launch made by a person. A VM other than `app-demo` keeps nothing, so losing it loses
+no data, but its visitors of the moment would get errors until the health check takes it out. One removal passes the
+guard: the autoscaler's, which takes the newest VM only, one at a time, and empties it first
+([Autoscaling on vSphere](AUTOSCALE-VMS.md), Step 7). By hand, the only way is a reviewed plan and `PROD_REPLACE_VM=1`,
+and only for a VM other than `app-demo`.
+
+**With `autoscale: on`**, `vms` is no longer the number of VMs, only where it starts: read that guide first.
 
 > **Cheatsheet — step 8**
 > - ➕ **More:** raise `vms` up to `max_vms`; pfSense unchanged
-> - ➖ **Fewer:** the plan deletes the highest number; the guard stops it
+> - ➖ **Fewer:** the plan deletes the highest number; the guard stops it, unless the autoscaler asked
 > - ✅ **Remember:** never lower `vms` below `min_vms`; `validate` refuses it
 
 ---
@@ -536,7 +539,7 @@ and for a VM not ready yet; every time.
 | The database on `app-demo`, beside the copies | The database on a server of its own, or a managed one, with a replica | Then any VM can stop, `app-demo` included |
 | pfSense lists six places by hand | The load balancer is told by the pipeline (an API, or service discovery) which VMs exist | No list to keep in step |
 | The three VMs are deployed at once | One VM at a time (a rolling update), its place drained first | The site never loses all its copies together |
-| You choose `vms`, then click | An autoscaling group behind a load balancer adds and removes VMs from a measure, between a minimum and a maximum | Nobody watches the load at night |
+| You choose `vms`, then click; or [a scheduled pipeline](AUTOSCALE-VMS.md) every ten minutes | An autoscaling group behind a load balancer adds and removes VMs from a measure, between a minimum and a maximum | Nobody watches the load at night |
 | A fresh VM installs Docker and pulls the images | A template that already holds them | Minutes become seconds |
 | `count`: VMs numbered 0, 1, 2 | `for_each` with a name per VM | Removing one in the middle renumbers nothing |
 

@@ -1,0 +1,49 @@
+rule_files:
+  - ../../compose/ops/prometheus/rules/hosts.yml
+  - ../../compose/ops/prometheus/rules/replicas.yml
+evaluation_interval: 30s
+tests:
+  # Two VMs of a lab stop sending at the same moment, after two minutes. The first VM of the lab still says that
+  # app-demo-3 must not be there (the autoscaler removed it) and that app-demo-2 must: only app-demo-2 raises alerts.
+  # A VM of another lab, never listed, falls silent too: as before, it raises one.
+  - interval: 30s
+    input_series:
+      - series: 'node_boot_time_seconds{job="node",host="app-demo"}'
+        values: '1x60'
+      - series: 'node_boot_time_seconds{job="node",host="app-demo-2"}'
+        values: '1x4 _x56'
+      - series: 'node_boot_time_seconds{job="node",host="app-demo-3"}'
+        values: '1x4 _x56'
+      - series: 'node_boot_time_seconds{job="node",host="app-scratch"}'
+        values: '1x4 _x56'
+      - series: 'app_vm_expected{job="node",host="app-demo",vm="app-demo"}'
+        values: '1x60'
+      - series: 'app_vm_expected{job="node",host="app-demo",vm="app-demo-2"}'
+        values: '1x60'
+      - series: 'app_vm_expected{job="node",host="app-demo",vm="app-demo-3"}'
+        values: '1x4 0x56'
+      # Their last snapshot was at 0 s: three minutes later it is old, while the last numbers still count for five.
+      - series: 'app_replicas_expected{job="node",host="app-demo-2",project="app-prod-demo",service="front"}'
+        values: '2x4 _x56'
+      - series: 'app_replicas_expected{job="node",host="app-demo-3",project="app-prod-demo",service="front"}'
+        values: '2x4 _x56'
+      - series: 'app_replica_collection_timestamp_seconds{job="node",host="app-demo-2",project="app-prod-demo"}'
+        values: '0x4 _x56'
+      - series: 'app_replica_collection_timestamp_seconds{job="node",host="app-demo-3",project="app-prod-demo"}'
+        values: '0x4 _x56'
+    promql_expr_test:
+      - expr: count by (host) (ALERTS{alertname="AppReplicaCollectionStale",alertstate="firing"})
+        eval_time: 5m
+        exp_samples:
+          - labels: '{host="app-demo-2"}'
+            value: 1
+      - expr: count by (host) (ALERTS{alertname="HostSilent",alertstate="firing"})
+        eval_time: 6m
+        exp_samples: []
+      - expr: count by (host) (ALERTS{alertname="HostSilent",alertstate="firing"})
+        eval_time: 15m
+        exp_samples:
+          - labels: '{host="app-demo-2"}'
+            value: 1
+          - labels: '{host="app-scratch"}'
+            value: 1

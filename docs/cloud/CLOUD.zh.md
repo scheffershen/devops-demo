@@ -744,7 +744,7 @@ app-agent-alloy-1       Up 4 minutes
 | --- | --- |
 | `SiteDown` | 某个站点已经 2 分钟没有响应 |
 | `CertificateExpiresSoon` | 某张证书剩下不到 14 天 |
-| `HostSilent` | 某台 VM 已经 5 分钟什么都没发来 |
+| `HostSilent` | 某台 VM 已经 5 分钟什么都没发来（[自动扩缩容程序](AUTOSCALE-VMS.zh.md)移除的除外） |
 | `DiskAlmostFull`、`MemoryAlmostFull` | 某块磁盘用了超过 85 %，或内存用了超过 90 %，持续 10 分钟 |
 | `BackupFailed`、`BackupTooOld` | 最近一次每晚备份失败了，或者 36 小时内没有备份运行过 |
 
@@ -796,7 +796,7 @@ app-agent-alloy-1       Up 4 minutes
 | `docker exec applab-minio mc …` | Control Panel，或任何一个 S3 客户端 |
 | 一个新实验室（[deploy 仓库](../local/DEPLOY.zh.md)，第 8 步） | 还要：给它的 VM 一个地址、一个存储桶和一个 S3 用户、把它的访问密钥写进 `site.env`、在 pfSense 中加一条路由，然后 ▸ `ops:apply` |
 
-**没有搬过来的。** `autoscale.py` 和 `loadtest.py` 要和实验环境自己的网关容器及其状态页通信：它们没有被改造。开发环境的那组容器（[开发环境](../local/DEV.zh.md)）留在你的 PC 上，和一个本地的实验环境在一起。
+**没有搬过来的。** `autoscale.py` 和 `loadtest.py` 要和实验环境自己的网关容器及其状态页通信：它们没有被改造。VM 的自动扩缩容是另一个程序，有[自己的指南](AUTOSCALE-VMS.zh.md)。开发环境的那组容器（[开发环境](../local/DEV.zh.md)）留在你的 PC 上，和一个本地的实验环境在一起。
 
 **哪些有备份，哪些没有**：
 
@@ -872,7 +872,8 @@ sudo sh -c 'gzip -dc /srv/app-mysql/backups/daily/<file>.sql.gz | docker exec -i
 由你决定：`clients/demo/instance.yml` 里的 `replicas` 说明 `demo:deployer` 启动多少个 front 副本和 back 副本，没有任何东西会自动改变它。
 在唯一一台 VM `prod` 上增加副本，它们共享这台 VM 的 CPU 和内存；要更多处理能力，就要更多 VM。
 [在 vSphere 上扩容：一个站点用更多 VM](SCALE-VMS.zh.md) 让生产环境在同一个 pfSense 后端后面拥有三台 VM，
-使用 `vms`、`min_vms`、`max_vms` 和 `vm_ips` 这几个键（已写好，尚未在真实的 vSphere 上运行过）。
+使用 `vms`、`min_vms`、`max_vms` 和 `vm_ips` 这几个键。然后，[在 vSphere 上自动扩缩容](AUTOSCALE-VMS.zh.md) 让一条定时流水线
+随负载改变 VM 的数量，只对写了 `autoscale: on` 的实验室生效。两者都已写好，尚未在真实的 vSphere 上运行过。
 
 ---
 

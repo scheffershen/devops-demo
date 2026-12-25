@@ -1,6 +1,7 @@
 # Jobs of ONE lab, included once per lab by .gitlab-ci.yml (include: local: ci/labo.yml, inputs: lab: <lab>).
 # Column "prod": the button <lab>:lancer, the ONLY manual job of the chain.
 # Column "prod:<lab>": <lab>:infra -> <lab>:socle -> <lab>:deployer, which start by themselves after <lab>:lancer (needs:).
+# In a scheduled pipeline with the variable AUTOSCALE=<lab>, <lab>:autoscale takes the button's place (guide AUTOSCALE-VMS).
 # Options of <lab>:lancer ("Run job with variables"):
 #   PLAN_SEULEMENT=1   infra shows the Terraform plan and applies nothing; socle and deployer do nothing
 #   PROD_REPLACE_VM=1  accepts a reviewed delete/replacement or in-place network, datastore or resource-pool change
@@ -27,40 +28,64 @@ $[[ inputs.lab ]]:lancer:
   extends: .labo-$[[ inputs.lab ]]
   stage: prod
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE != "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE != "merge_request_event" && $CI_PIPELINE_SOURCE != "schedule"'
       when: manual
       allow_failure: true
   script:
     - apk add --no-cache docker-cli docker-cli-compose >/dev/null
     - sh scripts/validate.sh
     - terraform -chdir=terraform fmt -check -recursive
-    - ANSIBLE_CONFIG=ansible/ansible.cfg ansible-playbook --syntax-check -i localhost, ansible/socle.yml ansible/deployer.yml ansible/ops.yml
+    - ANSIBLE_CONFIG=ansible/ansible.cfg ansible-playbook --syntax-check -i localhost, ansible/socle.yml ansible/deployer.yml ansible/drain.yml ansible/ops.yml
     - sh scripts/lancer-mode.sh "$[[ inputs.lab ]]"
   artifacts:
     paths: [lancer.env]
     expire_in: 7 days
 
+# Decides how many VMs the lab runs, and writes lancer.env as <lab>:lancer does. --target: % busy one VM should carry;
+# --cooldown: minutes of low load before a VM is removed. A lab without `autoscale: on` in its instance.yml: nothing.
+$[[ inputs.lab ]]:autoscale:
+  extends: .labo-$[[ inputs.lab ]]
+  stage: prod
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE == "schedule" && $AUTOSCALE == "$[[ inputs.lab ]]"'
+  script:
+    - python3 scripts/autoscale-vms.py "$[[ inputs.lab ]]" --target 60 --cooldown 30
+  artifacts:
+    paths: [lancer.env]
+    expire_in: 1 day
+
+# After the button, or after the autoscaler of this very lab: never in another lab's schedule.
 .chaine-$[[ inputs.lab ]]:
   extends: .labo-$[[ inputs.lab ]]
   stage: prod:$[[ inputs.lab ]]
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE != "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE != "merge_request_event" && $CI_PIPELINE_SOURCE != "schedule"'
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE == "schedule" && $AUTOSCALE == "$[[ inputs.lab ]]"'
 
 $[[ inputs.lab ]]:infra:
   extends: .chaine-$[[ inputs.lab ]]
-  needs: ["$[[ inputs.lab ]]:lancer"]
+  # A pipeline has one of the two, never both: the file lancer.env comes from the one it has.
+  needs:
+    - {job: "$[[ inputs.lab ]]:lancer", optional: true}
+    - {job: "$[[ inputs.lab ]]:autoscale", optional: true}
   script:
     - sh scripts/prod-chaine.sh "$[[ inputs.lab ]]" infra
 
 $[[ inputs.lab ]]:socle:
   extends: .chaine-$[[ inputs.lab ]]
-  needs: ["$[[ inputs.lab ]]:infra", "$[[ inputs.lab ]]:lancer"]
+  needs:
+    - "$[[ inputs.lab ]]:infra"
+    - {job: "$[[ inputs.lab ]]:lancer", optional: true}
+    - {job: "$[[ inputs.lab ]]:autoscale", optional: true}
   script:
     - sh scripts/prod-chaine.sh "$[[ inputs.lab ]]" socle
 
 $[[ inputs.lab ]]:deployer:
   extends: .chaine-$[[ inputs.lab ]]
-  needs: ["$[[ inputs.lab ]]:socle", "$[[ inputs.lab ]]:lancer"]
+  needs:
+    - "$[[ inputs.lab ]]:socle"
+    - {job: "$[[ inputs.lab ]]:lancer", optional: true}
+    - {job: "$[[ inputs.lab ]]:autoscale", optional: true}
   environment:
     name: prod-$[[ inputs.lab ]]
     action: start

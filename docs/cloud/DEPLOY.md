@@ -621,7 +621,9 @@ The job does not write on `main` itself. `validate` runs on the merge request, a
 
 ## Step 13 — A lab's button: `ci/labo.yml`, `prod-chaine.sh`, `deployer.yml`
 
-Staging follows `main` by itself. A lab changes only when a person clicks.
+Staging follows `main` by itself. A lab changes only when a person clicks. One exception, off unless its `instance.yml`
+says `autoscale: on`: a scheduled pipeline may change its number of VMs, with a fifth job, `demo:autoscale`, in the
+button's place ([Autoscaling on vSphere](AUTOSCALE-VMS.md)).
 
 ### `ci/labo.yml`: four jobs from one template
 

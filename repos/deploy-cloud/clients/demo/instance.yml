@@ -24,3 +24,6 @@ max_replicas: 4
 # min_vms: 2
 # max_vms: 3
 # vm_ips: 10.10.0.30 10.10.0.32 10.10.0.33
+# Then, only once those VMs run (the guide AUTOSCALE-VMS, devops-lab/docs/cloud/AUTOSCALE-VMS.md): a scheduled pipeline
+# changes their number between min_vms and max_vms, and `vms` is only where it starts. Absent or off: only you change it.
+# autoscale: on

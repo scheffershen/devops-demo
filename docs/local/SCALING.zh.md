@@ -294,15 +294,15 @@ python loadtest.py --workers 4 --seconds 60
 | 在你 PC 上的实验环境中 | 在 vSphere 上 |
 | --- | --- |
 | 网关为每个实验室准备了 8 个位置：`max_replicas` 最多为 8 | pfSense 的后端 `demo` 认识 4 台服务器，即 VM 的端口 `3000` 到 `3003`：`validate` 拒绝超过 4 |
-| `autoscale.py` 在有负载时增加和删除副本 | **没有任何东西会自动扩缩容。** 无论负载如何，生产环境保持上一次部署的副本数 |
+| `autoscale.py` 在有负载时增加和删除副本 | **每台 VM 上的副本数从不自动改变。** 能跟随负载变化的是 VM 的数量：[在 vSphere 上自动扩缩容](../cloud/AUTOSCALE-VMS.zh.md)（已写好，尚未在真实的 vSphere 上运行过） |
 | 状态页：http://localhost:8404 | pfSense，📍 **Services › HAProxy › Stats** |
 
-`autoscale.py` 没有搬过去：它读取实验环境网关的状态页，并经过这个网关的 `2222` 端口到达 VM，而在那里这两样都不存在。要改变副本数，编辑 `replicas`，通过一个合并请求提交，然后点击 ▸ `demo:lancer`。所有副本共享唯一一台 VM `prod` 的 CPU 和内存，所以第 1 步的选择仍然成立：在那里，真正的处理能力来自更多的 VM，而不是更多的副本。完整的说明见该指南的[扩缩容](../cloud/CLOUD.zh.md#扩缩容副本数由谁决定)。
+`autoscale.py` 没有搬过去：它读取实验环境网关的状态页，并经过这个网关的 `2222` 端口到达 VM，而在那里这两样都不存在。要改变副本数，编辑 `replicas`，通过一个合并请求提交，然后点击 ▸ `demo:lancer`。所有副本共享唯一一台 VM `prod` 的 CPU 和内存，所以第 1 步的选择仍然成立：在那里，真正的处理能力来自更多的 VM，而不是更多的副本：先用[在 vSphere 上扩容](../cloud/SCALE-VMS.zh.md)手动增加，再按上面提到的指南交给程序。完整的说明见该指南的[扩缩容](../cloud/CLOUD.zh.md#扩缩容副本数由谁决定)。
 
 > **速查 — 在 vSphere 上**
 > - 🔢 **同样的副本**：`instance.yml` 中的 `replicas`，由 `demo:deployer` 设置
 > - 🧱 **上限**：4，即 pfSense 认识的端口 `3000` 到 `3003`
-> - 🚫 **没有自动扩缩容程序**：手动改变副本数，然后 ▸ `demo:lancer`
+> - 🚫 **没有增减副本的自动扩缩容程序**：手动改变副本数，然后 ▸ `demo:lancer`；VM 的数量可以有
 > - ✅ **记住**：副本共享一台 VM；更强的处理能力意味着更多的 VM
 
 ---

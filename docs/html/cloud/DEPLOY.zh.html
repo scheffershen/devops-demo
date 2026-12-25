@@ -1609,7 +1609,7 @@ back: sha-d07c2d11
 </blockquote>
 <hr />
 <h2 id="第-13-步--实验室的按钮cilaboymlprod-chaineshdeployeryml">第 13 步 — 实验室的按钮：<code>ci/labo.yml</code>、<code>prod-chaine.sh</code>、<code>deployer.yml</code></h2>
-<p>预发布环境自动跟随 <code>main</code>。实验室只有在有人点击时才会变化。</p>
+<p>预发布环境自动跟随 <code>main</code>。实验室只有在有人点击时才会变化。只有一个例外，而且除非 <code>instance.yml</code> 写了 <code>autoscale: on</code>，否则是关闭的：一条定时流水线可以改变它的虚拟机数量，由第五个作业 <code>demo:autoscale</code> 代替按钮（<a href="AUTOSCALE-VMS.zh.html">在 vSphere 上自动扩缩容</a>）。</p>
 <h3 id="cilaboyml一个模板生成四个作业"><code>ci/labo.yml</code>：一个模板生成四个作业</h3>
 <p>这个文件为每个实验室包含一次。凡是写着 <code>$[[ inputs.lab ]]</code> 的地方，GitLab 都写入实验室的名称：使用 <code>lab: demo</code> 时，作业就是 <code>demo:lancer</code>、<code>demo:infra</code>、<code>demo:socle</code> 和 <code>demo:deployer</code>。70 行。</p>
 <div class="table"><table>

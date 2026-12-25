@@ -1255,7 +1255,7 @@ app-agent-alloy-1       Up 4 minutes
 </tr>
 <tr>
 <td><code>HostSilent</code></td>
-<td>某台 VM 已经 5 分钟什么都没发来</td>
+<td>某台 VM 已经 5 分钟什么都没发来（<a href="AUTOSCALE-VMS.zh.html">自动扩缩容程序</a>移除的除外）</td>
 </tr>
 <tr>
 <td><code>DiskAlmostFull</code>、<code>MemoryAlmostFull</code></td>
@@ -1396,7 +1396,7 @@ app-agent-alloy-1       Up 4 minutes
 </tr>
 </tbody>
 </table></div>
-<p><strong>没有搬过来的。</strong> <code>autoscale.py</code> 和 <code>loadtest.py</code> 要和实验环境自己的网关容器及其状态页通信：它们没有被改造。开发环境的那组容器（<a href="../local/DEV.zh.html">开发环境</a>）留在你的 PC 上，和一个本地的实验环境在一起。</p>
+<p><strong>没有搬过来的。</strong> <code>autoscale.py</code> 和 <code>loadtest.py</code> 要和实验环境自己的网关容器及其状态页通信：它们没有被改造。VM 的自动扩缩容是另一个程序，有<a href="AUTOSCALE-VMS.zh.html">自己的指南</a>。开发环境的那组容器（<a href="../local/DEV.zh.html">开发环境</a>）留在你的 PC 上，和一个本地的实验环境在一起。</p>
 <p><strong>哪些有备份，哪些没有</strong>：</p>
 <div class="table"><table>
 <thead>
@@ -1546,7 +1546,8 @@ sudo sh -c 'gzip -dc /srv/app-mysql/backups/daily/&lt;file&gt;.sql.gz | docker e
 <p>由你决定：<code>clients/demo/instance.yml</code> 里的 <code>replicas</code> 说明 <code>demo:deployer</code> 启动多少个 front 副本和 back 副本，没有任何东西会自动改变它。
 在唯一一台 VM <code>prod</code> 上增加副本，它们共享这台 VM 的 CPU 和内存；要更多处理能力，就要更多 VM。
 <a href="SCALE-VMS.zh.html">在 vSphere 上扩容：一个站点用更多 VM</a> 让生产环境在同一个 pfSense 后端后面拥有三台 VM，
-使用 <code>vms</code>、<code>min_vms</code>、<code>max_vms</code> 和 <code>vm_ips</code> 这几个键（已写好，尚未在真实的 vSphere 上运行过）。</p>
+使用 <code>vms</code>、<code>min_vms</code>、<code>max_vms</code> 和 <code>vm_ips</code> 这几个键。然后，<a href="AUTOSCALE-VMS.zh.html">在 vSphere 上自动扩缩容</a> 让一条定时流水线
+随负载改变 VM 的数量，只对写了 <code>autoscale: on</code> 的实验室生效。两者都已写好，尚未在真实的 vSphere 上运行过。</p>
 <hr />
 <h2 id="术语">术语</h2>
 <div class="table"><table>

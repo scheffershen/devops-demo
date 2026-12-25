@@ -5,6 +5,7 @@
 # A lab with several VMs (guide SCALE-VMS) runs it on all of them at once and adds two variables: db_host, the address
 # of the VM that keeps the lab's database (the first), and db_clients, the addresses of the lab's other places, comma
 # separated. The database, its backups and its published port are on that VM only.
+# With `autoscale: on` (guide AUTOSCALE-VMS), one more: vms_expected, which places must hold a VM (app-demo:1,app-demo-3:0).
 - name: Socle of a VM
   hosts: all
   become: true
@@ -110,6 +111,21 @@
 
     - name: Monitor the front and back replicas on this VM
       ansible.builtin.import_tasks: tasks/replica-metrics.yml
+
+    # After the agents have started: a VM made again is expected from the moment it reports, not before. The alert
+    # HostSilent and its neighbour AppReplicaCollectionStale leave alone a VM whose number here is 0: removed on purpose.
+    - name: Tell the monitoring which of the lab's VMs must be there
+      ansible.builtin.template:
+        src: templates/vms-expected.prom.j2
+        dest: /var/lib/app-metrics/vms-expected.prom
+        mode: "0644"
+      when: vms_expected is defined and db_here | bool
+
+    - name: Or let it watch every VM, when no autoscaler removes any
+      ansible.builtin.file:
+        path: /var/lib/app-metrics/vms-expected.prom
+        state: absent
+      when: vms_expected is not defined
 
     - name: Report
       ansible.builtin.debug:

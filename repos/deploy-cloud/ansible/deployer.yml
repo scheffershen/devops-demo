@@ -7,6 +7,8 @@
 # A lab with several VMs (guide SCALE-VMS) runs it on all of them at once and adds db_host (the first VM's address,
 # where the database is) and front_ports (3000-3001): the backup and the migrations run there only, before any VM
 # starts the new release; the other VMs' backs reach that database at db_host.
+# With `autoscale: on` (guide AUTOSCALE-VMS), two more: launched_settings, a fingerprint of what this launch sends, and
+# launched_at, its time.
 # The secret key of the lab's S3 user comes from the environment (S3_SECRET_KEY), like the database password.
 # Secrets (registry token, database passwords) are read from the job's environment, never passed on the command line.
 - name: Deploy a release on a lab VM
@@ -128,6 +130,17 @@
       register: db_health
       changed_when: false
       when: has_migrations | bool
+
+    # The autoscaler starts this chain by itself only while the repo still says what was launched last: a release or a
+    # setting merged since then waits for a person. Everything above has passed: this launch is the last one.
+    - name: Remember what this launch sent
+      ansible.builtin.copy:
+        dest: /var/lib/app-metrics/launched.prom
+        mode: "0644"
+        content: |
+          # TYPE app_lab_launched gauge
+          app_lab_launched{lab="{{ lab }}",settings="{{ launched_settings }}"} {{ launched_at }}
+      when: launched_settings is defined and db_here | bool
 
     - name: Report
       ansible.builtin.debug:

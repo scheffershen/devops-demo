@@ -553,7 +553,7 @@ groups:
 | --- | --- | --- | --- |
 | `SiteDown`（`sites.yml`） | `probe_success == 0`：访问失败 | 2m | critical |
 | `CertificateExpiresSoon`（`sites.yml`） | `(证书过期时间 − 现在) / 86400 < 14`：不到 14 天 | 1h | warning |
-| `HostSilent`（`hosts.yml`） | 过去 24 小时见过的 `host`，`unless` 现在见到的：代理不再发送 | 3m | critical |
+| `HostSilent`（`hosts.yml`） | 过去 24 小时见过的 `host`，`unless` 现在见到的：代理不再发送。第二个 `unless` 排除[自动扩缩容程序](AUTOSCALE-VMS.zh.md)移除的 VM | 3m | critical |
 | `DiskAlmostFull`（`hosts.yml`） | `ext4` 或 `xfs` 磁盘使用超过 85 % | 10m | warning |
 | `MemoryAlmostFull`（`hosts.yml`） | 内存使用超过 90 % | 10m | warning |
 | `BackupFailed`（`backups.yml`） | `app_db_backup_last_run_success{kind="daily"} == 0` | 5m | critical |

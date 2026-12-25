@@ -566,7 +566,7 @@ groups:
 | --- | --- | --- | --- |
 | `SiteDown` (`sites.yml`) | `probe_success == 0`: the visit failed | 2m | critical |
 | `CertificateExpiresSoon` (`sites.yml`) | `(cert expiry − now) / 86400 < 14`: fewer than 14 days | 1h | warning |
-| `HostSilent` (`hosts.yml`) | a `host` seen in the last 24 h `unless` seen now: the agent stopped sending | 3m | critical |
+| `HostSilent` (`hosts.yml`) | a `host` seen in the last 24 h `unless` seen now: the agent stopped sending. A second `unless` leaves out a VM [the autoscaler](AUTOSCALE-VMS.md) removed | 3m | critical |
 | `DiskAlmostFull` (`hosts.yml`) | more than 85 % of an `ext4` or `xfs` disk used | 10m | warning |
 | `MemoryAlmostFull` (`hosts.yml`) | more than 90 % of the memory used | 10m | warning |
 | `BackupFailed` (`backups.yml`) | `app_db_backup_last_run_success{kind="daily"} == 0` | 5m | critical |

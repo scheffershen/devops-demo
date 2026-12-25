@@ -1,0 +1,77 @@
+# Empties one VM of a lab before Terraform removes it (guide AUTOSCALE-VMS). Run by the job <lab>:infra, between the plan
+# guard and the apply, on that VM only: pfSense is not touched, the VM's own firewall turns it away.
+#   door=closed   no new connection from pfSense: its health check gets no answer, it marks the VM's places DOWN and
+#                 sends them no new visitor; the requests already open finish, for 60 seconds at most
+#   door=open     the VM takes visitors again: the apply failed, the VM stays
+# The usual rules, /etc/app-lab-site.nft, are never changed: a restart of the VM, the next run of socle.yml, or a timer
+# after 15 minutes, opens the door again. So a job that is cancelled half way never leaves a VM closed for good.
+# Its limit: the door closes to pfSense's health check and to visitors at the same moment. Until its third failed knock,
+# a few seconds, pfSense still sends this VM its share of the new visitors, and those wait.
+# Variables (-e): door, db_host (the VM that keeps the database: never this one), ops_ip, gateway_ip.
+- name: Drain a VM that leaves
+  hosts: all
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: Ask the VM its name
+      ansible.builtin.command: hostname
+      register: own_name
+      changed_when: false
+
+    - name: Refuse the wrong machine, and the one that keeps the database
+      ansible.builtin.assert:
+        that:
+          - door in ['closed', 'open']
+          - own_name.stdout == inventory_hostname
+          - ansible_host != db_host
+        fail_msg: "{{ ansible_host }} calls itself {{ own_name.stdout }}: it is not a VM to drain."
+
+    - name: Close the door, then wait for the open requests
+      when: door == 'closed'
+      block:
+        - name: Write the rules of a VM that leaves
+          ansible.builtin.template:
+            src: templates/site-firewall.nft.j2
+            dest: /run/app-lab-drain.nft
+            owner: root
+            group: root
+            mode: "0600"
+            validate: /usr/sbin/nft --check --file %s
+          vars:
+            draining: true
+            db_here: false
+
+        - name: Forget the timer of an earlier attempt
+          ansible.builtin.command: systemctl stop app-lab-drain-end.timer
+          changed_when: false
+          failed_when: false
+
+        - name: Open the door by itself in 15 minutes, if the VM is still there
+          ansible.builtin.command: >-
+            systemd-run --collect --unit=app-lab-drain-end --on-active=15min
+            /usr/bin/systemctl reload app-lab-site-firewall.service
+
+        - name: Refuse new connections from pfSense
+          ansible.builtin.command: /usr/sbin/nft -f /run/app-lab-drain.nft
+
+        - name: Wait until pfSense has seen it, and the open requests are done
+          ansible.builtin.script: ../scripts/drain-wait.sh {{ gateway_ip }}
+          register: drained
+          changed_when: false
+
+        - name: Report
+          ansible.builtin.debug:
+            msg: "{{ inventory_hostname }} drained: pfSense sends it no visitor; {{ drained.stdout | trim }}"
+
+      rescue:
+        - name: Open the door again, as the drain failed
+          ansible.builtin.command: systemctl reload app-lab-site-firewall.service
+
+        - name: Stop here, with the VM in service
+          ansible.builtin.fail:
+            msg: "{{ inventory_hostname }} is not drained: its usual rules are back."
+
+    - name: Open the door again
+      ansible.builtin.command: systemctl reload app-lab-site-firewall.service
+      when: door == 'open'

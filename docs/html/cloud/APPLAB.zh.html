@@ -1173,7 +1173,7 @@ active   SiteDown       https://expired.badssl.com   receivers: nobody
 </tr>
 <tr>
 <td><code>HostSilent</code>（<code>hosts.yml</code>）</td>
-<td>过去 24 小时见过的 <code>host</code>，<code>unless</code> 现在见到的：代理不再发送</td>
+<td>过去 24 小时见过的 <code>host</code>，<code>unless</code> 现在见到的：代理不再发送。第二个 <code>unless</code> 排除<a href="AUTOSCALE-VMS.zh.html">自动扩缩容程序</a>移除的 VM</td>
 <td>3m</td>
 <td>critical</td>
 </tr>

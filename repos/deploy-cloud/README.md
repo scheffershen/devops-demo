@@ -18,7 +18,7 @@ repo is pushed as the project `app-lab/deploy`.
 | `site.env` | The addresses of this installation: registry, private network, vSphere, staging's VM, the S3 storage, Grafana. No secret | You, once |
 | `staging.yml` | The front + back pair staging runs | The `staging:bump` jobs of back and front, after every push on `dev` |
 | `releases/<version>.yml` | A pair validated on staging, given a name. Never changed once written | The job `release:record`, through a merge request |
-| `clients/<lab>/instance.yml` | One lab: `name`, `release`, its VM (`vm_ip`, `vm_cpu`, `vm_memory_mb`, `vm_disk_gb`), `host`, `bucket`, and optionally `replicas` / `max_replicas`. For several VMs, `vms`, `min_vms`, `max_vms` and `vm_ips` in place of `vm_ip` (guide SCALE-VMS) | You |
+| `clients/<lab>/instance.yml` | One lab: `name`, `release`, its VM (`vm_ip`, `vm_cpu`, `vm_memory_mb`, `vm_disk_gb`), `host`, `bucket`, and optionally `replicas` / `max_replicas`. For several VMs, `vms`, `min_vms`, `max_vms` and `vm_ips` in place of `vm_ip` (guide SCALE-VMS); then `autoscale: on` lets a scheduled pipeline choose the number (guide AUTOSCALE-VMS) | You |
 
 The last three use flat `key: value` lines only: the scripts read them with `sed` (`yaml_get` in `scripts/lib.sh`).
 `validate` refuses a `site.env` or an `instance.yml` that still holds an example value (`example.com`, `xxxxxxxx`,
@@ -36,6 +36,8 @@ Every job runs on the lab's runner, on the ops VM, and reaches the other machine
   lab's VM) → `<lab>:socle` (Ansible: Docker, MySQL, backups, the agent) → `<lab>:deployer` (Ansible: the release,
   with a database backup before any migration). Run `<lab>:lancer` with `PLAN_SEULEMENT=1` to see the Terraform plan
   and apply nothing.
+- **Its number of VMs**, only with `autoscale: on` and a pipeline schedule with `AUTOSCALE=<lab>`: `<lab>:autoscale`
+  measures and decides, then the same three jobs run. Never a new release.
 - **Monitoring**: ▶ `ops:apply` installs Prometheus, Loki, Grafana and Alertmanager on the ops VM. The agent of each
   VM pushes its numbers and its containers' logs there.
 
@@ -48,7 +50,7 @@ use manually provisioned media storage. The disposable `scratch` client provisio
 | --- | --- |
 | `compose/` | `staging/` and `prod/` (the site), `mysql/` (a VM's own database), `agent/` (a VM's monitoring agent), `ops/` (the monitoring stack) |
 | `terraform/` | `modules/instance` and `vm/` provision vSphere VMs. `media/` provisions a managed client's OVH storage and optional DNS |
-| `ansible/` | `socle.yml` (prepares a VM), `deployer.yml` (deploys a release), `ops.yml` (the monitoring), `tasks/`, `templates/` |
+| `ansible/` | `socle.yml` (prepares a VM), `deployer.yml` (deploys a release), `drain.yml` (empties a VM that leaves), `ops.yml` (the monitoring), `tasks/`, `templates/` |
 | `scripts/` | One script per job, `lib.sh` (shared helpers; it reads `site.env`) and `db-backup.sh` (installed on each VM) |
 | `ci/labo.yml` | The production jobs of one lab, included once per lab by `.gitlab-ci.yml` |
 

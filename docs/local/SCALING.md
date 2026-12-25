@@ -334,19 +334,20 @@ spreads the visitors over the fronts that pass their health check. Three things 
 | In the lab on your PC | On vSphere |
 | --- | --- |
 | The gateway knows 8 places per lab: `max_replicas` up to 8 | pfSense's backend `demo` knows 4 servers, the ports `3000` to `3003` of the VM: `validate` refuses more than 4 |
-| `autoscale.py` adds and removes copies under load | **Nothing scales by itself.** Production keeps the count of its last deployment, whatever the load |
+| `autoscale.py` adds and removes copies under load | **The number of copies per VM never changes by itself.** What can follow the load is the number of VMs: [Autoscaling on vSphere](../cloud/AUTOSCALE-VMS.md) (written, not yet run on a real vSphere) |
 | Status page: http://localhost:8404 | pfSense, 📍 **Services › HAProxy › Stats** |
 
 `autoscale.py` was not carried over: it reads the lab gateway's status page and reaches the VM through that
 gateway's port `2222`, and neither exists there. To change the count, edit `replicas`, send it through a merge
 request, then click ▸ `demo:lancer`. All the copies share the CPU and memory of the one VM `prod`, so Step 1's
-choice still holds: real capacity there comes from more VMs, not more copies. The whole picture is in
+choice still holds: real capacity there comes from more VMs, not more copies: by hand with
+[Scaling on vSphere](../cloud/SCALE-VMS.md), then by a program with the guide named above. The whole picture is in
 [Scaling](../cloud/CLOUD.md#scaling-who-decides-the-number-of-copies) of that guide.
 
 > **Cheatsheet — on vSphere**
 > - 🔢 **Same copies:** `replicas` in `instance.yml`, set by `demo:deployer`
 > - 🧱 **Ceiling:** 4, the ports `3000` to `3003` pfSense knows
-> - 🚫 **No autoscaler:** change the count by hand, then ▸ `demo:lancer`
+> - 🚫 **No autoscaler of copies:** change the count by hand, then ▸ `demo:lancer`; VMs can have one
 > - ✅ **Remember:** copies share one VM; more power means more VMs
 
 ---

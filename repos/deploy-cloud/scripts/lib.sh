@@ -35,12 +35,6 @@ VM_SLOTS=2
 MAX_VMS=4
 
 # ── Several VMs for one lab (guide SCALE-VMS): the same module, the same playbooks, the database on the first ──────
-# lab_vms FILE : how many VMs the lab runs: its key `vms`, or 1 when absent (one VM at `vm_ip`, as before).
-lab_vms() {
-  _vms="$(yaml_get "$1" vms)"
-  printf '%s' "${_vms:-1}"
-}
-
 # lab_ips FILE : the addresses of the lab's places, the first VM's first: its key `vm_ips`, or `vm_ip` alone.
 lab_ips() {
   _ips="$(yaml_get "$1" vm_ips)"
@@ -133,19 +127,35 @@ tf_verify_clean() {
   esac
 }
 
+# ── Removing a VM (guide AUTOSCALE-VMS) ───────────────────────────────────────────────────────────────────
+# drain_vm NAME IP FIRST_IP closed|open : closes a VM's ports to new connections from pfSense and waits for the open
+# ones, before Terraform removes it; or opens them again. Called from terraform/vm, where vm_terraform works.
+# FIRST_IP is the address of the VM that keeps the database: the playbook refuses that one.
+drain_vm() (
+  cd ../.. || exit 1
+  if [ "$4" = closed ]; then title "Ansible: drain $1"; else title "Ansible: open $1 again"; fi
+  ansible_setup "$1" "$2" \
+    && ansible-playbook -i inventory.ini ansible/drain.yml -e "door=$4" -e "db_host=$3" -e "ops_ip=$OPS_IP" -e "gateway_ip=$NET_GATEWAY"
+)
+
 # ── Terraform: the VMs of one environment, cloned in vSphere (terraform/vm) ───────────────────────────────
-# vm_terraform NAME STATE IPS CPU MEMORY_MB DISK_GB MODE [REPLACE] [MEDIA] [COUNT]
+# vm_terraform NAME STATE IPS CPU MEMORY_MB DISK_GB MODE [REPLACE] [MEDIA] [COUNT] [AUTOSCALE]
 #   NAME   app-staging or app-<lab>      STATE  the name of its state in GitLab (staging, <lab>)
 #   IPS    the VM's address; for a lab with several VMs, one address per place, the first VM's first (vm_ips)
 #   MODE   plan = show and stop; appliquer = show, then apply
 #   REPLACE 1 = accept a plan that destroys or replaces a VM (its disk, so its database, is lost)
 #   COUNT  how many VMs (the key vms): NAME, then NAME-2, NAME-3…; 1 when absent
+#   AUTOSCALE  the autoscaler's launch (guide AUTOSCALE-VMS): only the number of VMs may change. add = make the missing
+#          ones; retire = also remove the newest one, number COUNT, after draining it. Empty for a person and staging
 # The plan is always shown first, and summed up in one plain sentence.
 vm_terraform() {
   case "$7:${8:-}" in plan:|plan:1|appliquer:|appliquer:1) ;; *) echo "Invalid Terraform launch mode" >&2; return 1 ;; esac
+  case "${11:-}:${8:-}" in :*|add:|retire:) ;; *) echo "Invalid autoscaler launch" >&2; return 1 ;; esac
   : "${VSPHERE_USER:?variable VSPHERE_USER missing}" "${VSPHERE_PASSWORD:?variable VSPHERE_PASSWORD missing}"
   : "${PROD_DEPLOY_SSH_KEY:?File variable PROD_DEPLOY_SSH_KEY missing}"
   vm_count="${10:-1}"
+  # The VM a removal takes: the first place after the ones that stay.
+  leaving_ip="$(printf '%s\n' $3 | sed -n "$((vm_count + 1))p")"
   # State kept in GitLab (Operate ▸ Terraform states), one per environment, locked while a job uses it.
   tf_http_state "$2"
   export TF_VAR_name="$1"
@@ -171,9 +181,13 @@ vm_terraform() {
     terraform plan -input=false -no-color -out=tfplan
     terraform show -json tfplan > plan.json
     result=0
-    python3 ../../scripts/tf-plan-guard.py < plan.json || result=$?
+    drained=""
+    # Whose launch it is decides what the guard lets through: "" a person's, "N" or "N retire" the autoscaler's.
+    case "${11:-}" in '') guard="" ;; add) guard="$vm_count" ;; retire) guard="$vm_count retire" ;; esac
+    python3 ../../scripts/tf-plan-guard.py $guard < plan.json || result=$?
     case "$result" in
       0) ;;
+      4) drained="$(vm_name "$1" "$vm_count")" ;;
       10) echo "No changes for $1."
           if [ "$7" = appliquer ] && [ "${9:-}" = terraform ]; then tf_verify_clean "$1"; fi
           exit 0 ;;
@@ -184,8 +198,15 @@ vm_terraform() {
       *) echo "Invalid Terraform plan; stopping." >&2; exit 1 ;;
     esac
     if [ "$7" = plan ]; then echo "Plan only: nothing is applied."; exit 0; fi
+    if [ -n "$drained" ] && ! drain_vm "$drained" "$leaving_ip" "${3%% *}" closed; then
+      echo "$drained is not drained: nothing is removed." >&2; exit 1
+    fi
     title "Terraform: apply"
-    terraform apply -input=false -no-color tfplan
+    if ! terraform apply -input=false -no-color tfplan; then
+      # The VM may still be there: visitors may come back. If it does not answer, its own timer opens the door.
+      [ -z "$drained" ] || drain_vm "$drained" "$leaving_ip" "${3%% *}" open || true
+      exit 1
+    fi
     if [ "${9:-}" = terraform ]; then tf_verify_clean "$1"; fi
   )
 }

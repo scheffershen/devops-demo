@@ -13,7 +13,7 @@ DevOps 实验环境**在 OVHcloud 上**的部署仓库。它就是实验环境�
 | `site.env` | 这次安装的各个地址：镜像仓库、私有网络、vSphere、预发布环境的虚拟机、S3 存储、Grafana。不含任何机密 | 你，只做一次 |
 | `staging.yml` | 预发布环境运行的那一对 front + back | back 和 front 的 `staging:bump` 作业，每次推送到 `dev` 之后 |
 | `releases/<版本>.yml` | 一对在预发布环境验证过、被命名的镜像。一旦写好就永不修改 | 作业 `release:record`，通过一个合并请求 |
-| `clients/<lab>/instance.yml` | 一个实验室：`name`、`release`、它的虚拟机（`vm_ip`、`vm_cpu`、`vm_memory_mb`、`vm_disk_gb`）、`host`、`bucket`，以及可选的 `replicas` / `max_replicas`。多台虚拟机时，用 `vms`、`min_vms`、`max_vms` 和 `vm_ips` 代替 `vm_ip`（指南 SCALE-VMS） | 你 |
+| `clients/<lab>/instance.yml` | 一个实验室：`name`、`release`、它的虚拟机（`vm_ip`、`vm_cpu`、`vm_memory_mb`、`vm_disk_gb`）、`host`、`bucket`，以及可选的 `replicas` / `max_replicas`。多台虚拟机时，用 `vms`、`min_vms`、`max_vms` 和 `vm_ips` 代替 `vm_ip`（指南 SCALE-VMS）；再加上 `autoscale: on`，数量就由定时流水线决定（指南 AUTOSCALE-VMS） | 你 |
 
 后三种文件都只使用扁平的 `key: value` 行：脚本用 `sed` 读取它们（`scripts/lib.sh` 中的 `yaml_get`）。如果 `site.env` 或某个 `instance.yml` 里还留着示例值（`example.com`、`xxxxxxxx`、`replace-with`），`validate` 会拒绝。
 
@@ -23,6 +23,7 @@ DevOps 实验环境**在 OVHcloud 上**的部署仓库。它就是实验环境�
 
 - **预发布环境**（`https://<STAGING_HOST>`）自动跟随 `main` 上 `staging.yml` 的每次修改：`validate` → `prepare` → `infra:staging`（Terraform：虚拟机；Ansible：Docker、MySQL、备份、监控代理）→ `deploy:staging`（在预发布虚拟机上运行 Compose，通过 SSH 和 `DOCKER_HOST`）→ `e2e:staging`（经由网关）。然后 ▶ `release:record` 加上 `RELEASE=x.y.z`，提出 `releases/x.y.z.yml`。
 - **实验室**（`https://<host>`）只有在有人点击 ▶ `<lab>:lancer` 时才会变化：`<lab>:infra`（Terraform：实验室的虚拟机）→ `<lab>:socle`（Ansible：Docker、MySQL、备份、代理）→ `<lab>:deployer`（Ansible：发布版本，任何迁移之前都会备份数据库）。带上 `PLAN_SEULEMENT=1` 运行 `<lab>:lancer`，可以只看 Terraform 计划，什么都不应用。
+- **虚拟机的数量**，只在写了 `autoscale: on` 并且有一个带 `AUTOSCALE=<lab>` 的定时流水线时才会自动变化：`<lab>:autoscale` 测量并决定，然后运行同样的三个作业。它从不发布新版本。
 - **监控**：▶ `ops:apply` 在 ops 虚拟机上安装 Prometheus、Loki、Grafana 和 Alertmanager。每台虚拟机的代理把自己的指标和容器日志推送到那里。
 
 ops 虚拟机、runner、pfSense 路由和 Ubuntu 模板需单独配置。预发布和 demo 继续使用已有的存储桶和凭据。
@@ -35,7 +36,7 @@ ops 虚拟机、runner、pfSense 路由和 Ubuntu 模板需单独配置。预发
 | --- | --- |
 | `compose/` | `staging/` 和 `prod/`（站点）、`mysql/`（一台虚拟机自己的数据库）、`agent/`（一台虚拟机的监控代理）、`ops/`（监控栈） |
 | `terraform/` | `modules/instance`（在 vSphere 中克隆的一台虚拟机，由 cloud-init 配置）和 `vm/`，预发布环境和每个实验室共用的根模块 |
-| `ansible/` | `socle.yml`（准备一台虚拟机）、`deployer.yml`（部署一个发布版本）、`ops.yml`（监控）、`tasks/`、`templates/` |
+| `ansible/` | `socle.yml`（准备一台虚拟机）、`deployer.yml`（部署一个发布版本）、`drain.yml`（排空一台要离开的虚拟机）、`ops.yml`（监控）、`tasks/`、`templates/` |
 | `scripts/` | 每个作业一个脚本、`lib.sh`（共用的辅助函数；它读取 `site.env`）和 `db-backup.sh`（安装在每台虚拟机上） |
 | `ci/labo.yml` | 一个实验室的生产作业，由 `.gitlab-ci.yml` 为每个实验室引入一次 |
 

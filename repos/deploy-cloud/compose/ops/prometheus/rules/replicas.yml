@@ -23,6 +23,7 @@ groups:
         expr: |
           group by (host, project) (app_replicas_expected{job="node"})
           unless on(host, project) (time() - app_replica_collection_timestamp_seconds{job="node"} < 180)
+          unless on(host) label_replace(last_over_time(app_vm_expected{job="node"}[15m]) == 0, "host", "$1", "vm", "(.+)")
         for: 1m
         labels:
           severity: warning

@@ -828,7 +828,7 @@ jobs behind it that have already passed or failed.
 > **Cheatsheet — step 12**
 > - 🦊 **State:** `TF_HTTP_ADDRESS` → GitLab, name `staging` or `<lab>`, logged in with `CI_JOB_TOKEN`, locked
 > - 🧾 **Plan saved:** `-out=tfplan`, read with `terraform show -json` + `jq`, applied as is
-> - 🛑 **Safety catch:** a delete in the plan stops the job; `PROD_REPLACE_VM=1` accepts it
+> - 🛑 **Safety catch:** a delete in the plan stops the job; `PROD_REPLACE_VM=1` accepts it. Only [the autoscaler](AUTOSCALE-VMS.md) may remove a VM without it: the newest, one
 > - 👀 **Look only:** `PLAN_SEULEMENT=1` on `<lab>:lancer`; then a new pipeline to apply
 
 ---

@@ -910,7 +910,7 @@ the variable `GRAFANA_ADMIN_PASSWORD` of Step 8. 📍 **Dashboards › App Lab �
 | --- | --- |
 | `SiteDown` | a site has not answered for 2 minutes |
 | `CertificateExpiresSoon` | a certificate has less than 14 days left |
-| `HostSilent` | a VM has sent nothing for 5 minutes |
+| `HostSilent` | a VM has sent nothing for 5 minutes (not one [the autoscaler](AUTOSCALE-VMS.md) removed) |
 | `DiskAlmostFull`, `MemoryAlmostFull` | more than 85 % of a disk, or 90 % of the memory, for 10 minutes |
 | `BackupFailed`, `BackupTooOld` | the last nightly backup failed, or none ran for 36 hours |
 
@@ -967,7 +967,7 @@ And one look from outside: **on the PC**, `Test-NetConnection 203.0.113.4 -Port 
 | a new lab ([The deploy repo](../local/DEPLOY.md), Step 8) | also: an address for its VM, a bucket and an S3 user, its access key in `site.env`, a route in pfSense, then ▸ `ops:apply` |
 
 **Not carried over.** `autoscale.py` and `loadtest.py` talk to the lab's own gateway container and to its status
-page: they were not adapted. The dev stack ([the dev environment](../local/DEV.md)) stays on your PC, with a local lab.
+page: they were not adapted. The autoscaling of VMs is another program, with [its own guide](AUTOSCALE-VMS.md). The dev stack ([the dev environment](../local/DEV.md)) stays on your PC, with a local lab.
 
 **What is backed up, and what is not:**
 
@@ -1046,7 +1046,9 @@ to push and to follow the pipelines. For SSH, add their office address to the al
 You do: `replicas` in `clients/demo/instance.yml` says how many copies of the front and of the back `demo:deployer`
 starts, and nothing changes it by itself. More copies on the one VM `prod` share its CPU and memory; more power means
 more VMs. [Scaling on vSphere: more VMs for one site](SCALE-VMS.md) gives production three VMs behind the same
-pfSense backend, with the keys `vms`, `min_vms`, `max_vms` and `vm_ips` (written, not yet run on a real vSphere).
+pfSense backend, with the keys `vms`, `min_vms`, `max_vms` and `vm_ips`. Then
+[Autoscaling on vSphere](AUTOSCALE-VMS.md) lets a scheduled pipeline change the number of VMs with the load, only in a lab
+that says `autoscale: on`. Both are written, and not yet run on a real vSphere.
 
 ---
 

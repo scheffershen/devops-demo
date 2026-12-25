@@ -527,7 +527,7 @@ http-request disable-l7-retry unless METH_GET
 </tr>
 <tr>
 <td><code>autoscale.py</code> 在有负载时增加和删除副本</td>
-<td><strong>没有任何东西会自动扩缩容。</strong> 无论负载如何，生产环境保持上一次部署的副本数</td>
+<td><strong>每台 VM 上的副本数从不自动改变。</strong> 能跟随负载变化的是 VM 的数量：<a href="../cloud/AUTOSCALE-VMS.zh.html">在 vSphere 上自动扩缩容</a>（已写好，尚未在真实的 vSphere 上运行过）</td>
 </tr>
 <tr>
 <td>状态页：http://localhost:8404</td>
@@ -535,13 +535,13 @@ http-request disable-l7-retry unless METH_GET
 </tr>
 </tbody>
 </table></div>
-<p><code>autoscale.py</code> 没有搬过去：它读取实验环境网关的状态页，并经过这个网关的 <code>2222</code> 端口到达 VM，而在那里这两样都不存在。要改变副本数，编辑 <code>replicas</code>，通过一个合并请求提交，然后点击 ▸ <code>demo:lancer</code>。所有副本共享唯一一台 VM <code>prod</code> 的 CPU 和内存，所以第 1 步的选择仍然成立：在那里，真正的处理能力来自更多的 VM，而不是更多的副本。完整的说明见该指南的<a href="../cloud/CLOUD.zh.html#%E6%89%A9%E7%BC%A9%E5%AE%B9%E5%89%AF%E6%9C%AC%E6%95%B0%E7%94%B1%E8%B0%81%E5%86%B3%E5%AE%9A">扩缩容</a>。</p>
+<p><code>autoscale.py</code> 没有搬过去：它读取实验环境网关的状态页，并经过这个网关的 <code>2222</code> 端口到达 VM，而在那里这两样都不存在。要改变副本数，编辑 <code>replicas</code>，通过一个合并请求提交，然后点击 ▸ <code>demo:lancer</code>。所有副本共享唯一一台 VM <code>prod</code> 的 CPU 和内存，所以第 1 步的选择仍然成立：在那里，真正的处理能力来自更多的 VM，而不是更多的副本：先用<a href="../cloud/SCALE-VMS.zh.html">在 vSphere 上扩容</a>手动增加，再按上面提到的指南交给程序。完整的说明见该指南的<a href="../cloud/CLOUD.zh.html#%E6%89%A9%E7%BC%A9%E5%AE%B9%E5%89%AF%E6%9C%AC%E6%95%B0%E7%94%B1%E8%B0%81%E5%86%B3%E5%AE%9A">扩缩容</a>。</p>
 <blockquote>
 <p><strong>速查 — 在 vSphere 上</strong></p>
 <ul>
 <li>🔢 <strong>同样的副本</strong>：<code>instance.yml</code> 中的 <code>replicas</code>，由 <code>demo:deployer</code> 设置</li>
 <li>🧱 <strong>上限</strong>：4，即 pfSense 认识的端口 <code>3000</code> 到 <code>3003</code></li>
-<li>🚫 <strong>没有自动扩缩容程序</strong>：手动改变副本数，然后 ▸ <code>demo:lancer</code></li>
+<li>🚫 <strong>没有增减副本的自动扩缩容程序</strong>：手动改变副本数，然后 ▸ <code>demo:lancer</code>；VM 的数量可以有</li>
 <li>✅ <strong>记住</strong>：副本共享一台 VM；更强的处理能力意味着更多的 VM</li>
 </ul>
 </blockquote>

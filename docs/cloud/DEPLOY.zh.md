@@ -621,7 +621,7 @@ docker run --rm -v "${PWD}:/repo" -w /repo -v /var/run/docker.sock:/var/run/dock
 
 ## 第 13 步 — 实验室的按钮：`ci/labo.yml`、`prod-chaine.sh`、`deployer.yml`
 
-预发布环境自动跟随 `main`。实验室只有在有人点击时才会变化。
+预发布环境自动跟随 `main`。实验室只有在有人点击时才会变化。只有一个例外，而且除非 `instance.yml` 写了 `autoscale: on`，否则是关闭的：一条定时流水线可以改变它的虚拟机数量，由第五个作业 `demo:autoscale` 代替按钮（[在 vSphere 上自动扩缩容](AUTOSCALE-VMS.zh.md)）。
 
 ### `ci/labo.yml`：一个模板生成四个作业
 

@@ -1,0 +1,4 @@
+# TYPE app_vm_expected gauge
+{% for place in vms_expected.split(',') %}
+app_vm_expected{vm="{{ place.split(':')[0] }}"} {{ place.split(':')[1] }}
+{% endfor %}

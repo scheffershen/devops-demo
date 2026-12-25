@@ -167,7 +167,8 @@ class ValidateTest(Lab):
 
 
 class GuardTest(Lab):
-    """D6: count's first plan moves the VM to number 0 and adds the new ones; a delete stays blocked."""
+    """D6: count's first plan moves the VM to number 0 and adds the new ones; a delete stays blocked in a person's
+    launch. The one removal that passes, the autoscaler's, is in test-autoscale-vms.py."""
 
     MOVE = ("module.instance[0].vsphere_virtual_machine.vm", ["no-op"],
             "module.instance.vsphere_virtual_machine.vm")
@@ -193,7 +194,7 @@ class GuardTest(Lab):
         self.fixture((self.MOVE[0], ["no-op"], None))
         self.assertEqual(self.classify(), 10)
 
-    def test_delete_stays_blocked(self):
+    def test_delete_stays_blocked_in_a_person_s_launch(self):
         for resources in ([self.MOVE, ("module.instance[2].vsphere_virtual_machine.vm", ["delete"], None)],
                           [(self.MOVE[0], ["delete", "create"], self.MOVE[2])],
                           [("module.instance[1].vsphere_virtual_machine.vm", ["delete"], None)]):

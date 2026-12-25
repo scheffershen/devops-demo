@@ -794,7 +794,7 @@ terraform/
 > **速查 — 第 12 步**
 > - 🦊 **状态：** `TF_HTTP_ADDRESS` → GitLab，名称为 `staging` 或 `<lab>`，用 `CI_JOB_TOKEN` 登录，加锁
 > - 🧾 **保存 plan：** `-out=tfplan`，用 `terraform show -json` + `jq` 读取，原样应用
-> - 🛑 **保险：** plan 里有删除就让作业停下；`PROD_REPLACE_VM=1` 表示接受
+> - 🛑 **保险：** plan 里有删除就让作业停下；`PROD_REPLACE_VM=1` 表示接受。只有[自动扩缩容程序](AUTOSCALE-VMS.zh.md)可以不带它移除一台虚拟机：最新的那台，一台
 > - 👀 **只看：** 在 `<lab>:lancer` 上设 `PLAN_SEULEMENT=1`；然后开一条新的流水线来应用
 
 ---

@@ -1,4 +1,5 @@
 # App site VMs only. nft -f replaces our table in one transaction.
+# With `draining` (ansible/drain.yml, guide AUTOSCALE-VMS), the fronts' ports take no new connection: the VM is leaving.
 {% set db_open = (db_here | default(true) | bool) and (db_clients | default('') | length > 0) %}
 add table inet app_lab_site
 delete table inet app_lab_site
@@ -13,6 +14,10 @@ table inet app_lab_site {
     }
 
     chain front_sources {
+{% if draining | default(false) | bool %}
+        # The open requests go on to their end. pfSense's knock is a new connection too: no answer, so no new visitor.
+        ct state new drop
+{% endif %}
         ip saddr {{ gateway_ip }} return
         drop
     }
