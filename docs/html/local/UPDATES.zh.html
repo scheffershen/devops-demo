@@ -66,8 +66,9 @@ footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
 <blockquote>
 <p><strong>2026 年 12 月实际运行过的。</strong> front 的流水线和机器人在一个临时的小 GitLab 上运行过：扫描在 Node 20 上是红色，在 Node 24.24.0
 上是绿色，机器人打开了三个合并请求。12 月 28 日，back 和 front 的流水线在本实验环境自己的 GitLab 上、先在一个分支上、再在
-<code>dev</code> 上运行过：扫描都是绿色，在这之后预发布环境才得到新镜像。<strong>还没有运行过的：</strong> 本实验环境自己的 GitLab 上的机器人，以及每周的
-定时计划。</p>
+<code>dev</code> 上运行过：扫描都是绿色，在这之后预发布环境才得到新镜像。同一天，机器人也在那里运行过，
+是从每周的定时计划里用 ▶ 启动的：七个合并请求。五个是绿色；back 的 PHP 8.6 在单元测试处变红；机器人自己的新版本没有流水线来试它。
+<strong>还没有看到的：</strong> 定时计划自己启动。</p>
 </blockquote>
 <p>你的镜像里远不止你的代码：还有一个小小的 Linux、一门语言，以及它们的软件包。这些不是你写的，却是你交付的。本指南给实验环境
 加上三个习惯：</p>
@@ -301,7 +302,8 @@ CVE-0000-0000 exp:2027-01-31
 <p>到了计划的时间，实验环境的电脑必须开着，GitLab 和 runner 也要已经启动。</p>
 <h3 id="阅读一个提议">阅读一个提议</h3>
 <p>合并请求写明哪个版本离开、哪个版本进来、在哪些文件里。它的分支和其他分支一样，有自己的流水线：检查、镜像、扫描。里面没有
-<code>staging:bump</code>：那个作业只在 <code>dev</code> 上运行。</p>
+<code>staging:bump</code>：那个作业只在 <code>dev</code> 上运行。所以绿色的流水线不能说明 <code>alpine</code> 镜像没问题，因为只有那个作业用它：合并之后，
+请看 <code>dev</code> 上的 <code>staging:bump</code>。<code>updates</code> 里机器人自己的镜像也没有被试过：合并之后，用 ▶ 启动一次定时计划。</p>
 <div class="table"><table>
 <thead>
 <tr>

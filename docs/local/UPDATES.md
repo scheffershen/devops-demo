@@ -5,7 +5,9 @@
 > **What was run, in December 2026.** The front's pipeline and the bot ran on a small throwaway GitLab: the scan was red
 > on Node 20, green on Node 24.24.0, and the bot opened three merge requests. On 28 December, the pipelines of
 > the back and of the front ran on the lab's own GitLab, on a branch, then on `dev`: the scans were green, and only then
-> did staging get the new images. **Not run yet:** the bot on the lab's own GitLab, and the weekly schedule.
+> did staging get the new images. The same day the bot ran there too, started with ▶ from its weekly schedule: seven merge
+> requests. Five were green; PHP 8.6 for the back was red at the unit tests; the bot's own new version has no pipeline to
+> try it. **Not seen yet:** the schedule starting by itself.
 
 Your image holds much more than your code: a small Linux, a language, their packages. You did not write them, but you
 ship them. This guide gives the lab three habits:
@@ -202,7 +204,9 @@ The lab's PC must be on, with GitLab and the runner started, at the hour of the 
 ### Read a proposal
 
 The merge request says which version goes, which one comes, and in which files. Its branch has its own pipeline, like
-any other: checks, image, scan. `staging:bump` is not in it: that job is for `dev` only.
+any other: checks, image, scan. `staging:bump` is not in it: that job is for `dev` only. So a green pipeline says nothing
+about the `alpine` image, which only that job uses: after that merge, look at `staging:bump` on `dev`. The bot's own
+image, in `updates`, is not tried either: after that merge, start the schedule once with ▶.
 
 | The pipeline | What you do |
 | --- | --- |
