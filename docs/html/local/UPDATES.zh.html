@@ -65,9 +65,9 @@ footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
 <p><a href="../../local/UPDATES.md">English</a> · <strong>中文</strong> · 返回<a href="TUTORIAL.zh.html">教程</a></p>
 <blockquote>
 <p><strong>2026 年 12 月实际运行过的。</strong> front 的流水线和机器人在一个临时的小 GitLab 上运行过：扫描在 Node 20 上是红色，在 Node 24.24.0
-上是绿色，机器人打开了三个合并请求。12 月 28 日，back 和 front 的流水线在本实验环境自己的 GitLab 上、在一个分支上运行过：
-两个扫描都是绿色。<strong>还没有运行过的：</strong> 在 <code>dev</code> 上的同样流程（预发布环境在那里等待扫描）、本实验环境自己的 GitLab 上的机器人，
-以及每周的定时计划。</p>
+上是绿色，机器人打开了三个合并请求。12 月 28 日，back 和 front 的流水线在本实验环境自己的 GitLab 上、先在一个分支上、再在
+<code>dev</code> 上运行过：扫描都是绿色，在这之后预发布环境才得到新镜像。<strong>还没有运行过的：</strong> 本实验环境自己的 GitLab 上的机器人，以及每周的
+定时计划。</p>
 </blockquote>
 <p>你的镜像里远不止你的代码：还有一个小小的 Linux、一门语言，以及它们的软件包。这些不是你写的，却是你交付的。本指南给实验环境
 加上三个习惯：</p>

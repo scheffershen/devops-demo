@@ -4,8 +4,8 @@
 
 > **What was run, in December 2026.** The front's pipeline and the bot ran on a small throwaway GitLab: the scan was red
 > on Node 20, green on Node 24.24.0, and the bot opened three merge requests. On 28 December, the pipelines of
-> the back and of the front ran on the lab's own GitLab, on a branch: both scans were green. **Not run yet:** the same on
-> `dev`, where staging waits for the scan; the bot on the lab's own GitLab; and the weekly schedule.
+> the back and of the front ran on the lab's own GitLab, on a branch, then on `dev`: the scans were green, and only then
+> did staging get the new images. **Not run yet:** the bot on the lab's own GitLab, and the weekly schedule.
 
 Your image holds much more than your code: a small Linux, a language, their packages. You did not write them, but you
 ship them. This guide gives the lab three habits:

@@ -74,6 +74,9 @@ def find_job(project, job_name):
     raise SystemExit(f"no job {job_name} in the last pipelines of {project}")
 
 
+# A log can hold characters that a Windows pipe or file cannot encode (the table of image:scan): show "?", do not stop.
+sys.stdout.reconfigure(errors="replace")
+
 args = sys.argv[1:]
 if args[:1] == ["--log"]:
     job = find_job(args[1], args[2])
