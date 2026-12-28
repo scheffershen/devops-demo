@@ -129,7 +129,7 @@ function handle(string $method, string $path, array $query, array $env, ?callabl
 
 | 检查 | 规则 | 错误代码 |
 | --- | --- | --- |
-| 标题 | 创建时必填，去掉首尾空格后 1 到 200 个字符 | `title_required`、`title_too_long` |
+| 标题 | 创建时必填，去掉首尾空格后 1 到 200 个字符 | `title_required`、`title_too_long`、`title_invalid`（损坏的文本） |
 | 有没有文件 | 创建时必填，更新时可选 | `file_required` |
 | 大小 | 1 字节到 5 MB（`MAX_FILE_BYTES`） | `file_empty`、`file_too_large` |
 | 类型 | PNG、JPEG、GIF、PDF 或纯文本（`ALLOWED_TYPES`），用 `finfo` **从文件内容中读取** | `type_not_allowed` |
@@ -235,7 +235,7 @@ back 用一个手写的、160 行的客户端和存储桶通信，而不是用�
 
 ![三个层次的检查，从快到真实](../diagrams/back-03-three-levels.zh.svg)
 
-1. **`tests/run.php`：单元测试**（作业 `test:unit`）。一个没有任何依赖的小运行器：每项检查打印 `ok` 或 `FAIL`，只要有一个 `FAIL`，退出码就是 1。数据库被换成 `FakeStore`，一个放在内存中的替身，还可以让它故意失败（`failOnAdd`）；存储也被换成了一个替身。所以测试可以检查第 4 步中的**失败路径**：如果文件已经存好、记录却写不进去，会发生什么？55 项检查，大约一秒。
+1. **`tests/run.php`：单元测试**（作业 `test:unit`）。一个没有任何依赖的小运行器：每项检查打印 `ok` 或 `FAIL`，只要有一个 `FAIL`，退出码就是 1。数据库被换成 `FakeStore`，一个放在内存中的替身，还可以让它故意失败（`failOnAdd`）；存储也被换成了一个替身。所以测试可以检查第 4 步中的**失败路径**：如果文件已经存好、记录却写不进去，会发生什么？60 项检查，大约一秒。
 2. **`bin/smoke.php`：构建好的镜像**（作业 `image:build`）。作业把镜像和一个临时的 MySQL、一个临时的 MinIO 一起启动，执行两次迁移（第二次必须发现无事可做），然后 `smoke.php` 走一遍文档 API：创建、列表、读取、下载、改标题、替换文件、删除。它不会留下任何东西。
 3. **预发布环境**（deploy 流水线）。`deploy:staging` 检查 back 能访问它真实的数据库和存储桶；`e2e:staging` 像访客一样经过网关上传一个文档。
 
@@ -374,7 +374,7 @@ CMD ["php", "-d", "upload_max_filesize=6M", "-d", "post_max_size=7M", "-d", "dis
    ```powershell
    docker run --rm -v "${PWD}:/app" -w /app php:8.3.38-cli-alpine php tests/run.php
    ```
-   有 55 行以 `ok` 开头。修改某项检查期望的消息，再运行一次，看它显示 `FAIL` 并以退出码 1 结束，然后用 `git checkout tests/run.php` 撤销。
+   有 60 行以 `ok` 开头。修改某项检查期望的消息，再运行一次，看它显示 `FAIL` 并以退出码 1 结束，然后用 `git checkout tests/run.php` 撤销。
 2. **从源代码运行 back**，地址 http://127.0.0.1:8000 ：
    ```powershell
    docker run -d --rm --name back-try -v "${PWD}:/app" -w /app -p 127.0.0.1:8000:8000 php:8.3.38-cli-alpine php -S 0.0.0.0:8000 public/index.php

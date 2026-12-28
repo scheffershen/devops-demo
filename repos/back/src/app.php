@@ -191,6 +191,12 @@ function handle_documents(string $method, ?int $id, bool $file, ?callable $conne
     }
 }
 
+const TITLE_MESSAGES = [
+    'title_required' => 'The title is required',
+    'title_too_long' => 'The title is too long (200 characters at most)',
+    'title_invalid' => 'The title holds characters that cannot be read',
+];
+
 /** The title sent by the form, trimmed; [title, error code]. */
 function read_title(array $request, bool $required): array
 {
@@ -202,7 +208,11 @@ function read_title(array $request, bool $required): array
     if ($title === '') {
         return [null, 'title_required'];
     }
-    if (mb_strlen($title) > 200) {
+    if (preg_match('//u', $title) !== 1) {
+        return [null, 'title_invalid']; // damaged text: its characters cannot be counted
+    }
+    // iconv, not mbstring: the official PHP 8.6 image no longer has mbstring.
+    if (iconv_strlen($title, 'UTF-8') > 200) {
         return [null, 'title_too_long'];
     }
 
@@ -240,7 +250,10 @@ function read_upload(array $request): array
         return [null, [415, 'type_not_allowed', 'Only PNG, JPEG, GIF, PDF and text files are accepted']];
     }
     $name = preg_replace('/[\x00-\x1F\x7F\/\\\\]/', '', basename(str_replace('\\', '/', (string) ($upload['name'] ?? '')))) ?? '';
-    $name = mb_substr($name, 0, 255);
+    if (preg_match('//u', $name) !== 1) {
+        $name = preg_replace('/[^\x20-\x7E]/', '?', $name) ?? ''; // damaged text: keep what can be read
+    }
+    $name = iconv_substr($name, 0, 255, 'UTF-8');
 
     return [['name' => $name !== '' ? $name : 'file', 'type' => $type, 'size' => $size, 'content' => (string) file_get_contents($upload['tmp_name'])], null];
 }
@@ -254,7 +267,7 @@ function create_document(object $store, callable $storage, array $request): arra
 {
     [$title, $titleError] = read_title($request, true);
     if ($titleError !== null) {
-        return error_body(400, $titleError, $titleError === 'title_too_long' ? 'The title is too long (200 characters at most)' : 'The title is required');
+        return error_body(400, $titleError, TITLE_MESSAGES[$titleError]);
     }
     [$upload, $uploadError] = read_upload($request);
     if ($uploadError !== null) {
@@ -286,7 +299,7 @@ function update_document(object $store, ?callable $storage, array $row, array $r
 {
     [$title, $titleError] = read_title($request, false);
     if ($titleError !== null) {
-        return error_body(400, $titleError, $titleError === 'title_too_long' ? 'The title is too long (200 characters at most)' : 'The title is required');
+        return error_body(400, $titleError, TITLE_MESSAGES[$titleError]);
     }
     [$upload, $uploadError] = read_upload($request);
     if ($uploadError !== null) {

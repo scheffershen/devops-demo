@@ -213,6 +213,13 @@ check('the old file is removed from the bucket', count($bucket->objects) === 1 &
 [$status] = $call('PUT', "/api/v1/documents/$id", ['fields' => ['title' => 'Json title']]);
 check('PUT changes the title too', $status === 200 && $db->documents[$id]['title'] === 'Json title');
 
+// Accents and Chinese: characters are counted, not bytes
+[$status, $body] = $call('POST', "/api/v1/documents/$id", ['fields' => ['title' => str_repeat('é', 200)], 'file' => upload('text', str_repeat('文', 300))]);
+check('a title of 200 accented letters is accepted', $status === 200 && $body['document']['title'] === str_repeat('é', 200));
+check('a long file name is cut at 255 characters', $body['document']['fileName'] === str_repeat('文', 255));
+[$status, $body] = $call('POST', "/api/v1/documents/$id", ['fields' => [], 'file' => upload('text', "caf\xE9.txt")]);
+check('a file name of damaged text keeps what can be read', $status === 200 && $body['document']['fileName'] === 'caf?.txt');
+
 [$status] = $call('DELETE', "/api/v1/documents/$id");
 check('deleting answers 200', $status === 200);
 check('deleting removes the row and the file', $db->documents === [] && $bucket->objects === []);
@@ -224,6 +231,10 @@ check('a deleted document answers 404', $status === 404);
 check('an empty title is refused', $status === 400 && $body['code'] === 'title_required');
 [$status, $body] = $call('POST', '/api/v1/documents', ['fields' => ['title' => str_repeat('x', 201)], 'file' => upload($png, 'a.png')]);
 check('a title over 200 characters is refused', $status === 400 && $body['code'] === 'title_too_long');
+[$status, $body] = $call('POST', '/api/v1/documents', ['fields' => ['title' => str_repeat('é', 201)], 'file' => upload($png, 'a.png')]);
+check('a title over 200 accented letters is refused', $status === 400 && $body['code'] === 'title_too_long');
+[$status, $body] = $call('POST', '/api/v1/documents', ['fields' => ['title' => "ab\xC3\x28"], 'file' => upload($png, 'a.png')]);
+check('a title of damaged text is refused', $status === 400 && $body['code'] === 'title_invalid');
 [$status, $body] = $call('POST', '/api/v1/documents', ['fields' => ['title' => 'No file']]);
 check('a document without a file is refused', $status === 400 && $body['code'] === 'file_required');
 [$status, $body] = $call('POST', '/api/v1/documents', ['fields' => ['title' => 'Script'], 'file' => upload("<?php echo 1;\n", 'run.php')]);

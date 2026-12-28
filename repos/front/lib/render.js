@@ -49,6 +49,7 @@ const MESSAGES = {
   error: {
     title_required: 'The title is required.',
     title_too_long: 'The title is too long (200 characters at most).',
+    title_invalid: 'The title holds characters that cannot be read.',
     file_required: 'Choose a file.',
     file_empty: 'The file is empty.',
     file_too_large: 'The file is too large (5 MB at most).',

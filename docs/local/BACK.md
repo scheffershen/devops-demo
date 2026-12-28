@@ -152,7 +152,7 @@ six actions with a `match` (list, create, read, update, delete, download), then 
 
 | Check | Rule | Error code |
 | --- | --- | --- |
-| Title | Required on create, 1 to 200 characters after trimming | `title_required`, `title_too_long` |
+| Title | Required on create, 1 to 200 characters after trimming | `title_required`, `title_too_long`, `title_invalid` (damaged text) |
 | File present | Required on create, optional on update | `file_required` |
 | Size | 1 byte to 5 MB (`MAX_FILE_BYTES`) | `file_empty`, `file_too_large` |
 | Type | PNG, JPEG, GIF, PDF or plain text (`ALLOWED_TYPES`), **read from the file's content** with `finfo` | `type_not_allowed` |
@@ -277,7 +277,7 @@ Each environment has its own bucket and its own key, and that key opens that buc
 1. **`tests/run.php`: the unit tests** (job `test:unit`). A tiny runner with no dependency: each check prints
    `ok` or `FAIL`, and any `FAIL` makes the exit code 1. The database is replaced by `FakeStore`, an in-memory copy
    that can also be told to fail (`failOnAdd`), and the storage by a fake too. So the tests can check the **failure
-   paths** of Step 4: what happens if the row cannot be written after the file was stored? 55 checks, in about a
+   paths** of Step 4: what happens if the row cannot be written after the file was stored? 60 checks, in about a
    second.
 2. **`bin/smoke.php`: the built image** (job `image:build`). The job starts the image next to a throwaway MySQL and a
    throwaway MinIO, runs the migrations twice (the second time must find nothing to do), then `smoke.php` walks
@@ -432,7 +432,7 @@ Run these in PowerShell, in `repos/back`.
    ```powershell
    docker run --rm -v "${PWD}:/app" -w /app php:8.3.38-cli-alpine php tests/run.php
    ```
-   55 lines start with `ok`. Change the expected message of one check, run again, watch it say `FAIL` and end with
+   60 lines start with `ok`. Change the expected message of one check, run again, watch it say `FAIL` and end with
    exit code 1, then undo with `git checkout tests/run.php`.
 2. **Run the back from its source**, on http://127.0.0.1:8000:
    ```powershell

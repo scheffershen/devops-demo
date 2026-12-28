@@ -100,7 +100,7 @@ d.row(50, 72, 190, 20, [
 d.node("ok", 830, 50, 150, 72, "env", T("accepted", "通过"), T("→ file, then row", "→ 先文件，后记录"))
 for a_, b_ in [("in", "c1"), ("c1", "c2"), ("c2", "c3"), ("c3", "c4"), ("c4", "ok")]:
     d.edge(a_, b_)
-errors = [("c1", T("title_required\ntitle_too_long", "title_required\ntitle_too_long")), ("c2", "file_required"),
+errors = [("c1", "title_required\ntitle_too_long\ntitle_invalid"), ("c2", "file_required"),
           ("c3", T("file_empty\nfile_too_large\n(413)", "file_empty\nfile_too_large\n(413)")),
           ("c4", T("type_not_allowed\n(415)", "type_not_allowed\n(415)"))]
 for i, (cid, codes) in enumerate(errors):

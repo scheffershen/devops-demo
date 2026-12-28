@@ -268,7 +268,7 @@ $storage = $s3 !== null ? static fn (): S3Client =&gt; $s3 : null;
 <tr>
 <td>标题</td>
 <td>创建时必填，去掉首尾空格后 1 到 200 个字符</td>
-<td><code>title_required</code>、<code>title_too_long</code></td>
+<td><code>title_required</code>、<code>title_too_long</code>、<code>title_invalid</code>（损坏的文本）</td>
 </tr>
 <tr>
 <td>有没有文件</td>
@@ -374,7 +374,7 @@ migrations/002_create_documents.sql
 <h2 id="第-7-步--三个层次的测试">第 7 步 — 三个层次的测试</h2>
 <p><img src="../../diagrams/back-03-three-levels.zh.svg" alt="三个层次的检查，从快到真实" loading="lazy" /></p>
 <ol>
-<li><strong><code>tests/run.php</code>：单元测试</strong>（作业 <code>test:unit</code>）。一个没有任何依赖的小运行器：每项检查打印 <code>ok</code> 或 <code>FAIL</code>，只要有一个 <code>FAIL</code>，退出码就是 1。数据库被换成 <code>FakeStore</code>，一个放在内存中的替身，还可以让它故意失败（<code>failOnAdd</code>）；存储也被换成了一个替身。所以测试可以检查第 4 步中的<strong>失败路径</strong>：如果文件已经存好、记录却写不进去，会发生什么？55 项检查，大约一秒。</li>
+<li><strong><code>tests/run.php</code>：单元测试</strong>（作业 <code>test:unit</code>）。一个没有任何依赖的小运行器：每项检查打印 <code>ok</code> 或 <code>FAIL</code>，只要有一个 <code>FAIL</code>，退出码就是 1。数据库被换成 <code>FakeStore</code>，一个放在内存中的替身，还可以让它故意失败（<code>failOnAdd</code>）；存储也被换成了一个替身。所以测试可以检查第 4 步中的<strong>失败路径</strong>：如果文件已经存好、记录却写不进去，会发生什么？60 项检查，大约一秒。</li>
 <li><strong><code>bin/smoke.php</code>：构建好的镜像</strong>（作业 <code>image:build</code>）。作业把镜像和一个临时的 MySQL、一个临时的 MinIO 一起启动，执行两次迁移（第二次必须发现无事可做），然后 <code>smoke.php</code> 走一遍文档 API：创建、列表、读取、下载、改标题、替换文件、删除。它不会留下任何东西。</li>
 <li><strong>预发布环境</strong>（deploy 流水线）。<code>deploy:staging</code> 检查 back 能访问它真实的数据库和存储桶；<code>e2e:staging</code> 像访客一样经过网关上传一个文档。</li>
 </ol>
@@ -522,7 +522,7 @@ CMD [&quot;php&quot;, &quot;-d&quot;, &quot;upload_max_filesize=6M&quot;, &quot;
 <ol>
 <li><strong>运行单元测试</strong>，在一个 PHP 容器中：<pre><code class="language-powershell">docker run --rm -v &quot;${PWD}:/app&quot; -w /app php:8.3.38-cli-alpine php tests/run.php
 </code></pre>
-有 55 行以 <code>ok</code> 开头。修改某项检查期望的消息，再运行一次，看它显示 <code>FAIL</code> 并以退出码 1 结束，然后用 <code>git checkout tests/run.php</code> 撤销。</li>
+有 60 行以 <code>ok</code> 开头。修改某项检查期望的消息，再运行一次，看它显示 <code>FAIL</code> 并以退出码 1 结束，然后用 <code>git checkout tests/run.php</code> 撤销。</li>
 <li><strong>从源代码运行 back</strong>，地址 http://127.0.0.1:8000 ：<pre><code class="language-powershell">docker run -d --rm --name back-try -v &quot;${PWD}:/app&quot; -w /app -p 127.0.0.1:8000:8000 php:8.3.38-cli-alpine php -S 0.0.0.0:8000 public/index.php
 </code></pre>
 打开 http://127.0.0.1:8000/api/v1/health （<code>{&quot;status&quot;:&quot;ok&quot;,&quot;version&quot;:&quot;dev&quot;}</code>）和 http://127.0.0.1:8000/api/v1/hello （<code>&quot;database&quot;:{&quot;status&quot;:&quot;not_configured&quot;}</code>）。然后 http://127.0.0.1:8000/api/v1/documents 会回答 <code>503</code>，代码是 <code>no_database</code>：没有配置数据库，back 如实说明，而不是崩溃。用 <code>docker stop back-try</code> 停止它。</li>
