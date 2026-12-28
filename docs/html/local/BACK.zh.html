@@ -393,7 +393,7 @@ migrations/002_create_documents.sql
 </blockquote>
 <hr />
 <h2 id="第-8-步--镜像dockerfile">第 8 步 — 镜像：<code>Dockerfile</code></h2>
-<pre><code class="language-dockerfile">FROM php:8.3-cli-alpine
+<pre><code class="language-dockerfile">FROM php:8.3.38-cli-alpine
 RUN docker-php-ext-install pdo_mysql
 ARG APP_VERSION=dev
 ENV APP_VERSION=${APP_VERSION}
@@ -416,7 +416,7 @@ CMD [&quot;php&quot;, &quot;-d&quot;, &quot;upload_max_filesize=6M&quot;, &quot;
 </thead>
 <tbody>
 <tr>
-<td><code>FROM php:8.3-cli-alpine</code></td>
+<td><code>FROM php:8.3.38-cli-alpine</code></td>
 <td>从官方的 PHP 8.3 镜像开始，精简的 Alpine 版</td>
 </tr>
 <tr>
@@ -465,9 +465,10 @@ CMD [&quot;php&quot;, &quot;-d&quot;, &quot;upload_max_filesize=6M&quot;, &quot;
 </blockquote>
 <hr />
 <h2 id="第-9-步--从一次推送到预发布环境流水线和-staging-bumpsh">第 9 步 — 从一次推送到预发布环境：流水线和 <code>staging-bump.sh</code></h2>
-<p><a href="GITLAB-CI.zh.html">流水线指南</a>第 4 步逐行讲解了流水线：<code>lint</code> → <code>test:unit</code> → <code>image:build</code> → <code>staging:bump</code>，<code>暂存区：提交</code> 最后一个只在 <code>dev</code> 上运行。</p>
+<p><a href="GITLAB-CI.zh.html">流水线指南</a>第 4 步逐行讲解了流水线：<code>lint</code> → <code>test:unit</code> → <code>image:build</code> → <code>image:scan</code> → <code>staging:bump</code>，最后一个只在 <code>dev</code> 上运行。</p>
 <p>📍 <strong>App Lab › back › Build › Pipelines › #20</strong></p>
-<p><img src="../../img/04-back-pipeline.png" alt="back 在 dev 上的一条流水线：四个阶段" loading="lazy" /></p>
+<p><img src="../../img/04-back-pipeline.png" alt="back 在 dev 上的一条流水线，那时还没有扫描" loading="lazy" /></p>
+<p>这张图早于 <code>image:scan</code>：现在 <code>image</code> 和 <code>staging</code> 之间多了一个方框 <code>scan</code>（<a href="UPDATES.zh.html">知道你交付的是什么</a>）。</p>
 <p><code>scripts/staging-bump.sh</code> 是通往 deploy 仓库的桥。它：</p>
 <ol>
 <li>使用令牌 <code>DEPLOY_REPO_TOKEN</code>，通过 GitLab API 读取 deploy 仓库中的 <code>staging.yml</code>。</li>
@@ -482,7 +483,7 @@ CMD [&quot;php&quot;, &quot;-d&quot;, &quot;upload_max_filesize=6M&quot;, &quot;
 <blockquote>
 <p><strong>速查 — 第 9 步</strong></p>
 <ul>
-<li>🚦 <strong>流水线</strong>：lint → test:unit → image:build → staging:bump（只在 dev 上）</li>
+<li>🚦 <strong>流水线</strong>：lint → test:unit → image:build → image:scan → staging:bump（只在 dev 上）</li>
 <li>🌉 <strong>staging-bump.sh</strong>：读取 <code>staging.yml</code>，替换 <code>back:</code>，通过 API 提交</li>
 <li>🔒 <strong>last_commit_id</strong>：如果 front 先提交了，就拒绝并重试（3 次）</li>
 <li>✅ <strong>记住</strong>：back 从不部署；它只是把自己的标签写进 deploy 仓库</li>
@@ -519,10 +520,10 @@ CMD [&quot;php&quot;, &quot;-d&quot;, &quot;upload_max_filesize=6M&quot;, &quot;
 <h2 id="第-11-步--自己动手试试">第 11 步 — 自己动手试试</h2>
 <p>在 <code>repos/back</code> 中的 PowerShell 里运行。</p>
 <ol>
-<li><strong>运行单元测试</strong>，在一个 PHP 容器中：<pre><code class="language-powershell">docker run --rm -v &quot;${PWD}:/app&quot; -w /app php:8.3-cli-alpine php tests/run.php
+<li><strong>运行单元测试</strong>，在一个 PHP 容器中：<pre><code class="language-powershell">docker run --rm -v &quot;${PWD}:/app&quot; -w /app php:8.3.38-cli-alpine php tests/run.php
 </code></pre>
 有 55 行以 <code>ok</code> 开头。修改某项检查期望的消息，再运行一次，看它显示 <code>FAIL</code> 并以退出码 1 结束，然后用 <code>git checkout tests/run.php</code> 撤销。</li>
-<li><strong>从源代码运行 back</strong>，地址 http://127.0.0.1:8000 ：<pre><code class="language-powershell">docker run -d --rm --name back-try -v &quot;${PWD}:/app&quot; -w /app -p 127.0.0.1:8000:8000 php:8.3-cli-alpine php -S 0.0.0.0:8000 public/index.php
+<li><strong>从源代码运行 back</strong>，地址 http://127.0.0.1:8000 ：<pre><code class="language-powershell">docker run -d --rm --name back-try -v &quot;${PWD}:/app&quot; -w /app -p 127.0.0.1:8000:8000 php:8.3.38-cli-alpine php -S 0.0.0.0:8000 public/index.php
 </code></pre>
 打开 http://127.0.0.1:8000/api/v1/health （<code>{&quot;status&quot;:&quot;ok&quot;,&quot;version&quot;:&quot;dev&quot;}</code>）和 http://127.0.0.1:8000/api/v1/hello （<code>&quot;database&quot;:{&quot;status&quot;:&quot;not_configured&quot;}</code>）。然后 http://127.0.0.1:8000/api/v1/documents 会回答 <code>503</code>，代码是 <code>no_database</code>：没有配置数据库，back 如实说明，而不是崩溃。用 <code>docker stop back-try</code> 停止它。</li>
 <li><strong>询问预发布环境的 back</strong>，在它的容器里：<pre><code class="language-powershell">docker exec app-staging-back-1 wget -qO- http://127.0.0.1/api/v1/hello

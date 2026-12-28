@@ -116,6 +116,9 @@ A **group** gathers projects and the people who work on them. The lab has one gr
 | `front` | The site, in Node ([the front repo guide](FRONT.md)) |
 | `deploy` | What runs where, and the jobs that make it happen ([the deploy repo guide](DEPLOY.md)) |
 
+A fourth project, `updates`, came after these pictures: it holds the bot that proposes newer versions
+([Know what you ship](UPDATES.md)).
+
 What the group sets applies to its three projects: its **members** (page 20) and its **CI/CD variables**, such as
 `DEPLOY_REPO_TOKEN`, which the back and the front use to write into the deploy repo (page 18).
 

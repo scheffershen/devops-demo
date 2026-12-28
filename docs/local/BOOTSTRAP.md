@@ -13,7 +13,7 @@ you can run it again at any time. You need no Python background.
 | Reading `.env` | 1–35 | Loads the lab's passwords and admin token, and adds a missing password when needed |
 | Talking to GitLab | 38–84 | Five small helper functions: send a request, stop on an error, create or update a variable |
 | The dev environment | 87–144 | The database `app_dev` and the bucket `app-dev-media` on the shared services; `python bootstrap.py dev` runs only this |
-| Settings, group, projects | 146–171 | Turns off public sign-up, creates the group `app-lab` with `back`, `front` and `deploy`, and lets `deploy` merge only green merge requests |
+| Settings, group, projects | 146–171 | Turns off public sign-up, creates the group `app-lab` with `back`, `front`, `deploy` and `updates`, and lets `deploy` merge only green merge requests |
 | Two tokens | 173–196 | A bot that may commit in the deploy repo, and a read-only key to pull images |
 | Production variables | 198–205 | The SSH key of the lab's server and the MinIO login, for the deploy pipeline |
 | Databases and S3 | 207–229 | The shared MySQL's root password, then one password per database and one key per bucket, created once and never changed |
@@ -32,7 +32,7 @@ boxes on what to click. Each step ends with a **cheatsheet** box; Steps 13 and 1
 
 ## Step 1 — Why a script, and three words
 
-You could do everything this script does by clicking in GitLab: create a group, three projects, two tokens, fourteen
+You could do everything this script does by clicking in GitLab: create a group, four projects, two tokens, fourteen
 variables with the right options, a runner. That is about forty clicks, and one forgotten option (a variable not
 **protected**, a token with too many rights) breaks the chain in a way that is hard to find. A script does the same
 thing every time, says what it does, and can be read by the next person.
@@ -176,7 +176,8 @@ docker compose up -d runner
 
 These options are the `config.toml` described in [the compose guide](COMPOSE.md), Step 5.
 
-**8. Push the three repos** from `repos/back`, `repos/front` and `repos/deploy`. Their first pipelines start.
+**8. Push the four repos** from `repos/back`, `repos/front`, `repos/deploy` and `repos/updates`. The first three start
+their first pipeline; a push to `updates` starts nothing ([the update bot](UPDATES.md), Step 3, needs a token first).
 
 > **Cheatsheet — step 2**
 > - 🧭 **Order:** `.env` → SSH key → gateway CA → start GitLab → admin token → **bootstrap.py** + start MySQL + **bootstrap.py dev** → runner → push
@@ -256,7 +257,7 @@ of `.env`** (`"a"` = append). Next time the value is found and nothing changes.
 ```python
 API = "http://127.0.0.1:8929/api/v4"  # 127.0.0.1, not localhost: on Windows the IPv6 try (::1) stalls before falling back
 GROUP = "app-lab"
-PROJECTS = ["back", "front", "deploy"]
+PROJECTS = ["back", "front", "deploy", "updates"]
 ```
 
 Three **constants**, written in capitals by habit. `127.0.0.1` instead of `localhost` saves a minute per request on
@@ -360,7 +361,7 @@ for name in PROJECTS:
                                                  "container_registry_access_level": "enabled"}), ...)
 ```
 
-A `for` loop does the same for the three projects. Three options matter:
+A `for` loop does the same for the four projects. Three options matter:
 
 - `visibility: private`: only members see the project.
 - `initialize_with_readme: False`: the project starts **empty**, so the first `git push` of the local history is
@@ -381,7 +382,9 @@ What this block makes, as GitLab shows it (here after the repos were pushed):
 
 📍 **App Lab**
 
-![The group App Lab and its three projects, created by the script](../img/01-group.png)
+![The group App Lab and its projects, created by the script](../img/01-group.png)
+
+The picture is older than the project `updates`, which holds [the update bot](UPDATES.md).
 
 > **Cheatsheet — step 5**
 > - 🔒 **Settings:** no sign-up, no Auto DevOps, applied every run

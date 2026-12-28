@@ -2,7 +2,7 @@
 
 [English](FRONT.md) · **中文** · 返回[教程](TUTORIAL.zh.md)
 
-`repos/front`（项目 `app-lab/front`）是实验环境的**网站**：你在 https://staging.localhost 和 https://demo.localhost 打开的那些页面。它是一个很小的 **Node 20** 服务器，没有框架，也不需要安装任何软件包：两个代码文件，大约 300 行，再加上它们的测试。它自己不保存任何数据：它显示的一切，都是向 back 要来的。本指南是这个仓库的地图：每个文件做什么，一个页面和一个表单是怎么走的，为什么这个网站能避开常见的错误，如何测试，以及一次修改如何到达预发布环境。你不需要任何 JavaScript 基础。
+`repos/front`（项目 `app-lab/front`）是实验环境的**网站**：你在 https://staging.localhost 和 https://demo.localhost 打开的那些页面。它是一个很小的 **Node 24** 服务器，没有框架，也不需要安装任何软件包：两个代码文件，大约 300 行，再加上它们的测试。它自己不保存任何数据：它显示的一切，都是向 back 要来的。本指南是这个仓库的地图：每个文件做什么，一个页面和一个表单是怎么走的，为什么这个网站能避开常见的错误，如何测试，以及一次修改如何到达预发布环境。你不需要任何 JavaScript 基础。
 
 | 文件或文件夹 | 存放什么 |
 | --- | --- |
@@ -248,7 +248,7 @@ async function callBack(path, method = 'GET') {
 
 ![测试：真实的服务器，假的 back](../diagrams/front-03-tests.zh.svg)
 
-`npm test` 运行 `node --test tests/`：Node 自带的测试运行器，不需要安装任何东西。23 个测试，大约半秒钟：
+`npm test` 运行 `node --test tests/*.test.js`：Node 自带的测试运行器，不需要安装任何东西。23 个测试，大约半秒钟：
 
 - **单独测试页面**（`render.test.js`，以及 `documents.test.js` 的开头部分）：用一些数据调用一个渲染函数，然后检查 HTML，例如标题中的 `<script>` 是否被转义了。
 - **让真实的服务器对接一个假的 back**（`documents.test.js` 的其余部分）。`startFakeBack(reply)` 启动一个很小的 HTTP 服务器，它记录每一次调用，并按测试的要求回答。`createServer()` 启动真实的 front，并让 `API_BASE` 指向它。然后测试向 front 发送一个请求，检查两件事：front 回答了什么，以及 **back 收到了什么**。例如：
@@ -270,7 +270,7 @@ async function callBack(path, method = 'GET') {
 ## 第 9 步 — 镜像和流水线
 
 ```dockerfile
-FROM node:20-alpine
+FROM node:24.24.0-alpine
 ARG APP_VERSION=dev
 ENV APP_VERSION=${APP_VERSION} NODE_ENV=production
 WORKDIR /app
@@ -284,7 +284,7 @@ CMD ["node", "server.js"]
 
 | 行 | 含义 |
 | --- | --- |
-| `FROM node:20-alpine` | 官方的 Node 20 镜像，精简的 Alpine 版 |
+| `FROM node:24.24.0-alpine` | 官方的 Node 24 镜像，精简的 Alpine 版，一个确切的版本（[为什么](UPDATES.zh.md)） |
 | `ARG` / `ENV APP_VERSION` | 版本号，在构建时给出；`/health` 和 `/versions` 会报告它。这是唯一写进镜像的东西 |
 | `NODE_ENV=production` | 告诉 Node 程序这里不是开发者电脑的常用信号 |
 | `COPY package.json server.js ./`、`COPY lib lib` | 只复制要运行的东西：没有测试，没有 `.claude/`，没有文档 |
@@ -292,11 +292,11 @@ CMD ["node", "server.js"]
 | `HEALTHCHECK` | Docker 每 10 秒请求一次 `/health` |
 | `CMD ["node", "server.js"]` | 启动服务器 |
 
-[流水线指南](GITLAB-CI.zh.md)第 3 步逐行讲解了流水线：`lint` → `test:unit` → `image:build` → `staging:bump`。`image:build` 用一个哪里都不通的 `API_BASE` 启动一次镜像，检查 `/health` 仍然有回应：front 绝不能依赖 back 才能启动。`scripts/staging-bump.sh` 就是 back 的那个脚本，只是把 `back:` 换成了 `front:`（[back 仓库指南](BACK.zh.md)第 9 步）。
+[流水线指南](GITLAB-CI.zh.md)第 3 步逐行讲解了流水线：`lint` → `test:unit` → `image:build` → `image:scan` → `staging:bump`。`image:build` 用一个哪里都不通的 `API_BASE` 启动一次镜像，检查 `/health` 仍然有回应：front 绝不能依赖 back 才能启动。`scripts/staging-bump.sh` 就是 back 的那个脚本，只是把 `back:` 换成了 `front:`（[back 仓库指南](BACK.zh.md)第 9 步）。
 
 > **速查 — 第 9 步**
 > - 📦 **镜像**：两个文件和 `lib/`，以用户 `node` 运行
-> - 🚦 **流水线**：lint → test:unit → image:build → staging:bump（只在 dev 上）
+> - 🚦 **流水线**：lint → test:unit → image:build → image:scan → staging:bump（只在 dev 上）
 > - ✅ **记住**：即使访问不到 back，镜像也必须能启动
 
 ---
@@ -350,17 +350,17 @@ front 仓库中还带着给 **Claude Code**（在终端中使用的 AI 助手）
 
 1. **运行 lint 和测试**，在一个 Node 容器中：
    ```powershell
-   docker run --rm -v "${PWD}:/app" -w /app node:20-alpine sh -c "npm run lint && npm test"
+   docker run --rm -v "${PWD}:/app" -w /app node:24.24.0-alpine sh -c "npm run lint && npm test"
    ```
    汇总的结尾是 `# pass 23` 和 `# fail 0`。
 2. **单独运行 front**，地址 http://127.0.0.1:3000 ：
    ```powershell
-   docker run -d --rm --name front-try -v "${PWD}:/app" -w /app -p 127.0.0.1:3000:3000 node:20-alpine node server.js
+   docker run -d --rm --name front-try -v "${PWD}:/app" -w /app -p 127.0.0.1:3000:3000 node:24.24.0-alpine node server.js
    ```
    http://127.0.0.1:3000/ 显示 “Back: **not reachable**”，http://127.0.0.1:3000/versions 回答 `{"front":"dev","back":null,"database":null,"environment":"local"}`。http://127.0.0.1:3000/documents 显示 “The back does not answer”。什么都没有崩溃。用 `docker stop front-try` 停止它。
 3. **把它连接到预发布环境的 back。** 在预发布环境的私有网络上启动它，使用和预发布环境相同的 `API_BASE`：
    ```powershell
-   docker run -d --rm --name front-try --network app-staging_internal -e API_BASE=http://back/api/v1/ -v "${PWD}:/app" -w /app -p 127.0.0.1:3000:3000 node:20-alpine node server.js
+   docker run -d --rm --name front-try --network app-staging_internal -e API_BASE=http://back/api/v1/ -v "${PWD}:/app" -w /app -p 127.0.0.1:3000:3000 node:24.24.0-alpine node server.js
    ```
    现在 http://127.0.0.1:3000/versions 显示预发布环境的 back 版本和 `"database":"ok"`。注意：这是预发布环境真实的 back。浏览一次首页会记录一次访问，上传的文件会进入预发布环境的存储桶。用 `docker stop front-try` 停止它。
 4. **看看页面底下是什么。** 打开 https://staging.localhost/documents ，按 Ctrl+U 查看 HTML，找到 `id="document-form"` 和 `data-id` 这些钩子。

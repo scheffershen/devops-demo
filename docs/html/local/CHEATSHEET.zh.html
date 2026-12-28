@@ -260,7 +260,7 @@ python bootstrap.py dev                               # 然后在 devops-lab/ �
 cd repos
 docker compose up -d                                  # front 和 back，数据库 app_dev，存储桶 app-dev-media；http://localhost:3000
 docker compose exec back php tests/run.php            # back 的测试，在它的容器里运行
-docker compose exec front node --test tests/          # front 的测试
+docker compose exec front node --test tests/*.test.js # front 的测试
 docker compose logs -f front back                     # 持续查看日志；Ctrl+C 停止查看
 docker compose down                                   # 停止；开发数据留在共享的 MySQL 和 MinIO 中
 </code></pre>
@@ -346,6 +346,13 @@ python loadtest.py --workers 4 --seconds 60  # 经由网关向 https://demo.loca
 <td>镜像不会被推送；预发布环境保持旧版本</td>
 </tr>
 <tr>
+<td><code>image:scan</code></td>
+<td>scan</td>
+<td>在这个镜像里查找已知的漏洞（<a href="UPDATES.zh.html">指南</a>）</td>
+<td>漏洞表：软件包、版本、修复它的版本</td>
+<td>预发布环境保留旧版本；换一个更新的基础镜像</td>
+</tr>
+<tr>
 <td><code>staging:bump</code></td>
 <td>staging</td>
 <td>以 <code>pipeline-bot</code> 身份把新标签写进 <code>deploy</code> 的 <code>staging.yml</code></td>
@@ -354,7 +361,7 @@ python loadtest.py --workers 4 --seconds 60  # 经由网关向 https://demo.loca
 </tr>
 </tbody>
 </table></div>
-<p><img src="../../diagrams/01-app-pipeline.zh.svg" alt="back 和 front 流水线的四个阶段" loading="lazy" /></p>
+<p><img src="../../diagrams/01-app-pipeline.zh.svg" alt="back 和 front 流水线的五个阶段" loading="lazy" /></p>
 <p>一个绿色的 <code>image:build</code> 日志是什么样子：</p>
 <p>📍 <strong>App Lab › back › Build › Jobs › image:build</strong></p>
 <p><img src="../../img/05-back-job-image-build.png" alt="image:build 的日志：迁移已执行、健康检查通过、镜像已推送" loading="lazy" /></p>

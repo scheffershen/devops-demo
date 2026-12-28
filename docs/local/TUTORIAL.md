@@ -53,7 +53,7 @@ user `root`, same password.
 the root of the repo, so the pipeline is versioned with the code it checks. To read that file line by line, see
 [Reading the pipelines](GITLAB-CI.md).
 
-![The four stages of the back and front pipelines](../diagrams/01-app-pipeline.svg)
+![The five stages of the back and front pipelines](../diagrams/01-app-pipeline.svg)
 
 **Look.** Open the `back` project. `.gitlab-ci.yml` and `Dockerfile` sit at the root, next to the code.
 
@@ -67,12 +67,15 @@ Then open **Build ▸ Pipelines**. Each line is one commit; each circle is one s
 
 ![List of the back's pipelines](../img/03-back-pipelines.png)
 
-Click a pipeline number. The back has four stages that run in order: `quality` → `test` → `image` → `staging`.
+Click a pipeline number. The back has five stages that run in order: `quality` → `test` → `image` → `scan` → `staging`.
 A red job stops the stages after it.
 
 📍 **App Lab › back › Build › Pipelines › #20**
 
-![The four stages of the back's pipeline](../img/04-back-pipeline.png)
+![The back's pipeline, before the scan was added](../img/04-back-pipeline.png)
+
+This picture is older than the stage `scan`, which now stands between `image` and `staging`:
+[Know what you ship](UPDATES.md).
 
 **Do it.** Change something visible in the front and push it on `dev`:
 

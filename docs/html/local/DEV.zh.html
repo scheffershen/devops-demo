@@ -400,7 +400,7 @@ mc admin policy attach local app-dev-media --user app-dev
 <hr />
 <h2 id="第-7-步--front一个让它重启的循环">第 7 步 — front：一个让它重启的循环</h2>
 <pre><code class="language-yaml">  front:
-    image: node:20-alpine
+    image: node:24.24.0-alpine
     init: true
     working_dir: /app
     command:
@@ -423,7 +423,7 @@ mc admin policy attach local app-dev-media --user app-dev
     volumes:
       - ./front:/app
 </code></pre>
-<p>front 没有需要安装的依赖，所以它运行在普通的 <code>node:20-alpine</code> 镜像上，你的文件夹挂载在 <code>/app</code>。和 PHP 不同，Node 只在启动时读取 <code>server.js</code> 和 <code>lib/render.js</code> <strong>一次</strong>：要看到修改，front 必须重启。</p>
+<p>front 没有需要安装的依赖，所以它运行在普通的 <code>node:24.24.0-alpine</code> 镜像上，你的文件夹挂载在 <code>/app</code>。和 PHP 不同，Node 只在启动时读取 <code>server.js</code> 和 <code>lib/render.js</code> <strong>一次</strong>：要看到修改，front 必须重启。</p>
 <p>Node 有一个专门的参数 <code>node --watch</code>，每当有<strong>文件事件</strong>时就重启。它在这里不起作用：Docker Desktop 不会把 Windows 文件夹的文件事件传进 Linux 容器。文件在容器里确实变了，但没有人收到通知。所以命令是一个自己去查看的小 shell 循环：</p>
 <p><img src="../../diagrams/dev-04-front-watch.zh.svg" alt="front 自己重启：一个比较文件时间的循环" loading="lazy" /></p>
 <div class="table"><table>
@@ -511,9 +511,9 @@ front-1  | front dev listening on 3000, API_BASE=http://back/api/v1/
 <p><code>docker compose exec &lt;服务&gt; &lt;命令&gt;</code> 在一个运行中的容器里执行命令，使用它的文件和设置：</p>
 <pre><code class="language-powershell">docker compose exec back php tests/run.php
 </code></pre>
-<pre><code class="language-powershell">docker compose exec front node --test tests/
+<pre><code class="language-powershell">docker compose exec front node --test tests/*.test.js
 </code></pre>
-<p>back 每项检查打印一行，每行以 <code>ok</code> 开头（共 55 行）；front 的结尾是 <code># pass 23</code> 和 <code># fail 0</code>。容器里运行的是 Node 20，所以即使你的电脑上是别的 Node 版本，甚至没有 Node，也能运行。</p>
+<p>back 每项检查打印一行，每行以 <code>ok</code> 开头（共 55 行）；front 的结尾是 <code># pass 23</code> 和 <code># fail 0</code>。容器里运行的是 Node 24，所以即使你的电脑上是别的 Node 版本，甚至没有 Node，也能运行。</p>
 <p>back 的<strong>冒烟测试</strong>对开发数据库和存储桶走一遍完整的文档 API，结束后会自己清理：</p>
 <pre><code class="language-powershell">docker compose exec back php bin/smoke.php
 </code></pre>
@@ -545,7 +545,7 @@ front-1  | front dev listening on 3000, API_BASE=http://back/api/v1/
 <p><strong>速查 — 第 8 步</strong></p>
 <ul>
 <li>✏️ <strong>修改</strong>：保存 → 刷新；一切正常后在 <code>dev</code> 上提交</li>
-<li>🧪 <strong>测试</strong>：<code>docker compose exec back php tests/run.php</code> · <code>docker compose exec front node --test tests/</code></li>
+<li>🧪 <strong>测试</strong>：<code>docker compose exec back php tests/run.php</code> · <code>docker compose exec front node --test tests/*.test.js</code></li>
 <li>🧱 <strong>迁移</strong>：在 <code>back/migrations/</code> 中新建文件 → <code>docker compose up -d</code></li>
 <li>🔎 <strong>数据</strong>：行用 <code>docker exec -it applab-mysql mysql -u app_dev -p app_dev</code> · 文件用 <code>docker exec applab-minio mc ls --recursive local/app-dev-media</code></li>
 <li>✅ <strong>记住</strong>：<code>exec</code> 在容器里运行：和这组容器相同的 Node、相同的 PHP、相同的设置</li>
@@ -732,7 +732,7 @@ docker compose up -d
 </tr>
 <tr>
 <td><code>npm test</code> 在你的电脑上失败，在容器里却通过</td>
-<td>你的电脑运行的是另一个 Node（24），它对 <code>node --test tests/</code> 的理解不同</td>
+<td>你的电脑运行的是较旧的 Node（20），在 Windows 上它不认识 <code>tests/*.test.js</code></td>
 <td>在容器里运行测试（第 8 步）</td>
 </tr>
 <tr>
@@ -805,7 +805,7 @@ services:
   # It restarts by itself about a second after a .js file changes. `node --watch` would not see the change: Docker
   # Desktop does not pass the file events of a Windows folder into the container, so this loop compares file times.
   front:
-    image: node:20-alpine
+    image: node:24.24.0-alpine
     init: true
     working_dir: /app
     command:
@@ -899,7 +899,7 @@ networks:
 </tr>
 <tr>
 <td>运行测试</td>
-<td><code>docker compose exec back php tests/run.php</code> · <code>docker compose exec front node --test tests/</code></td>
+<td><code>docker compose exec back php tests/run.php</code> · <code>docker compose exec front node --test tests/*.test.js</code></td>
 </tr>
 <tr>
 <td>走一遍 API</td>

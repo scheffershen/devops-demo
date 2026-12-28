@@ -52,7 +52,7 @@ d = diagram("df-02-layers", 1000, 470, T("Each step is kept in the cache; a chan
 d.lane(16, 14, 470, 400, T("FIRST BUILD", "第一次构建"))
 d.lane(514, 14, 470, 400, T("AFTER A CHANGE IN src/", "改了 src/ 之后"))
 layers = [
-    ("FROM php:8.3-cli-alpine", None),
+    ("FROM php:8.3.38-cli-alpine", None),
     ("RUN docker-php-ext-install …", None),
     ("COPY public public", None),
     ("COPY src src", T("changed", "改动了")),

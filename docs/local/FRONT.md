@@ -3,7 +3,7 @@
 **English** · [中文](FRONT.zh.md) · Back to [the tutorial](TUTORIAL.md)
 
 `repos/front` (project `app-lab/front`) is the lab's **web site**: the pages you open at https://staging.localhost
-and https://demo.localhost. It is a small **Node 20** server with no framework and no package to install: two code
+and https://demo.localhost. It is a small **Node 24** server with no framework and no package to install: two code
 files, about 300 lines, plus their tests. It keeps no data of its own: everything it shows, it asks the back. This
 guide is a map of the repo: what each file does, how a page and a form travel, why the site is safe against the
 usual mistakes, how it is tested, and how a change reaches staging. You need no JavaScript background.
@@ -285,7 +285,7 @@ The edit page, built by `renderEditDocument()`: the same hints on the title and 
 
 ![The tests: the real server, a fake back](../diagrams/front-03-tests.svg)
 
-`npm test` runs `node --test tests/`: Node's own test runner, nothing to install. 23 tests, in about half a second:
+`npm test` runs `node --test tests/*.test.js`: Node's own test runner, nothing to install. 23 tests, in about half a second:
 
 - **The pages alone** (`render.test.js`, and the start of `documents.test.js`): call a render function with data,
   then check the HTML, for example that `<script>` in a title comes out escaped.
@@ -312,7 +312,7 @@ and still be wrong, which is what the tests are for.
 ## Step 9 — The image and the pipeline
 
 ```dockerfile
-FROM node:20-alpine
+FROM node:24.24.0-alpine
 ARG APP_VERSION=dev
 ENV APP_VERSION=${APP_VERSION} NODE_ENV=production
 WORKDIR /app
@@ -326,7 +326,7 @@ CMD ["node", "server.js"]
 
 | Line | Meaning |
 | --- | --- |
-| `FROM node:20-alpine` | The official Node 20 image, small Alpine build |
+| `FROM node:24.24.0-alpine` | The official Node 24 image, small Alpine build, one exact version ([why](UPDATES.md)) |
 | `ARG` / `ENV APP_VERSION` | The version, given at build time; `/health` and `/versions` report it. The only thing baked in |
 | `NODE_ENV=production` | The usual signal to Node programs that this is not a developer's PC |
 | `COPY package.json server.js ./`, `COPY lib lib` | Only what runs: no tests, no `.claude/`, no documentation |
@@ -335,13 +335,13 @@ CMD ["node", "server.js"]
 | `CMD ["node", "server.js"]` | Start the server |
 
 The pipeline is read line by line in [the pipeline guide](GITLAB-CI.md), Step 3: `lint` → `test:unit` →
-`image:build` → `staging:bump`. `image:build` starts the image once with an `API_BASE` that leads nowhere, and checks
+`image:build` → `image:scan` → `staging:bump`. `image:build` starts the image once with an `API_BASE` that leads nowhere, and checks
 `/health` still answers: the front must never need the back to start. `scripts/staging-bump.sh` is the back's
 script with `front:` instead of `back:` ([the back repo guide](BACK.md), Step 9).
 
 > **Cheatsheet — step 9**
 > - 📦 **Image:** two files and `lib/`, as user `node`
-> - 🚦 **Pipeline:** lint → test:unit → image:build → staging:bump (dev only)
+> - 🚦 **Pipeline:** lint → test:unit → image:build → image:scan → staging:bump (dev only)
 > - ✅ **Remember:** the image must start even when the back is unreachable
 
 ---
@@ -400,19 +400,19 @@ Run these in PowerShell, in `repos/front`.
 
 1. **Run the lint and the tests**, in a Node container:
    ```powershell
-   docker run --rm -v "${PWD}:/app" -w /app node:20-alpine sh -c "npm run lint && npm test"
+   docker run --rm -v "${PWD}:/app" -w /app node:24.24.0-alpine sh -c "npm run lint && npm test"
    ```
    The summary ends with `# pass 23` and `# fail 0`.
 2. **Run the front alone**, on http://127.0.0.1:3000:
    ```powershell
-   docker run -d --rm --name front-try -v "${PWD}:/app" -w /app -p 127.0.0.1:3000:3000 node:20-alpine node server.js
+   docker run -d --rm --name front-try -v "${PWD}:/app" -w /app -p 127.0.0.1:3000:3000 node:24.24.0-alpine node server.js
    ```
    http://127.0.0.1:3000/ shows "Back: **not reachable**", and http://127.0.0.1:3000/versions answers
    `{"front":"dev","back":null,"database":null,"environment":"local"}`. http://127.0.0.1:3000/documents says "The
    back does not answer". Nothing crashes. Stop it with `docker stop front-try`.
 3. **Connect it to staging's back.** Start it on staging's private network, with the same `API_BASE` staging uses:
    ```powershell
-   docker run -d --rm --name front-try --network app-staging_internal -e API_BASE=http://back/api/v1/ -v "${PWD}:/app" -w /app -p 127.0.0.1:3000:3000 node:20-alpine node server.js
+   docker run -d --rm --name front-try --network app-staging_internal -e API_BASE=http://back/api/v1/ -v "${PWD}:/app" -w /app -p 127.0.0.1:3000:3000 node:24.24.0-alpine node server.js
    ```
    http://127.0.0.1:3000/versions now shows staging's back version and `"database":"ok"`. Careful: this is
    staging's real back. A view of the home page counts a visit, and an upload goes into staging's bucket. Stop it

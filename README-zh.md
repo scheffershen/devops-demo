@@ -37,6 +37,8 @@
 
 **负载上来时，实验环境怎么扩容？** [扩缩容](docs/local/SCALING.zh.md)在网关后面运行实验室 front 和 back 的多个副本，然后让 `autoscale.py` 增减副本，同时用 `loadtest.py` 施加负载（[English](docs/local/SCALING.md)）。[自动扩缩容程序](docs/local/AUTOSCALE.zh.md)一步一步地看 `autoscale.py` 的内部（[English](docs/local/AUTOSCALE.md)），[负载测试](docs/local/LOADTEST.zh.md)展示如何运行和读懂 `loadtest.py`（[English](docs/local/LOADTEST.md)）。
 
+**你交付的镜像里有什么？** [知道你交付的是什么](docs/local/UPDATES.zh.md)写出确切的版本，在预发布之前扫描每个镜像里已知的漏洞，并让一个机器人提议更新的版本（[English](docs/local/UPDATES.md)）。
+
 **想快速找到一条命令或一个页面？** [速查表](docs/local/CHEATSHEET.zh.md)汇总了地址、每个页面在 GitLab 中的位置、命令、所有作业，以及出问题时怎么办（[English](docs/local/CHEATSHEET.md)）。
 
 > **快速开始**
@@ -156,6 +158,7 @@ devops-lab/
     ├── back/            演示用 API（PHP）      → app-lab/back
     ├── front/           演示用站点（Node）    → app-lab/front
     ├── deploy/          仅用于部署             → app-lab/deploy
+    ├── updates/         更新机器人             → app-lab/updates
     ├── deploy-cloud/    同上，用于 vSphere     → 公司 GitLab 的 app-lab/deploy
     └── docker-compose.yml  开发环境：直接从这些文件夹运行 front 和 back（docs/local/DEV.zh.md）
 ```
@@ -215,23 +218,24 @@ python status.py
 
 ![完整的交付链](docs/diagrams/00-whole-chain.zh.svg)
 
-1. **向 `repos/back` 或 `repos/front` 的 `dev` 分支推送代码**。流水线（Pipeline）执行顺序为：`lint` → `test:unit` → `image:build` → `staging:bump`。
+1. **向 `repos/back` 或 `repos/front` 的 `dev` 分支推送代码**。流水线（Pipeline）执行顺序为：`lint` → `test:unit` → `image:build` → `image:scan` → `staging:bump`。
 
    📍 App Lab › *仓库* › Build › Pipelines
 2. **`image:build`** 阶段会构建根目录下的 `Dockerfile`，为镜像打上 `sha-<commit>` 标签，并将其推送到镜像仓库（Registry）
 （可在项目中的“部署” > “容器镜像仓库”下查看）。
 
    📍 App Lab › *仓库* › Deploy › Container registry
-3. **`staging:bump`** 阶段通过 GitLab API 将该标签写入 `deploy` 仓库的 `staging.yml` 文件中。查看 `deploy` 仓库的提交记录，
+3. **`image:scan`** 阶段在这个镜像里查找已知的漏洞。一个严重的、已有修复的漏洞会让作业变红，预发布环境就不会变化：[知道你交付的是什么](docs/local/UPDATES.zh.md)。
+4. **`staging:bump`** 阶段通过 GitLab API 将该标签写入 `deploy` 仓库的 `staging.yml` 文件中。查看 `deploy` 仓库的提交记录，
 你会发现它们是由 `pipeline-bot` 机器人账号提交的。
 
    📍 App Lab › deploy › Code › Commits
-4. **该提交会触发 `deploy` 流水线**：`validate` → `prepare`（等待相关镜像就绪）→ `gateway:apply`（让网关与仓库保持一致）→ `storage:staging`（预发布环境的存储桶和数据库，各有自己的用户）→ `deploy:staging`
+5. **该提交会触发 `deploy` 流水线**：`validate` → `prepare`（等待相关镜像就绪）→ `gateway:apply`（让网关与仓库保持一致）→ `storage:staging`（预发布环境的存储桶和数据库，各有自己的用户）→ `deploy:staging`
 （执行 `docker compose pull` 和 `up`）→ `e2e:staging`（经由网关进行冒烟测试，可在流水线的“测试”选项卡中查看结果）。
 如果在检查运行之前，较新的流水线已经替换了这一对版本，`e2e:staging` 会以橙色警告结束，而不是失败：请阅读较新那条流水线的检查结果。
 
    📍 App Lab › deploy › Build › Pipelines › *#编号*（以及它的 Tests 标签页）
-5. **生产环境部署等待您的确认**。在同一流水线中，`prod` 列包含 `demo:lancer` 任务。点击“▶”图标，系统会自动执行三个作业：`demo:infra`（使用 Terraform）、`demo:socle`（使用 Ansible 准备虚拟机）以及 `demo:deployer`（使用 Ansible 部署版本并进行验证）。
+6. **生产环境部署等待您的确认**。在同一流水线中，`prod` 列包含 `demo:lancer` 任务。点击“▶”图标，系统会自动执行三个作业：`demo:infra`（使用 Terraform）、`demo:socle`（使用 Ansible 准备虚拟机）以及 `demo:deployer`（使用 Ansible 部署版本并进行验证）。
 
    📍 App Lab › deploy › Build › Pipelines › *#编号*，`prod` 列
 

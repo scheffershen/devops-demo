@@ -37,7 +37,7 @@ def ensure_secret(key):
 
 API = "http://127.0.0.1:8929/api/v4"  # 127.0.0.1, not localhost: on Windows the IPv6 try (::1) stalls before falling back
 GROUP = "app-lab"
-PROJECTS = ["back", "front", "deploy"]
+PROJECTS = ["back", "front", "deploy", "updates"]
 
 
 def api(method, path, data=None, ok=(200, 201, 204)):

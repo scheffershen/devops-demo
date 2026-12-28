@@ -9,7 +9,7 @@
 | 读取 `.env` | 1–35 | 加载实验环境的密码和管理员令牌，需要时补上缺少的密码 |
 | 和 GitLab 通信 | 38–84 | 五个小的辅助函数：发送请求、出错时停止、创建或更新变量 |
 | 开发环境 | 87–144 | 共享服务上的数据库 `app_dev` 和存储桶 `app-dev-media`；`python bootstrap.py dev` 只运行这一块 |
-| 设置、群组、项目 | 146–171 | 关闭公开注册，创建群组 `app-lab` 及 `back`、`front` 和 `deploy`，并让 `deploy` 只合并绿色的合并请求 |
+| 设置、群组、项目 | 146–171 | 关闭公开注册，创建群组 `app-lab` 及 `back`、`front`、`deploy` 和 `updates`，并让 `deploy` 只合并绿色的合并请求 |
 | 两个令牌 | 173–196 | 一个可以在 deploy 仓库中提交的机器人，以及一把只读的拉取镜像的钥匙 |
 | 生产环境变量 | 198–205 | 实验室服务器的 SSH 密钥和 MinIO 登录信息，供 deploy 流水线使用 |
 | 数据库和 S3 | 207–229 | 共享 MySQL 的 root 密码，然后是每个数据库一个密码、每个存储桶一把密钥，只创建一次，永不修改 |
@@ -24,7 +24,7 @@
 
 ## 第 1 步 — 为什么用脚本，以及三个词
 
-这个脚本做的每件事，你都可以在 GitLab 里点鼠标完成：创建一个群组、三个项目、两个令牌、十四个带正确选项的变量、一个 runner。大约要点四十下，而只要漏掉一个选项（某个变量没有设为 **protected**，某个令牌权限过大），交付链就会以一种很难排查的方式坏掉。脚本每次都做同样的事，说明它在做什么，而且下一个人可以读懂它。
+这个脚本做的每件事，你都可以在 GitLab 里点鼠标完成：创建一个群组、四个项目、两个令牌、十四个带正确选项的变量、一个 runner。大约要点四十下，而只要漏掉一个选项（某个变量没有设为 **protected**，某个令牌权限过大），交付链就会以一种很难排查的方式坏掉。脚本每次都做同样的事，说明它在做什么，而且下一个人可以读懂它。
 
 三个词就够你读懂它：
 
@@ -143,7 +143,7 @@ docker compose up -d runner
 
 这些选项就是 [compose 指南](COMPOSE.zh.md)第 5 步中讲到的 `config.toml`。
 
-**8. 推送三个仓库**，分别从 `repos/back`、`repos/front` 和 `repos/deploy` 推送。它们的第一条流水线会启动。
+**8. 推送四个仓库**，分别从 `repos/back`、`repos/front`、`repos/deploy` 和 `repos/updates` 推送。前三个的第一条流水线会启动；推送 `updates` 不会启动任何东西（[更新机器人](UPDATES.zh.md)第 3 步，先要有一个令牌）。
 
 > **速查 — 第 2 步**
 > - 🧭 **顺序：**`.env` → SSH 密钥 → 网关 CA → 启动 GitLab → 管理员令牌 → **bootstrap.py** + 启动 MySQL + **bootstrap.py dev** → runner → 推送
@@ -216,7 +216,7 @@ def ensure_secret(key):
 ```python
 API = "http://127.0.0.1:8929/api/v4"  # 127.0.0.1, not localhost: on Windows the IPv6 try (::1) stalls before falling back
 GROUP = "app-lab"
-PROJECTS = ["back", "front", "deploy"]
+PROJECTS = ["back", "front", "deploy", "updates"]
 ```
 
 三个**常量**，习惯上用大写字母书写。在 Windows 上用 `127.0.0.1` 代替 `localhost`，每个请求能省下一分钟：`localhost` 会先被当作 IPv6 地址 `::1` 尝试，而实验环境不响应这个地址。
@@ -313,7 +313,7 @@ for name in PROJECTS:
                                                  "container_registry_access_level": "enabled"}), ...)
 ```
 
-一个 `for` 循环对三个项目做同样的事。有三个选项值得注意：
+一个 `for` 循环对四个项目做同样的事。有三个选项值得注意：
 
 - `visibility: private`：只有成员能看到这个项目。
 - `initialize_with_readme: False`：项目一开始是**空的**，所以第一次 `git push` 本地历史时会被原样接受。
@@ -331,7 +331,9 @@ must(api("PUT", f"/projects/{ids['deploy']}", {"only_allow_merge_if_pipeline_suc
 
 📍 **App Lab**
 
-![由脚本创建的群组 App Lab 和它的三个项目](../img/01-group.png)
+![由脚本创建的群组 App Lab 和它的项目](../img/01-group.png)
+
+这张图早于项目 `updates`，它存放[更新机器人](UPDATES.zh.md)。
 
 > **速查 — 第 5 步**
 > - 🔒 **设置**：禁止注册、关闭 Auto DevOps，每次运行都会应用

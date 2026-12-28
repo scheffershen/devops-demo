@@ -352,7 +352,7 @@ else:
 ## 第 7 步 — 自己动手试试
 
 1. **读列表。** 运行 `python status.py`。deploy 的哪条流水线运行了生产链？用 `git -C repos/deploy log --oneline -3` 查看它的提交，再在 📍 App Lab › deploy › Build › Pipelines 中找到同一个编号。
-2. **观察一次推送。** 在 `repos/front/lib/render.js` 中改一个词，提交，推送到 `dev`，然后在 `devops-lab` 中运行 `python status.py --wait`。观察 `lint` → `test:unit` → `image:build` → `staging:bump`，然后 deploy 流水线出现。
+2. **观察一次推送。** 在 `repos/front/lib/render.js` 中改一个词，提交，推送到 `dev`，然后在 `devops-lab` 中运行 `python status.py --wait`。观察 `lint` → `test:unit` → `image:build` → `image:scan` → `staging:bump`，然后 deploy 流水线出现。
 3. **读日志。** `python status.py --log front image:build 150`。找到镜像回应 `/health` 的那一行：`{"status":"ok","version":"sha-…"}`。
 4. **过滤日志。** `python status.py --log deploy e2e:staging 200 | Select-String "ok |FAIL"`。
 5. **故意犯个错。** `python status.py --log back nothing`：读一读提示信息。然后运行 `python status.py --log back`（缺少作业名），读一读错误的最后几行。

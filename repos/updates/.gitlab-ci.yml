@@ -1,0 +1,23 @@
+# The update bot: once a week, Renovate reads the versions written in the repos below, asks the registries for newer
+# ones, and opens one merge request for each. It never merges: a person does.
+# It builds nothing, and a push here starts nothing. Two ways to run it: the schedule, or "New pipeline" by hand.
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $CI_PIPELINE_SOURCE == "web"
+
+renovate:
+  tags: [front-runner]        # never the runner that deploys production: this job runs somebody else's program
+  image: renovate/renovate:45.49.11@sha256:13022af43e7bc546322a42fad984d9d4ed6c4927db91fa7fb82df2309e1fd5fd
+  variables:
+    RENOVATE_PLATFORM: gitlab
+    RENOVATE_ENDPOINT: $CI_API_V4_URL
+    RENOVATE_BASE_DIR: $CI_PROJECT_DIR/renovate
+    RENOVATE_REPOSITORIES: app-lab/front,app-lab/back,app-lab/updates
+    RENOVATE_ONBOARDING: "false"          # no first merge request "Configure Renovate": each repo has its renovate.json
+    RENOVATE_REQUIRE_CONFIG: required     # a repo without that file is left alone
+    # RENOVATE_TOKEN is a masked, protected variable of this project (Settings > CI/CD > Variables). Never write it here.
+  script:
+    - 'test -n "${RENOVATE_TOKEN:-}" || { echo "RENOVATE_TOKEN is missing: see README.md"; exit 1; }'
+    - renovate
+  resource_group: renovate    # two bots at once would write on the same branches

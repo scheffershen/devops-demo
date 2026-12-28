@@ -120,16 +120,17 @@ footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
 <hr />
 <h2 id="第-1-课--仓库和它的流水线">第 1 课 — 仓库和它的流水线</h2>
 <p><strong>要点。</strong> 流水线（pipeline）是 GitLab 针对一次提交运行的一组作业（job）。它由仓库根目录下的 <code>.gitlab-ci.yml</code> 文件描述，所以流水线和它所检查的代码一起受版本控制。想逐行读懂这个文件，请看<a href="GITLAB-CI.zh.html">读懂流水线</a>。</p>
-<p><img src="../../diagrams/01-app-pipeline.zh.svg" alt="back 和 front 流水线的四个阶段" loading="lazy" /></p>
+<p><img src="../../diagrams/01-app-pipeline.zh.svg" alt="back 和 front 流水线的五个阶段" loading="lazy" /></p>
 <p><strong>看。</strong> 打开 <code>back</code> 项目。<code>.gitlab-ci.yml</code> 和 <code>Dockerfile</code> 都在根目录，和代码放在一起。</p>
 <p>📍 <strong>App Lab › back</strong></p>
 <p><img src="../../img/02-back-repo.png" alt="back 仓库" loading="lazy" /></p>
 <p>然后打开 <strong>Build ▸ Pipelines</strong>。每一行是一次提交，每个圆圈是一个阶段（stage）。</p>
 <p>📍 <strong>App Lab › back › Build › Pipelines</strong></p>
 <p><img src="../../img/03-back-pipelines.png" alt="back 的流水线列表" loading="lazy" /></p>
-<p>点击某个流水线编号。back 有四个按顺序运行的阶段：<code>quality</code> → <code>test</code> → <code>image</code> → <code>staging</code>。某个作业变红后，它后面的阶段都不会运行。</p>
+<p>点击某个流水线编号。back 有五个按顺序运行的阶段：<code>quality</code> → <code>test</code> → <code>image</code> → <code>scan</code> → <code>staging</code>。某个作业变红后，它后面的阶段都不会运行。</p>
 <p>📍 <strong>App Lab › back › Build › Pipelines › #20</strong></p>
-<p><img src="../../img/04-back-pipeline.png" alt="back 流水线的四个阶段" loading="lazy" /></p>
+<p><img src="../../img/04-back-pipeline.png" alt="back 的流水线，那时还没有扫描" loading="lazy" /></p>
+<p>这张图早于阶段 <code>scan</code>，它现在位于 <code>image</code> 和 <code>staging</code> 之间：<a href="UPDATES.zh.html">知道你交付的是什么</a>。</p>
 <p><strong>动手。</strong> 在 front 中改一处看得见的地方，并推送到 <code>dev</code>：</p>
 <pre><code class="language-powershell">cd repos/front
 git checkout dev

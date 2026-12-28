@@ -134,16 +134,16 @@ docker run --rm name:tag              # run it; --rm deletes the container when 
 <tr>
 <td><code>devops-lab/repos/back/Dockerfile</code></td>
 <td>演示 API</td>
-<td><code>php:8.3-cli-alpine</code></td>
+<td><code>php:8.3.38-cli-alpine</code></td>
 <td>1</td>
-<td>158 MB</td>
+<td>149 MB</td>
 </tr>
 <tr>
 <td><code>devops-lab/repos/front/Dockerfile</code></td>
 <td>演示页面</td>
-<td><code>node:20-alpine</code></td>
+<td><code>node:24.24.0-alpine</code></td>
 <td>1</td>
-<td>193 MB</td>
+<td>244 MB</td>
 </tr>
 <tr>
 <td><code>back/Dockerfile</code></td>
@@ -345,7 +345,7 @@ COPY . .                                       # 5. the code, last
 </tr>
 </tbody>
 </table></div>
-<p>演示 back 没有 <code>USER</code>：它以 root 运行。<code>node:20-alpine</code> 会随着每个 Node 20 版本变化；<code>node:20.20.2-alpine</code> 不会。</p>
+<p>演示 back 没有 <code>USER</code>：它以 root 运行。<code>node:24-alpine</code> 会随着每个 Node 24 版本变化；<code>node:24.24.0-alpine</code> 不会。</p>
 <h2 id="6-dockerignore第-8-步">6. <code>.dockerignore</code>（<a href="DOCKERFILES.zh.html#%E7%AC%AC-8-%E6%AD%A5--dockerignoredocker-%E8%83%BD%E7%9C%8B%E5%88%B0%E4%BB%80%E4%B9%88">第 8 步</a>）</h2>
 <p><img src="../../diagrams/df-07-dockerignore.zh.svg" alt="构建能看到什么：你的文件夹减去 .dockerignore" loading="lazy" /></p>
 <p>在读第 1 行之前，整个上下文就先发给了 Docker；放在上下文根目录的 <code>.dockerignore</code> 把一些东西排除在外。写法和

@@ -111,7 +111,7 @@ python bootstrap.py dev                               # 然后在 devops-lab/ �
 cd repos
 docker compose up -d                                  # front 和 back，数据库 app_dev，存储桶 app-dev-media；http://localhost:3000
 docker compose exec back php tests/run.php            # back 的测试，在它的容器里运行
-docker compose exec front node --test tests/          # front 的测试
+docker compose exec front node --test tests/*.test.js # front 的测试
 docker compose logs -f front back                     # 持续查看日志；Ctrl+C 停止查看
 docker compose down                                   # 停止；开发数据留在共享的 MySQL 和 MinIO 中
 ```
@@ -184,9 +184,10 @@ python loadtest.py --workers 4 --seconds 60  # 经由网关向 https://demo.loca
 | `lint` | quality | 检查语法 | 它指出的文件和行号 | 修好那一行，再推送 |
 | `test:unit` | test | 运行单元测试 | 失败的那个测试 | 后面的作业都不运行：没有镜像 |
 | `image:build` | image | 构建镜像，带一次性数据库启动它、执行迁移、调用它，然后推送 `sha-<提交>` | `applied …`、`{"status":"ok","version":"sha-…"}`、`docker push` | 镜像不会被推送；预发布环境保持旧版本 |
+| `image:scan` | scan | 在这个镜像里查找已知的漏洞（[指南](UPDATES.zh.md)） | 漏洞表：软件包、版本、修复它的版本 | 预发布环境保留旧版本；换一个更新的基础镜像 |
 | `staging:bump` | staging | 以 `pipeline-bot` 身份把新标签写进 `deploy` 的 `staging.yml` | 它做的那次提交 | deploy 仓库没有拿到标签；重新运行该作业 |
 
-![back 和 front 流水线的四个阶段](../diagrams/01-app-pipeline.zh.svg)
+![back 和 front 流水线的五个阶段](../diagrams/01-app-pipeline.zh.svg)
 
 一个绿色的 `image:build` 日志是什么样子：
 

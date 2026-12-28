@@ -262,7 +262,7 @@ docker run --rm my-image:1.0          # start a container; --rm: delete it when 
 <td>2</td>
 <td><code>devops-lab/repos/back/Dockerfile</code></td>
 <td>实验环境的演示 API（PHP，无框架）</td>
-<td><code>php:8.3-cli-alpine</code></td>
+<td><code>php:8.3.38-cli-alpine</code></td>
 <td>1</td>
 <td>实验环境的 GitLab 流水线</td>
 <td>26</td>
@@ -271,7 +271,7 @@ docker run --rm my-image:1.0          # start a container; --rm: delete it when 
 <td>3</td>
 <td><code>devops-lab/repos/front/Dockerfile</code></td>
 <td>实验环境的演示页面（Node，无软件包）</td>
-<td><code>node:20-alpine</code></td>
+<td><code>node:24.24.0-alpine</code></td>
 <td>1</td>
 <td>实验环境的 GitLab 流水线</td>
 <td>15</td>
@@ -660,7 +660,7 @@ passwordauthentication no
  3  # (DATABASE_URL, APP_ENV, BRAND_NAME, S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY, S3_SECRET_KEY). The same image also runs
  4  # the migrations (php bin/migrate.php) and a check of the documents API (php bin/smoke.php).
  5  # Build:  docker build --build-arg APP_VERSION=sha-12345678 -t back:sha-12345678 .
- 6  FROM php:8.3-cli-alpine
+ 6  FROM php:8.3.38-cli-alpine
  7
  8  # MySQL driver for PDO.
  9  RUN docker-php-ext-install pdo_mysql
@@ -698,8 +698,8 @@ passwordauthentication no
 </tr>
 <tr>
 <td>6</td>
-<td><code>FROM php:8.3-cli-alpine</code></td>
-<td>官方的 PHP 8.3 镜像，命令行版本，基于 <strong>Alpine</strong>，一个只有几 MB 的 Linux：整个镜像 158 MB</td>
+<td><code>FROM php:8.3.38-cli-alpine</code></td>
+<td>官方的 PHP 8.3 镜像，命令行版本，基于 <strong>Alpine</strong>，一个只有几 MB 的 Linux：整个镜像 149 MB</td>
 </tr>
 <tr>
 <td>9</td>
@@ -785,7 +785,7 @@ back（第 11 步）和本页的每个 Node 镜像都以普通用户身份运行
 <p>实验环境的 front 是一个不用任何软件包的 Node 程序（<a href="FRONT.zh.html">front 仓库</a>）。15 行：</p>
 <pre><code class="language-dockerfile"> 1  # Production image of the demo front. Configuration (API_BASE, APP_ENV, BRAND_NAME) is read at start, never baked in.
  2  # Build:  docker build --build-arg APP_VERSION=sha-12345678 -t front:sha-12345678 .
- 3  FROM node:20-alpine
+ 3  FROM node:24.24.0-alpine
  4
  5  ARG APP_VERSION=dev
  6  ENV APP_VERSION=${APP_VERSION} NODE_ENV=production
@@ -810,8 +810,8 @@ back（第 11 步）和本页的每个 Node 镜像都以普通用户身份运行
 <tbody>
 <tr>
 <td>3</td>
-<td><code>FROM node:20-alpine</code></td>
-<td>Alpine 上的 Node 20。<code>20</code> 是一个<strong>会变的</strong>标签：每次构建都取最新的 Node 20（真实的 front 固定在 <code>20.20.2</code>，第 13 步）</td>
+<td><code>FROM node:24.24.0-alpine</code></td>
+<td>Alpine 上的 Node 24，<strong>固定</strong>版本：每次构建都取 24.24.0。像 <code>24-alpine</code> 这样的短标签是<strong>会变的</strong>：每次构建都取最新的 Node 24（真实的 front 也固定了版本，<code>20.20.2</code>，第 13 步）</td>
 </tr>
 <tr>
 <td>5–6</td>
@@ -857,7 +857,7 @@ uid=1000(node) gid=1000(node) groups=1000(node)
 <p><strong>速查 — 第 7 步</strong></p>
 <ul>
 <li>👤 <code>USER node</code> = 不用 root；高于 1024 的端口不需要特权</li>
-<li>🎯 <code>20-alpine</code> 会变 · <code>20.20.2-alpine</code> 是固定的</li>
+<li>🎯 <code>24-alpine</code> 会变 · <code>24.24.0-alpine</code> 是固定的</li>
 <li>⚙️ <code>docker run</code> 时的 <code>-e NAME=value</code> = 一个环境的设置</li>
 </ul>
 </blockquote>
@@ -2210,8 +2210,8 @@ Total: 4 tests in 1 file
 <tr>
 <td>这里的大小</td>
 <td>205 MB</td>
-<td>158 MB</td>
-<td>193 MB</td>
+<td>149 MB</td>
+<td>244 MB</td>
 <td>1.81 GB</td>
 <td>212 MB*</td>
 <td>260 MB</td>

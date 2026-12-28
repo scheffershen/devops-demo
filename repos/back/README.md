@@ -47,16 +47,17 @@ number.**
 
 ```powershell
 # unit tests (no database, no storage), without installing PHP:
-docker run --rm -v "${PWD}:/app" -w /app php:8.3-cli-alpine php tests/run.php
+docker run --rm -v "${PWD}:/app" -w /app php:8.3.38-cli-alpine php tests/run.php
 
 # run the API on http://127.0.0.1:8000 (no database: it says so instead of failing):
-docker run -d --rm --name back-try -v "${PWD}:/app" -w /app -p 127.0.0.1:8000:8000 php:8.3-cli-alpine php -S 0.0.0.0:8000 public/index.php
+docker run -d --rm --name back-try -v "${PWD}:/app" -w /app -p 127.0.0.1:8000:8000 php:8.3.38-cli-alpine php -S 0.0.0.0:8000 public/index.php
 ```
 
 With PHP installed: `php tests/run.php` and `php -S localhost:8000 public/index.php`.
 
 The pipeline (`.gitlab-ci.yml`) runs `lint` → `test:unit` → `image:build` (the image against a throwaway MySQL and
-MinIO: migrations twice, then `bin/smoke.php` walks through the documents API) → `staging:bump` on `dev`, which writes
+MinIO: migrations twice, then `bin/smoke.php` walks through the documents API) → `image:scan` (no known critical
+fault that has a repair) → `staging:bump` on `dev`, which writes
 the new tag in `staging.yml` of the deploy repo.
 
 In the lab, a step-by-step tour of this repo is in `devops-lab/docs/local/BACK.md`.

@@ -81,8 +81,8 @@ Dockerfiles.
 | # | File | Makes | Starts from | Stages | Built by | Lines |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | `devops-lab/images/vm-template/Dockerfile` | a fake "VM": Ubuntu, SSH, a user `deploy` | `ubuntu:24.04` | 1 | Terraform, in the lab | 19 |
-| 2 | `devops-lab/repos/back/Dockerfile` | the lab's demo API (PHP, no framework) | `php:8.3-cli-alpine` | 1 | the lab's GitLab pipeline | 26 |
-| 3 | `devops-lab/repos/front/Dockerfile` | the lab's demo pages (Node, no package) | `node:20-alpine` | 1 | the lab's GitLab pipeline | 15 |
+| 2 | `devops-lab/repos/back/Dockerfile` | the lab's demo API (PHP, no framework) | `php:8.3.38-cli-alpine` | 1 | the lab's GitLab pipeline | 26 |
+| 3 | `devops-lab/repos/front/Dockerfile` | the lab's demo pages (Node, no package) | `node:24.24.0-alpine` | 1 | the lab's GitLab pipeline | 15 |
 | 4 | `back/Dockerfile` | the real API: Symfony on FrankenPHP | `dunglas/frankenphp` | 4 | the back's pipeline (`docker build` in `.gitlab-ci.yml`) | 93 |
 | 5 | `back/docker/php/Dockerfile` | an old development image: PHP-FPM | `php:8.2-fpm-alpine` | 1 | nobody any more | 52 |
 | 6 | `front/Dockerfile` | the real site: Nuxt, served by Node | `node:20.20.2-alpine` | 2 | the front's pipeline | 77 |
@@ -325,7 +325,7 @@ The lab's back is a small PHP API with no framework ([The back repo](BACK.md)). 
  3  # (DATABASE_URL, APP_ENV, BRAND_NAME, S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY, S3_SECRET_KEY). The same image also runs
  4  # the migrations (php bin/migrate.php) and a check of the documents API (php bin/smoke.php).
  5  # Build:  docker build --build-arg APP_VERSION=sha-12345678 -t back:sha-12345678 .
- 6  FROM php:8.3-cli-alpine
+ 6  FROM php:8.3.38-cli-alpine
  7
  8  # MySQL driver for PDO.
  9  RUN docker-php-ext-install pdo_mysql
@@ -351,7 +351,7 @@ The lab's back is a small PHP API with no framework ([The back repo](BACK.md)). 
 | Line | Code | What it means |
 | --- | --- | --- |
 | 1–5 | comments | the promise of the image: **one image for every environment**, settings at start |
-| 6 | `FROM php:8.3-cli-alpine` | the official PHP 8.3 image, command-line variant, on **Alpine**, a Linux of a few MB: the image weighs 158 MB in all |
+| 6 | `FROM php:8.3.38-cli-alpine` | the official PHP 8.3 image, command-line variant, on **Alpine**, a Linux of a few MB: the image weighs 149 MB in all |
 | 9 | `RUN docker-php-ext-install pdo_mysql` | a helper of the official PHP images: compiles and enables a PHP extension, here the MySQL driver |
 | 11 | `ARG APP_VERSION=dev` | a build argument: the pipeline gives `--build-arg APP_VERSION=sha-…`; without it, `dev` |
 | 12 | `ENV APP_VERSION=${APP_VERSION}` | copy it into an `ENV`, so the **running** container knows its version (`/api/v1/health` shows it). An `ARG` alone would be gone |
@@ -413,7 +413,7 @@ The lab's front is a Node program with no package ([The front repo](FRONT.md)). 
 ```dockerfile
  1  # Production image of the demo front. Configuration (API_BASE, APP_ENV, BRAND_NAME) is read at start, never baked in.
  2  # Build:  docker build --build-arg APP_VERSION=sha-12345678 -t front:sha-12345678 .
- 3  FROM node:20-alpine
+ 3  FROM node:24.24.0-alpine
  4
  5  ARG APP_VERSION=dev
  6  ENV APP_VERSION=${APP_VERSION} NODE_ENV=production
@@ -430,7 +430,7 @@ The lab's front is a Node program with no package ([The front repo](FRONT.md)). 
 
 | Line | Code | What it means |
 | --- | --- | --- |
-| 3 | `FROM node:20-alpine` | Node 20 on Alpine. `20` is a **moving** tag: each build takes the newest Node 20 (the real front pins `20.20.2`, Step 13) |
+| 3 | `FROM node:24.24.0-alpine` | Node 24 on Alpine, **pinned**: every build takes 24.24.0. A short tag such as `24-alpine` **moves**: each build takes the newest Node 24 (the real front pins too, `20.20.2`, Step 13) |
 | 5–6 | `ARG` · `ENV APP_VERSION=… NODE_ENV=production` | the version, as in Step 6; one `ENV` may set several variables. `NODE_ENV=production` is the usual signal "no development helpers" |
 | 9 | `COPY package.json server.js ./` | two files into `/app` (`./` = the `WORKDIR`); a `COPY` of several files ends with a folder and a `/` |
 | 10 | `COPY lib lib` | the rest of the code. No `npm install`: this front uses no package |
@@ -457,7 +457,7 @@ given, so the program used its own default.
 
 > **Cheatsheet — step 7**
 > - 👤 `USER node` = no root; ports above 1024 need no privilege
-> - 🎯 `20-alpine` moves · `20.20.2-alpine` is pinned
+> - 🎯 `24-alpine` moves · `24.24.0-alpine` is pinned
 > - ⚙️ `-e NAME=value` at `docker run` = the setting of one environment
 
 ---
@@ -1377,7 +1377,7 @@ Four smoke tests. With `--list` alone the image lists the whole suite: 2033 test
 | Settings | key at start | env at start | env at start | env + mounted keys | `.env` files | env at start | compose | env at start |
 | Version (`APP_VERSION`) | – | ✓ | ✓ | ✓ | – | ✓ + `LABEL` | – | ✓ |
 | Download checked | – | – | – | `sha256sum -c` | – | – | – | – |
-| Size here | 205 MB | 158 MB | 193 MB | 1.81 GB | 212 MB* | 260 MB | 1.26 GB | 3.68 GB |
+| Size here | 205 MB | 149 MB | 244 MB | 1.81 GB | 212 MB* | 260 MB | 1.26 GB | 3.68 GB |
 | Built | 86 s | seconds | seconds | 567 s | fails as is | 589 s | 211 s | 146 s |
 | Starts on this PC | ✓ | ✓ | ✓ | ✓ | – | ✓ | ✓ | CRLF script |
 

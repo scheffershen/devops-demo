@@ -82,13 +82,13 @@ footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
 <tr>
 <td><code>repos/front/.gitlab-ci.yml</code></td>
 <td>front</td>
-<td>64</td>
+<td>80</td>
 <td>检查代码，构建 front 镜像，并把它告诉 deploy 仓库</td>
 </tr>
 <tr>
 <td><code>repos/back/.gitlab-ci.yml</code></td>
 <td>back</td>
-<td>85</td>
+<td>101</td>
 <td>同上，另外还要让镜像连上真实的数据库和真实的 S3 存储进行测试</td>
 </tr>
 <tr>
@@ -218,9 +218,9 @@ script:
 </ul>
 <p>所以：每个分支和每个 <code>v…</code> 标签都有流水线，其他情况（例如别的标签）都没有。</p>
 <h3 id="32-stages各列">3.2 <code>stages</code>：各列</h3>
-<pre><code class="language-yaml">stages: [quality, test, image, staging]
+<pre><code class="language-yaml">stages: [quality, test, image, scan, staging]
 </code></pre>
-<p>四列，按这个顺序。作业用 <code>stage:</code> 说明自己属于哪一列。一列只有在它前面那一列全部变绿后才开始。如果 <code>lint</code>（<code>quality</code> 列）失败，测试根本不会运行：不会浪费时间去测试连语法都不对的代码。</p>
+<p>五列，按这个顺序。作业用 <code>stage:</code> 说明自己属于哪一列。一列只有在它前面那一列全部变绿后才开始。如果 <code>lint</code>（<code>quality</code> 列）失败，测试根本不会运行：不会浪费时间去测试连语法都不对的代码。</p>
 <h3 id="33-default所有作业共用的设置">3.3 <code>default</code>：所有作业共用的设置</h3>
 <pre><code class="language-yaml">default:
   tags: [front-runner]
@@ -231,17 +231,17 @@ script:
 <h3 id="34-两个最小的作业">3.4 两个最小的作业</h3>
 <pre><code class="language-yaml">lint:
   stage: quality
-  image: node:20-alpine
+  image: node:24.24.0-alpine
   script:
     - npm run lint
 
 test:unit:
   stage: test
-  image: node:20-alpine
+  image: node:24.24.0-alpine
   script:
     - npm test
 </code></pre>
-<p>这就是一个完整的作业：一个<strong>名字</strong>（<code>lint</code>）、一个<strong>列</strong>（<code>stage</code>）、一个<strong>容器</strong>（<code>image</code>）和若干<strong>命令</strong>（<code>script</code>）。<code>node:20-alpine</code> 是官方的 Node 20 镜像（精简版）。<code>npm run lint</code> 和 <code>npm test</code> 运行的是 <code>package.json</code> 中定义的内容，和在你电脑上一模一样。</p>
+<p>这就是一个完整的作业：一个<strong>名字</strong>（<code>lint</code>）、一个<strong>列</strong>（<code>stage</code>）、一个<strong>容器</strong>（<code>image</code>）和若干<strong>命令</strong>（<code>script</code>）。<code>node:24.24.0-alpine</code> 是官方的 Node 24 镜像（精简版）。三个数字指明一个确切的版本：<a href="UPDATES.zh.html#%E7%AC%AC-1-%E6%AD%A5--%E5%9B%BA%E5%AE%9A%E5%86%99%E5%87%BA%E5%AE%8C%E6%95%B4%E7%9A%84%E7%89%88%E6%9C%AC">为什么</a>。<code>npm run lint</code> 和 <code>npm test</code> 运行的是 <code>package.json</code> 中定义的内容，和在你电脑上一模一样。</p>
 <blockquote>
 <p><code>test:unit</code> 中的冒号只是名字的一部分。GitLab 不会赋予它任何含义；这只是一种给名字分组的习惯（<code>test:unit</code>、<code>test:e2e</code>……）。</p>
 </blockquote>
@@ -294,32 +294,43 @@ test:unit:
     - docker rm -f &quot;front-ci-${CI_JOB_ID}&quot; &gt;/dev/null 2&gt;&amp;1 || true
 </code></pre>
 <p>收尾清理：无论作业成功还是失败，都删除测试容器。<code>|| true</code> 表示“这里永远不要失败”。注意 <code>after_script</code> 运行在一个新的 shell 中：<code>script</code> 里 <code>export</code> 的值已经没有了，但 <code>variables:</code> 中的值还在。</p>
-<h3 id="36-stagingbump通往-deploy-仓库的桥">3.6 <code>staging:bump</code>：通往 deploy 仓库的桥</h3>
+<h3 id="36-imagescan里面有没有已知的漏洞">3.6 <code>image:scan</code>：里面有没有已知的漏洞？</h3>
+<pre><code class="language-yaml">image:scan:
+  stage: scan
+  image:
+    name: aquasec/trivy:0.77.0@sha256:…
+    entrypoint: [&quot;&quot;]
+  variables: …
+  script:
+    - trivy image --exit-code 1 --severity CRITICAL --ignore-unfixed &quot;$CI_REGISTRY_IMAGE:sha-$CI_COMMIT_SHORT_SHA&quot;
+</code></pre>
+<p><a href="https://trivy.dev/" target="_blank" rel="noopener">Trivy</a> 列出刚刚推送的镜像里的软件包，再和一份公开的已知漏洞清单比较。一个<strong>严重的</strong>、并且<strong>已有修复的</strong>漏洞会让作业变红，<code>staging:bump</code> 就不会开始。修复几乎总是换一个更新的基础镜像。<a href="UPDATES.zh.html">知道你交付的是什么</a>讲解每个选项、变红时怎么办，以及提议新版本的机器人。</p>
+<h3 id="37-stagingbump通往-deploy-仓库的桥">3.7 <code>staging:bump</code>：通往 deploy 仓库的桥</h3>
 <pre><code class="language-yaml">staging:bump:
   stage: staging
-  image: alpine:3.20
+  image: alpine:3.20.10
   rules:
     - if: $CI_COMMIT_BRANCH == &quot;dev&quot;
-  needs: [&quot;image:build&quot;]
+  needs: [&quot;image:scan&quot;]
   script:
     - apk add --no-cache curl jq &gt;/dev/null
     - sh scripts/staging-bump.sh
 </code></pre>
 <ul>
-<li>作业上的 <code>rules</code>：<strong>只有</strong>某条规则匹配时，这个作业才会被加入流水线。这里是：只在 <code>dev</code> 分支上。在其他分支上，流水线在 <code>image:build</code> 之后就结束了。</li>
-<li><code>needs: [&quot;image:build&quot;]</code>：<code>image:build</code> 一变绿就开始，不用等它那一列的其他作业。名字加了引号，因为它含有冒号；加引号是稳妥的习惯。</li>
+<li>作业上的 <code>rules</code>：<strong>只有</strong>某条规则匹配时，这个作业才会被加入流水线。这里是：只在 <code>dev</code> 分支上。在其他分支上，流水线在 <code>image:scan</code> 之后就结束了。</li>
+<li><code>needs: [&quot;image:scan&quot;]</code>：<code>image:scan</code> 一变绿就开始，不用等它那一列的其他作业。如果写成 <code>image:build</code>，扫描还没有结果，预发布环境就已经收到镜像了。名字加了引号，因为它含有冒号；加引号是稳妥的习惯。</li>
 <li><code>apk add</code>：Alpine 的软件包安装器。作业容器是全新的，所以每次运行都要安装工具。</li>
 <li><code>scripts/staging-bump.sh</code> 使用群组变量 <code>DEPLOY_REPO_TOKEN</code> 调用 GitLab API，把新标签写到 <strong>deploy 仓库</strong>中 <code>staging.yml</code> 的 <code>front:</code> 那一行。这次提交会启动 deploy 流水线（第 5 步）。</li>
 </ul>
 <p>把长的逻辑放在 <code>scripts/</code> 里是一种选择：YAML 说明<em>什么时候</em>、<em>在哪里</em>，脚本说明<em>怎么做</em>，而且 shell 脚本可以单独阅读和测试。</p>
 <p><strong>一行概括 front 流水线：</strong>
-<code>lint</code> → <code>test:unit</code> → <code>image:build</code> → <code>staging:bump</code>（仅在 <code>dev</code> 上）。</p>
+<code>lint</code> → <code>test:unit</code> → <code>image:build</code> → <code>image:scan</code> → <code>staging:bump</code>（仅在 <code>dev</code> 上）。</p>
 <blockquote>
 <p><strong>速查 — 第 3 步</strong></p>
 <ul>
 <li>🧱 <strong>一个作业</strong> = 一个名字 + <code>stage</code> + <code>image</code> + <code>script</code></li>
 <li>🏷️ <strong>镜像名：</strong> <code>sha-${CI_COMMIT_SHORT_SHA}</code>，在标签上再加一个 <code>v1.2.0</code>（同一个镜像，不是重新构建）</li>
-<li>🚦 <strong>只在 dev 上：</strong> <code>rules: - if: $CI_COMMIT_BRANCH == &quot;dev&quot;</code> · <strong>提前开始：</strong> <code>needs: [&quot;image:build&quot;]</code></li>
+<li>🚦 <strong>只在 dev 上：</strong> <code>rules: - if: $CI_COMMIT_BRANCH == &quot;dev&quot;</code> · <strong>等扫描：</strong> <code>needs: [&quot;image:scan&quot;]</code></li>
 <li>✅ <strong>记住：</strong> YAML 说明<em>什么时候</em>、<em>在哪里</em>，<code>scripts/</code> 说明<em>怎么做</em></li>
 </ul>
 </blockquote>
@@ -342,8 +353,8 @@ test:unit:
 </tr>
 <tr>
 <td><code>lint</code> 和 <code>test:unit</code> 的镜像</td>
-<td><code>node:20-alpine</code></td>
-<td><code>php:8.3-cli-alpine</code></td>
+<td><code>node:24.24.0-alpine</code></td>
+<td><code>php:8.3.38-cli-alpine</code></td>
 </tr>
 <tr>
 <td><code>lint</code></td>
@@ -380,7 +391,7 @@ test:unit:
 <p>📍 <strong>App Lab › back › Build › Jobs › image:build</strong></p>
 <p><img src="../../img/05-back-job-image-build.png" alt="back 的 image:build 日志：迁移、健康检查、推送" loading="lazy" /></p>
 <p><strong>一行概括 back 流水线：</strong>
-<code>lint</code> → <code>test:unit</code> → <code>image:build</code>（带 MySQL + MinIO）→ <code>staging:bump</code>（仅在 <code>dev</code> 上）。</p>
+<code>lint</code> → <code>test:unit</code> → <code>image:build</code>（带 MySQL + MinIO）→ <code>image:scan</code> → <code>staging:bump</code>（仅在 <code>dev</code> 上）。</p>
 <blockquote>
 <p><strong>速查 — 第 4 步</strong></p>
 <ul>
@@ -679,7 +690,7 @@ git push -u origin try-ci
 <tr>
 <td><code>stages</code></td>
 <td>各列，按顺序</td>
-<td><code>[quality, test, image, staging]</code></td>
+<td><code>[quality, test, image, scan, staging]</code></td>
 </tr>
 <tr>
 <td><code>default</code></td>
@@ -694,7 +705,7 @@ git push -u origin try-ci
 <tr>
 <td><code>image</code></td>
 <td>作业运行所在的容器</td>
-<td><code>node:20-alpine</code></td>
+<td><code>node:24.24.0-alpine</code></td>
 </tr>
 <tr>
 <td><code>image: entrypoint: [&quot;&quot;]</code></td>

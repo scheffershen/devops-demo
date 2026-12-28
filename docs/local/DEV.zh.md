@@ -286,7 +286,7 @@ Dev environment (database app_dev, bucket app-dev-media)
 
 ```yaml
   front:
-    image: node:20-alpine
+    image: node:24.24.0-alpine
     init: true
     working_dir: /app
     command:
@@ -310,7 +310,7 @@ Dev environment (database app_dev, bucket app-dev-media)
       - ./front:/app
 ```
 
-front 没有需要安装的依赖，所以它运行在普通的 `node:20-alpine` 镜像上，你的文件夹挂载在 `/app`。和 PHP 不同，Node 只在启动时读取 `server.js` 和 `lib/render.js` **一次**：要看到修改，front 必须重启。
+front 没有需要安装的依赖，所以它运行在普通的 `node:24.24.0-alpine` 镜像上，你的文件夹挂载在 `/app`。和 PHP 不同，Node 只在启动时读取 `server.js` 和 `lib/render.js` **一次**：要看到修改，front 必须重启。
 
 Node 有一个专门的参数 `node --watch`，每当有**文件事件**时就重启。它在这里不起作用：Docker Desktop 不会把 Windows 文件夹的文件事件传进 Linux 容器。文件在容器里确实变了，但没有人收到通知。所以命令是一个自己去查看的小 shell 循环：
 
@@ -390,10 +390,10 @@ front-1  | front dev listening on 3000, API_BASE=http://back/api/v1/
 docker compose exec back php tests/run.php
 ```
 ```powershell
-docker compose exec front node --test tests/
+docker compose exec front node --test tests/*.test.js
 ```
 
-back 每项检查打印一行，每行以 `ok` 开头（共 55 行）；front 的结尾是 `# pass 23` 和 `# fail 0`。容器里运行的是 Node 20，所以即使你的电脑上是别的 Node 版本，甚至没有 Node，也能运行。
+back 每项检查打印一行，每行以 `ok` 开头（共 55 行）；front 的结尾是 `# pass 23` 和 `# fail 0`。容器里运行的是 Node 24，所以即使你的电脑上是别的 Node 版本，甚至没有 Node，也能运行。
 
 back 的**冒烟测试**对开发数据库和存储桶走一遍完整的文档 API，结束后会自己清理：
 
@@ -444,7 +444,7 @@ docker compose logs -f front back
 
 > **速查 — 第 8 步**
 > - ✏️ **修改**：保存 → 刷新；一切正常后在 `dev` 上提交
-> - 🧪 **测试**：`docker compose exec back php tests/run.php` · `docker compose exec front node --test tests/`
+> - 🧪 **测试**：`docker compose exec back php tests/run.php` · `docker compose exec front node --test tests/*.test.js`
 > - 🧱 **迁移**：在 `back/migrations/` 中新建文件 → `docker compose up -d`
 > - 🔎 **数据**：行用 `docker exec -it applab-mysql mysql -u app_dev -p app_dev` · 文件用 `docker exec applab-minio mc ls --recursive local/app-dev-media`
 > - ✅ **记住**：`exec` 在容器里运行：和这组容器相同的 Node、相同的 PHP、相同的设置
@@ -531,7 +531,7 @@ docker compose up -d
 | 修改 `back/Dockerfile` 后看不到变化 | 镜像只构建一次 | `docker compose up -d --build` |
 | 上传的文档不见了 | 开发数据被重置了（第 9 步），或者有人在 `devops-lab/` 中运行了 `docker compose down -v`，它会删除共用的卷 | 重置之后这是正常的；永远不要在 `devops-lab/` 中运行 `down -v` |
 | http://localhost:9001 或 MinIO 控制台打不开 | 这个 MinIO 版本没有网页控制台 | `docker exec applab-minio mc ls --recursive local/app-dev-media` |
-| `npm test` 在你的电脑上失败，在容器里却通过 | 你的电脑运行的是另一个 Node（24），它对 `node --test tests/` 的理解不同 | 在容器里运行测试（第 8 步） |
+| `npm test` 在你的电脑上失败，在容器里却通过 | 你的电脑运行的是较旧的 Node（20），在 Windows 上它不认识 `tests/*.test.js` | 在容器里运行测试（第 8 步） |
 | 开发网站显示了预发布环境的数据 | 不可能：开发环境的用户只能打开 `app_dev`，开发环境的 key 只能打开 `app-dev-media` | 检查地址：http://localhost:3000 ，而不是 https://staging.localhost |
 
 ---
@@ -601,7 +601,7 @@ services:
   # It restarts by itself about a second after a .js file changes. `node --watch` would not see the change: Docker
   # Desktop does not pass the file events of a Windows folder into the container, so this loop compares file times.
   front:
-    image: node:20-alpine
+    image: node:24.24.0-alpine
     init: true
     working_dir: /app
     command:
@@ -661,7 +661,7 @@ networks:
 | 启动开发环境 | `docker compose up -d` |
 | 看正在运行什么 | `docker compose ps -a` |
 | 持续查看日志 | `docker compose logs -f front back` |
-| 运行测试 | `docker compose exec back php tests/run.php` · `docker compose exec front node --test tests/` |
+| 运行测试 | `docker compose exec back php tests/run.php` · `docker compose exec front node --test tests/*.test.js` |
 | 走一遍 API | `docker compose exec back php bin/smoke.php` |
 | 应用一个新迁移 | `docker compose up -d`（或 `docker compose run --rm migrate`） |
 | 改了 Dockerfile 之后重新构建 | `docker compose up -d --build` |

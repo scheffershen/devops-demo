@@ -386,7 +386,7 @@ chooses the branch:
 1. **Read the list.** Run `python status.py`. Which pipeline of `deploy` ran the production chain? Check its commit
    with `git -C repos/deploy log --oneline -3`, then find the same number in 📍 App Lab › deploy › Build › Pipelines.
 2. **Watch a push.** Change a word in `repos/front/lib/render.js`, commit, push on `dev`, then run
-   `python status.py --wait` from `devops-lab`. Watch `lint` → `test:unit` → `image:build` → `staging:bump`, then
+   `python status.py --wait` from `devops-lab`. Watch `lint` → `test:unit` → `image:build` → `image:scan` → `staging:bump`, then
    the deploy pipeline appear.
 3. **Read a log.** `python status.py --log front image:build 150`. Find the line where the image answers `/health`:
    `{"status":"ok","version":"sha-…"}`.

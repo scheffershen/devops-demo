@@ -58,7 +58,7 @@ services:
   # It restarts by itself about a second after a .js file changes. `node --watch` would not see the change: Docker
   # Desktop does not pass the file events of a Windows folder into the container, so this loop compares file times.
   front:
-    image: node:20-alpine
+    image: node:24.24.0-alpine
     init: true
     working_dir: /app
     command:

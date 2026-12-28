@@ -306,7 +306,7 @@ Level 2 in GitLab: the log of `image:build`, with the migrations, the health che
 ## Step 8 — The image: `Dockerfile`
 
 ```dockerfile
-FROM php:8.3-cli-alpine
+FROM php:8.3.38-cli-alpine
 RUN docker-php-ext-install pdo_mysql
 ARG APP_VERSION=dev
 ENV APP_VERSION=${APP_VERSION}
@@ -323,7 +323,7 @@ CMD ["php", "-d", "upload_max_filesize=6M", "-d", "post_max_size=7M", "-d", "dis
 
 | Line | Meaning |
 | --- | --- |
-| `FROM php:8.3-cli-alpine` | Start from the official PHP 8.3 image, small Alpine build |
+| `FROM php:8.3.38-cli-alpine` | Start from the official PHP 8.3 image, small Alpine build |
 | `RUN docker-php-ext-install pdo_mysql` | Add the MySQL driver |
 | `ARG` / `ENV APP_VERSION` | The version, given at build time (`sha-…`); `/health` reports it. The **only** thing baked in |
 | `COPY …` | Four folders only: `tests/`, `scripts/` and `docker/` stay out of the image |
@@ -355,11 +355,14 @@ Once the checks pass, the image is pushed under its tag `sha-<commit>`, one per 
 ## Step 9 — From a push to staging: the pipeline and `staging-bump.sh`
 
 The pipeline is read line by line in [the pipeline guide](GITLAB-CI.md), Step 4: `lint` → `test:unit` →
-`image:build` → `staging:bump`, the last one on `dev` only.
+`image:build` → `image:scan` → `staging:bump`, the last one on `dev` only.
 
 📍 **App Lab › back › Build › Pipelines › #20**
 
-![A pipeline of back on dev: the four stages](../img/04-back-pipeline.png)
+![A pipeline of back on dev, before the scan was added](../img/04-back-pipeline.png)
+
+This picture is older than `image:scan`: today a box `scan` stands between `image` and `staging`
+([Know what you ship](UPDATES.md)).
 
 `scripts/staging-bump.sh` is the bridge to the deploy repo. It:
 
@@ -382,7 +385,7 @@ line the same way):
 ![A bump commit: one line of staging.yml](../img/08-bump-commit.png)
 
 > **Cheatsheet — step 9**
-> - 🚦 **Pipeline:** lint → test:unit → image:build → staging:bump (dev only)
+> - 🚦 **Pipeline:** lint → test:unit → image:build → image:scan → staging:bump (dev only)
 > - 🌉 **staging-bump.sh:** read `staging.yml`, replace `back:`, commit through the API
 > - 🔒 **last_commit_id:** if the front committed first, refuse and retry (3 times)
 > - ✅ **Remember:** the back never deploys; it only writes its tag in the deploy repo
@@ -427,13 +430,13 @@ Run these in PowerShell, in `repos/back`.
 
 1. **Run the unit tests**, in a PHP container:
    ```powershell
-   docker run --rm -v "${PWD}:/app" -w /app php:8.3-cli-alpine php tests/run.php
+   docker run --rm -v "${PWD}:/app" -w /app php:8.3.38-cli-alpine php tests/run.php
    ```
    55 lines start with `ok`. Change the expected message of one check, run again, watch it say `FAIL` and end with
    exit code 1, then undo with `git checkout tests/run.php`.
 2. **Run the back from its source**, on http://127.0.0.1:8000:
    ```powershell
-   docker run -d --rm --name back-try -v "${PWD}:/app" -w /app -p 127.0.0.1:8000:8000 php:8.3-cli-alpine php -S 0.0.0.0:8000 public/index.php
+   docker run -d --rm --name back-try -v "${PWD}:/app" -w /app -p 127.0.0.1:8000:8000 php:8.3.38-cli-alpine php -S 0.0.0.0:8000 public/index.php
    ```
    Open http://127.0.0.1:8000/api/v1/health (`{"status":"ok","version":"dev"}`) and
    http://127.0.0.1:8000/api/v1/hello (`"database":{"status":"not_configured"}`). Then

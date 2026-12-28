@@ -580,7 +580,7 @@ click the pencil to change it.
 > **Cheatsheet — step 8**
 > - 🎫 **Token:** an administrator's personal access token, scope `api`
 > - 🔐 **`.env` on `applab`:** the token and the two S3 secret keys; then `ssh-keygen`
-> - ▶️ **`python3 bootstrap.py`:** group, 3 projects, 12 variables, 1 runner entry; then 3 variables by hand
+> - ▶️ **`python3 bootstrap.py`:** group, 4 projects, 12 variables, 1 runner entry; then 3 variables by hand
 > - 🏃 **`sudo gitlab-runner register`** with `secrets/runner_token` and the Docker socket
 
 ---
@@ -763,7 +763,7 @@ Follow the pipelines (📍 **App Lab › *repo* › Build › Pipelines**):
 
 | Pipeline | What it does |
 | --- | --- |
-| `back`, `front` on `dev` | `lint` → `test:unit` → `image:build` pushes `sha-<commit>` to the registry → `staging:bump` writes that tag into `staging.yml` |
+| `back`, `front` on `dev` | `lint` → `test:unit` → `image:build` pushes `sha-<commit>` to the registry → `image:scan` looks for known faults → `staging:bump` writes that tag into `staging.yml` |
 | `deploy` on `main` | `validate` (refuses a `site.env` that still holds an example value) → `prepare` waits for both images → `infra:staging` → `deploy:staging` → `e2e:staging` |
 
 The first `image:build` jobs can take longer than the ten minutes `prepare` waits. If `prepare` turns red with

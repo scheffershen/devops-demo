@@ -1,23 +1,23 @@
-# Pipeline of the demo back: quality -> test -> image -> staging (same shape as the real back).
+# Pipeline of the demo back: quality -> test -> image -> scan -> staging (same shape as the real back).
 workflow:
   rules:
     - if: $CI_COMMIT_TAG =~ /^v/
     - if: $CI_COMMIT_BRANCH
 
-stages: [quality, test, image, staging]
+stages: [quality, test, image, scan, staging]
 
 default:
   tags: [back-runner]
 
 lint:
   stage: quality
-  image: php:8.3-cli-alpine
+  image: php:8.3.38-cli-alpine
   script:
     - for f in public/*.php src/*.php bin/*.php tests/*.php; do php -l "$f"; done
 
 test:unit:
   stage: test
-  image: php:8.3-cli-alpine
+  image: php:8.3.38-cli-alpine
   script:
     - php tests/run.php
 
@@ -73,13 +73,29 @@ image:build:
     - docker rm -f "back-ci-$CI_JOB_ID" "back-ci-db-$CI_JOB_ID" "back-ci-s3-$CI_JOB_ID" >/dev/null 2>&1 || true
     - docker network rm "back-ci-net-$CI_JOB_ID" >/dev/null 2>&1 || true
 
+# Looks for known faults in the image just built. Red = a critical fault that already has a fix: staging does not move.
+# The scanner is pinned by its digest too: a tag can be moved, a digest cannot.
+image:scan:
+  stage: scan
+  image:
+    name: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+    entrypoint: [""]
+  variables:
+    TRIVY_USERNAME: $CI_REGISTRY_USER
+    TRIVY_PASSWORD: $CI_REGISTRY_PASSWORD
+    TRIVY_CACHE_DIR: /cache/trivy     # the runner keeps /cache between two jobs: the list of faults (2 GB) stays there
+    TRIVY_NO_PROGRESS: "true"
+    TRIVY_TIMEOUT: 30m                # 5 minutes by default, and the download of that list counts in it
+  script:
+    - trivy image --exit-code 1 --severity CRITICAL --ignore-unfixed "$CI_REGISTRY_IMAGE:sha-$CI_COMMIT_SHORT_SHA"
+
 # Only on dev: tells the deploy repo which image staging must run.
 staging:bump:
   stage: staging
-  image: alpine:3.20
+  image: alpine:3.20.10
   rules:
     - if: $CI_COMMIT_BRANCH == "dev"
-  needs: ["image:build"]
+  needs: ["image:scan"]   # not image:build: staging waits for the scan
   script:
     - apk add --no-cache curl jq >/dev/null
     - sh scripts/staging-bump.sh

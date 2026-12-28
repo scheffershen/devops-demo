@@ -1,6 +1,6 @@
 # Production image of the demo front. Configuration (API_BASE, APP_ENV, BRAND_NAME) is read at start, never baked in.
 # Build:  docker build --build-arg APP_VERSION=sha-12345678 -t front:sha-12345678 .
-FROM node:20-alpine
+FROM node:24.24.0-alpine
 
 ARG APP_VERSION=dev
 ENV APP_VERSION=${APP_VERSION} NODE_ENV=production

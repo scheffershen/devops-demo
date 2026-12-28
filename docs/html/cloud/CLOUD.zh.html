@@ -815,7 +815,7 @@ sudo gitlab-runner list
 <ul>
 <li>🎫 <strong>令牌</strong>：管理员的个人访问令牌，权限范围 <code>api</code></li>
 <li>🔐 <strong><code>applab</code> 上的 <code>.env</code></strong>：令牌和两个 S3 秘密密钥；然后 <code>ssh-keygen</code></li>
-<li>▶️ <strong><code>python3 bootstrap.py</code></strong>：群组、3 个项目、12 个变量、1 个 runner 条目；然后手工加 3 个变量</li>
+<li>▶️ <strong><code>python3 bootstrap.py</code></strong>：群组、4 个项目、12 个变量、1 个 runner 条目；然后手工加 3 个变量</li>
 <li>🏃 <strong><code>sudo gitlab-runner register</code></strong>，带上 <code>secrets/runner_token</code> 和 Docker 套接字</li>
 </ul>
 </blockquote>
@@ -1056,7 +1056,7 @@ git push ovh --all
 <tbody>
 <tr>
 <td><code>dev</code> 上的 <code>back</code>、<code>front</code></td>
-<td><code>lint</code> → <code>test:unit</code> → <code>image:build</code> 把 <code>sha-&lt;commit&gt;</code> 推送到镜像仓库 → <code>staging:bump</code> 把这个标签写进 <code>staging.yml</code></td>
+<td><code>lint</code> → <code>test:unit</code> → <code>image:build</code> 把 <code>sha-&lt;commit&gt;</code> 推送到镜像仓库 → <code>image:scan</code> 查找已知的漏洞 → <code>staging:bump</code> 把这个标签写进 <code>staging.yml</code></td>
 </tr>
 <tr>
 <td><code>main</code> 上的 <code>deploy</code></td>

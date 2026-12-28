@@ -258,7 +258,7 @@ GitLab 中的第 2 层：`image:build` 的日志，包含迁移、健康检查�
 ## 第 8 步 — 镜像：`Dockerfile`
 
 ```dockerfile
-FROM php:8.3-cli-alpine
+FROM php:8.3.38-cli-alpine
 RUN docker-php-ext-install pdo_mysql
 ARG APP_VERSION=dev
 ENV APP_VERSION=${APP_VERSION}
@@ -275,7 +275,7 @@ CMD ["php", "-d", "upload_max_filesize=6M", "-d", "post_max_size=7M", "-d", "dis
 
 | 行 | 含义 |
 | --- | --- |
-| `FROM php:8.3-cli-alpine` | 从官方的 PHP 8.3 镜像开始，精简的 Alpine 版 |
+| `FROM php:8.3.38-cli-alpine` | 从官方的 PHP 8.3 镜像开始，精简的 Alpine 版 |
 | `RUN docker-php-ext-install pdo_mysql` | 加上 MySQL 驱动 |
 | `ARG` / `ENV APP_VERSION` | 版本号，在构建时给出（`sha-…`）；`/health` 会报告它。这是**唯一**写进镜像的东西 |
 | `COPY …` | 只复制四个文件夹：`tests/`、`scripts/` 和 `docker/` 留在镜像之外 |
@@ -304,11 +304,13 @@ CMD ["php", "-d", "upload_max_filesize=6M", "-d", "post_max_size=7M", "-d", "dis
 
 ## 第 9 步 — 从一次推送到预发布环境：流水线和 `staging-bump.sh`
 
-[流水线指南](GITLAB-CI.zh.md)第 4 步逐行讲解了流水线：`lint` → `test:unit` → `image:build` → `staging:bump`，`暂存区：提交` 最后一个只在 `dev` 上运行。
+[流水线指南](GITLAB-CI.zh.md)第 4 步逐行讲解了流水线：`lint` → `test:unit` → `image:build` → `image:scan` → `staging:bump`，最后一个只在 `dev` 上运行。
 
 📍 **App Lab › back › Build › Pipelines › #20**
 
-![back 在 dev 上的一条流水线：四个阶段](../img/04-back-pipeline.png)
+![back 在 dev 上的一条流水线，那时还没有扫描](../img/04-back-pipeline.png)
+
+这张图早于 `image:scan`：现在 `image` 和 `staging` 之间多了一个方框 `scan`（[知道你交付的是什么](UPDATES.zh.md)）。
 
 `scripts/staging-bump.sh` 是通往 deploy 仓库的桥。它：
 
@@ -327,7 +329,7 @@ CMD ["php", "-d", "upload_max_filesize=6M", "-d", "post_max_size=7M", "-d", "dis
 ![一次 bump 提交：staging.yml 中的一行](../img/08-bump-commit.png)
 
 > **速查 — 第 9 步**
-> - 🚦 **流水线**：lint → test:unit → image:build → staging:bump（只在 dev 上）
+> - 🚦 **流水线**：lint → test:unit → image:build → image:scan → staging:bump（只在 dev 上）
 > - 🌉 **staging-bump.sh**：读取 `staging.yml`，替换 `back:`，通过 API 提交
 > - 🔒 **last_commit_id**：如果 front 先提交了，就拒绝并重试（3 次）
 > - ✅ **记住**：back 从不部署；它只是把自己的标签写进 deploy 仓库
@@ -370,12 +372,12 @@ CMD ["php", "-d", "upload_max_filesize=6M", "-d", "post_max_size=7M", "-d", "dis
 
 1. **运行单元测试**，在一个 PHP 容器中：
    ```powershell
-   docker run --rm -v "${PWD}:/app" -w /app php:8.3-cli-alpine php tests/run.php
+   docker run --rm -v "${PWD}:/app" -w /app php:8.3.38-cli-alpine php tests/run.php
    ```
    有 55 行以 `ok` 开头。修改某项检查期望的消息，再运行一次，看它显示 `FAIL` 并以退出码 1 结束，然后用 `git checkout tests/run.php` 撤销。
 2. **从源代码运行 back**，地址 http://127.0.0.1:8000 ：
    ```powershell
-   docker run -d --rm --name back-try -v "${PWD}:/app" -w /app -p 127.0.0.1:8000:8000 php:8.3-cli-alpine php -S 0.0.0.0:8000 public/index.php
+   docker run -d --rm --name back-try -v "${PWD}:/app" -w /app -p 127.0.0.1:8000:8000 php:8.3.38-cli-alpine php -S 0.0.0.0:8000 public/index.php
    ```
    打开 http://127.0.0.1:8000/api/v1/health （`{"status":"ok","version":"dev"}`）和 http://127.0.0.1:8000/api/v1/hello （`"database":{"status":"not_configured"}`）。然后 http://127.0.0.1:8000/api/v1/documents 会回答 `503`，代码是 `no_database`：没有配置数据库，back 如实说明，而不是崩溃。用 `docker stop back-try` 停止它。
 3. **询问预发布环境的 back**，在它的容器里：

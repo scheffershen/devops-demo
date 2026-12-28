@@ -5,7 +5,7 @@
   "description": "Demo front of the local DevOps lab (no dependency)",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test tests/",
+    "test": "node --test tests/*.test.js",
     "lint": "node --check server.js && node --check lib/render.js"
   }
 }

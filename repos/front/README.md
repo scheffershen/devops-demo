@@ -2,7 +2,7 @@
 
 **English** · [中文](README-zh.md)
 
-Tiny Node 20 server that stands in for the real front in the local DevOps lab. No framework, no dependency. It builds
+Tiny Node 24 server that stands in for the real front in the local DevOps lab. No framework, no dependency. It builds
 the HTML pages and keeps no data of its own: it asks the back, at `API_BASE`, on the stack's private network.
 
 ## Routes
@@ -39,17 +39,17 @@ One image serves every environment: nothing about staging or a lab is baked in.
 
 ```powershell
 # lint (syntax) and the 23 tests, without installing Node:
-docker run --rm -v "${PWD}:/app" -w /app node:20-alpine sh -c "npm run lint && npm test"
+docker run --rm -v "${PWD}:/app" -w /app node:24.24.0-alpine sh -c "npm run lint && npm test"
 
 # run the front on http://127.0.0.1:3000 (no back: the pages say so instead of failing):
-docker run -d --rm --name front-try -v "${PWD}:/app" -w /app -p 127.0.0.1:3000:3000 node:20-alpine node server.js
+docker run -d --rm --name front-try -v "${PWD}:/app" -w /app -p 127.0.0.1:3000:3000 node:24.24.0-alpine node server.js
 ```
 
 With Node installed: `npm run lint`, `npm test`, `npm start`. The tests run the real server against a fake back
 (`tests/documents.test.js`): no browser, no database.
 
 The pipeline (`.gitlab-ci.yml`) runs `lint` → `test:unit` → `image:build` (the image must answer `/health` with no back)
-→ `staging:bump` on `dev`, which writes the new tag in `staging.yml` of the deploy repo.
+→ `image:scan` (no known critical fault that has a repair) → `staging:bump` on `dev`, which writes the new tag in `staging.yml` of the deploy repo.
 
 ## Claude Code helpers
 

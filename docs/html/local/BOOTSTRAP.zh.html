@@ -100,7 +100,7 @@ footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
 <tr>
 <td>设置、群组、项目</td>
 <td>146–171</td>
-<td>关闭公开注册，创建群组 <code>app-lab</code> 及 <code>back</code>、<code>front</code> 和 <code>deploy</code>，并让 <code>deploy</code> 只合并绿色的合并请求</td>
+<td>关闭公开注册，创建群组 <code>app-lab</code> 及 <code>back</code>、<code>front</code>、<code>deploy</code> 和 <code>updates</code>，并让 <code>deploy</code> 只合并绿色的合并请求</td>
 </tr>
 <tr>
 <td>两个令牌</td>
@@ -133,7 +133,7 @@ footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
 <p><strong>怎么读这份指南。</strong> 流程图使用教程的配色（绿色：被保存的东西，灰色：GitLab 和 runner，紫色：这个脚本，黄色：你，红色：危险）。当指南让你去 GitLab 的某个页面时，会附上一张截图，展示脚本在那里创建了什么：上方有一行 <strong>📍 路径</strong>，图片的深色横条里画着同样的路径，带编号的红框标出要点击的地方。GitLab 界面是英文的，所以路径保持英文。每一步都以一个<strong>速查</strong>框结束；第 13 步和第 14 步汇总全部内容，<a href="COMPOSE.zh.html">compose 指南</a>讲解了这个脚本所操作的容器。</p>
 <hr />
 <h2 id="第-1-步--为什么用脚本以及三个词">第 1 步 — 为什么用脚本，以及三个词</h2>
-<p>这个脚本做的每件事，你都可以在 GitLab 里点鼠标完成：创建一个群组、三个项目、两个令牌、十四个带正确选项的变量、一个 runner。大约要点四十下，而只要漏掉一个选项（某个变量没有设为 <strong>protected</strong>，某个令牌权限过大），交付链就会以一种很难排查的方式坏掉。脚本每次都做同样的事，说明它在做什么，而且下一个人可以读懂它。</p>
+<p>这个脚本做的每件事，你都可以在 GitLab 里点鼠标完成：创建一个群组、四个项目、两个令牌、十四个带正确选项的变量、一个 runner。大约要点四十下，而只要漏掉一个选项（某个变量没有设为 <strong>protected</strong>，某个令牌权限过大），交付链就会以一种很难排查的方式坏掉。脚本每次都做同样的事，说明它在做什么，而且下一个人可以读懂它。</p>
 <p>三个词就够你读懂它：</p>
 <div class="table"><table>
 <thead>
@@ -289,7 +289,7 @@ MSYS_NO_PATHCONV=1 docker compose run --rm --entrypoint sh runner -c &quot;sed -
 docker compose up -d runner
 </code></pre>
 <p>这些选项就是 <a href="COMPOSE.zh.html">compose 指南</a>第 5 步中讲到的 <code>config.toml</code>。</p>
-<p><strong>8. 推送三个仓库</strong>，分别从 <code>repos/back</code>、<code>repos/front</code> 和 <code>repos/deploy</code> 推送。它们的第一条流水线会启动。</p>
+<p><strong>8. 推送四个仓库</strong>，分别从 <code>repos/back</code>、<code>repos/front</code>、<code>repos/deploy</code> 和 <code>repos/updates</code> 推送。前三个的第一条流水线会启动；推送 <code>updates</code> 不会启动任何东西（<a href="UPDATES.zh.html">更新机器人</a>第 3 步，先要有一个令牌）。</p>
 <blockquote>
 <p><strong>速查 — 第 2 步</strong></p>
 <ul>
@@ -357,7 +357,7 @@ ENV = dict(
 <h2 id="第-4-步--和-gitlab-通信五个辅助函数">第 4 步 — 和 GitLab 通信：五个辅助函数</h2>
 <pre><code class="language-python">API = &quot;http://127.0.0.1:8929/api/v4&quot;  # 127.0.0.1, not localhost: on Windows the IPv6 try (::1) stalls before falling back
 GROUP = &quot;app-lab&quot;
-PROJECTS = [&quot;back&quot;, &quot;front&quot;, &quot;deploy&quot;]
+PROJECTS = [&quot;back&quot;, &quot;front&quot;, &quot;deploy&quot;, &quot;updates&quot;]
 </code></pre>
 <p>三个<strong>常量</strong>，习惯上用大写字母书写。在 Windows 上用 <code>127.0.0.1</code> 代替 <code>localhost</code>，每个请求能省下一分钟：<code>localhost</code> 会先被当作 IPv6 地址 <code>::1</code> 尝试，而实验环境不响应这个地址。</p>
 <pre><code class="language-python">def api(method, path, data=None, ok=(200, 201, 204)):
@@ -435,7 +435,7 @@ gid = group[&quot;id&quot;]
                                                  &quot;visibility&quot;: &quot;private&quot;, &quot;initialize_with_readme&quot;: False,
                                                  &quot;container_registry_access_level&quot;: &quot;enabled&quot;}), ...)
 </code></pre>
-<p>一个 <code>for</code> 循环对三个项目做同样的事。有三个选项值得注意：</p>
+<p>一个 <code>for</code> 循环对四个项目做同样的事。有三个选项值得注意：</p>
 <ul>
 <li><code>visibility: private</code>：只有成员能看到这个项目。</li>
 <li><code>initialize_with_readme: False</code>：项目一开始是<strong>空的</strong>，所以第一次 <code>git push</code> 本地历史时会被原样接受。</li>
@@ -447,7 +447,8 @@ gid = group[&quot;id&quot;]
 <p>这就是 GitLab 的 <strong>Pipelines must succeed</strong>（流水线必须成功）：deploy 仓库的合并请求只有在它的流水线（作业 <code>validate</code>）是绿色时才能合并。没有它，GitLab 只会显示红色标记，却仍然提供 <strong>Merge</strong> 按钮（<a href="VALIDATE.zh.html">部署之前先检查</a>，第 10 步）。</p>
 <p>这一块创建的东西在 GitLab 中是这样的（这里是推送仓库之后的样子）：</p>
 <p>📍 <strong>App Lab</strong></p>
-<p><img src="../../img/01-group.png" alt="由脚本创建的群组 App Lab 和它的三个项目" loading="lazy" /></p>
+<p><img src="../../img/01-group.png" alt="由脚本创建的群组 App Lab 和它的项目" loading="lazy" /></p>
+<p>这张图早于项目 <code>updates</code>，它存放<a href="UPDATES.zh.html">更新机器人</a>。</p>
 <blockquote>
 <p><strong>速查 — 第 5 步</strong></p>
 <ul>

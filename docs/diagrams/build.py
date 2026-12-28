@@ -296,17 +296,19 @@ d.note(280, 74, T("A commit is all it takes: everything until staging is automat
 
 d.lane(16, 118, 1208, 128, T("2 · BACK / FRONT PIPELINE  (automatic, each repo)", "2 · BACK / FRONT 流水线（自动，每个仓库各一条）"))
 d.row(170, 58, 30, 30, [
-    ("lint", 120, "app", "lint", "quality"),
-    ("unit", 130, "app", "test:unit", "test"),
-    ("build", 150, "app", "image:build", "image"),
-    ("bump", 160, "app", "staging:bump", "staging"),
+    ("lint", 110, "app", "lint", "quality"),
+    ("unit", 116, "app", "test:unit", "test"),
+    ("build", 130, "app", "image:build", "image"),
+    ("scan", 130, "app", "image:scan", "scan"),
+    ("bump", 140, "app", "staging:bump", "staging"),
 ])
-d.node("registry", 730, 170, 220, 58, "store", T("Container registry", "容器镜像仓库"), "back:sha-… · front:sha-…")
-d.edge("push", "lint", ("b", 0.273), "t", step=1)
+d.node("registry", 806, 170, 220, 58, "store", T("Container registry", "容器镜像仓库"), "back:sha-… · front:sha-…")
+d.edge("push", "lint", ("b", 0.25), "t", step=1)
 d.edge("lint", "unit", step=2)
 d.edge("unit", "build", step=3)
-d.edge("build", "bump", step=5)
-d.edge("build", "registry", "t", ("t", 0.3), via=[(None, 158), (796, None)], label=T("docker push", "docker push"),
+d.edge("build", "scan", step=5)
+d.edge("scan", "bump", step=6)
+d.edge("build", "registry", "t", ("t", 0.3), via=[(None, 158), (872, None)], label=T("docker push", "docker push"),
        label_at=(640, 152), step=4)
 
 d.lane(16, 258, 1208, 150, T("3 · DEPLOY PIPELINE ON main  (automatic)", "3 · main 上的 DEPLOY 流水线（自动）"))
@@ -321,13 +323,13 @@ d.row(318, 62, 30, 16, [
 ])
 d.node("stagingsite", 1030, 318, 180, 62, "env", T("Staging", "预发布环境"), "staging.localhost")
 d.edge("bump", "stagingyml", "b", "t", via=[(None, 290), (105, None)],
-       label=T("commit by pipeline-bot", "pipeline-bot 提交"), label_at=(430, 284), step=6)
+       label=T("commit by pipeline-bot", "pipeline-bot 提交"), label_at=(430, 284), step=7)
 for step, (a_, b_) in enumerate([("stagingyml", "validate"), ("validate", "prepare"), ("prepare", "gateway"),
                                   ("gateway", "storage"), ("storage", "deploystg"), ("deploystg", "e2e"),
-                                  ("e2e", "stagingsite")], start=7):
+                                  ("e2e", "stagingsite")], start=8):
     d.edge(a_, b_, step=step)
 d.edge("registry", "deploystg", ("b", 0.75), "t", dashed=True, color="green",
-       label=T("pulls images", "拉取镜像"), label_at=(950, 296), step=11)
+       label=T("pulls images", "拉取镜像"), label_at=(950, 296), step=12)
 
 d.lane(16, 420, 1208, 150, T("4 · PRODUCTION  (a person decides)", "4 · 生产环境（由人决定）"))
 d.row(480, 62, 30, 22, [
@@ -339,7 +341,7 @@ d.row(480, 62, 30, 22, [
 ])
 d.node("demosite", 1030, 480, 180, 62, "env", T("Lab demo", "demo 实验室"), "demo.localhost")
 for step, (a_, b_) in enumerate([("release", "click"), ("click", "infra"), ("infra", "socle"),
-                                  ("socle", "deployer"), ("deployer", "demosite")], start=14):
+                                  ("socle", "deployer"), ("deployer", "demosite")], start=15):
     d.edge(a_, b_, step=step)
 
 d.node("gatewaybar", 16, 584, 1208, 42, "infra",
@@ -349,31 +351,34 @@ d.node("gatewaybar", 16, 584, 1208, 42, "infra",
 # ---------------------------------------------------------------------------------------------------------------------
 # 01 — the pipeline of an app repo (lesson 1)
 
-d = diagram("01-app-pipeline", 1000, 330, T("The four stages of the back and front pipelines", "back 和 front 流水线的四个阶段"))
-d.node("push", 24, 64, 150, 58, "person", T("git push", "git push"), T("on dev", "到 dev"))
-x = 214
+d = diagram("01-app-pipeline", 1000, 330, T("The five stages of the back and front pipelines", "back 和 front 流水线的五个阶段"))
+d.node("push", 16, 64, 130, 58, "person", T("git push", "git push"), T("on dev", "到 dev"))
+x = 198
 for sid, stage, job in [("s1", "quality", "lint"), ("s2", "test", "test:unit"), ("s3", "image", "image:build"),
-                        ("s4", "staging", "staging:bump")]:
-    d.lane(x, 20, 180, 128, T(f"stage · {stage}", f"阶段 · {stage}"))
-    d.node(sid, x + 20, 64, 140, 58, "app", job, None)
-    x += 196
+                        ("s4", "scan", "image:scan"), ("s5", "staging", "staging:bump")]:
+    d.lane(x, 20, 146, 128, T(f"stage · {stage}", f"阶段 · {stage}"))
+    d.node(sid, x + 9, 64, 128, 58, "app", job, None)
+    x += 158
 d.edge("push", "s1", step=1)
 d.edge("s1", "s2", step=2)
 d.edge("s2", "s3", step=3)
 d.edge("s3", "s4", step=4)
+d.edge("s4", "s5", step=5)
 
 d.note(24, 196, T("When a job goes red, the stages after it never start:", "某个作业变红后，它后面的阶段都不会开始："),
        bold=True, color="#333")
-d.row(220, 56, 234, 56, [
-    ("f1", 140, "app", T("lint ✓", "lint ✓"), None),
-    ("f2", 140, "danger", T("test:unit ✗", "test:unit ✗"), None),
-    ("f3", 140, "skip", "image:build", T("not started", "未开始")),
-    ("f4", 140, "skip", "staging:bump", T("not started", "未开始")),
+d.row(220, 56, 207, 30, [
+    ("f1", 128, "app", T("lint ✓", "lint ✓"), None),
+    ("f2", 128, "danger", T("test:unit ✗", "test:unit ✗"), None),
+    ("f3", 128, "skip", "image:build", T("not started", "未开始")),
+    ("f4", 128, "skip", "image:scan", T("not started", "未开始")),
+    ("f5", 128, "skip", "staging:bump", T("not started", "未开始")),
 ])
 d.edge("f1", "f2", step=2)
 d.edge("f2", "f3", color="red", dashed=True, step=0)
 d.edge("f3", "f4", color="red", dashed=True, step=0)
-d.note(234, 306, T("No image is pushed, so staging never sees a commit that failed its tests.",
+d.edge("f4", "f5", color="red", dashed=True, step=0)
+d.note(207, 306, T("No image is pushed, so staging never sees a commit that failed its tests.",
                    "不会推送任何镜像，所以没通过测试的提交永远到不了预发布环境。"), italic=True)
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -701,7 +706,7 @@ d.note(560, 28, T("WHAT YOU SEE IN GITLAB", "在 GITLAB 中看到的"), bold=Tru
 blocks = [
     ("workflow:", T("rules for the whole pipeline", "整条流水线的规则"), T("Is there a pipeline at all?", "到底有没有流水线？"),
      T("none for a tag without v", "不以 v 开头的标签没有")),
-    ("stages:", "[quality, test, image, staging]", T("The columns, left to right", "各列，从左到右"),
+    ("stages:", "[quality, test, image, scan, staging]", T("The columns, left to right", "各列，从左到右"),
      T("a column waits for the one before", "一列等前一列变绿")),
     ("default: tags:", "[front-runner]", T("Which runner takes the jobs", "由哪个 runner 接作业"),
      "Admin › CI/CD › Runners"),
@@ -709,7 +714,7 @@ blocks = [
      T("One box in a column, and its log", "列中的一个方框，以及它的日志"), T("red = the first failing line", "红 = 第一条失败的命令")),
     (T("rules:  (on a job)", "rules:（作业上）"), 'if: $CI_COMMIT_BRANCH == "dev"', T("The box exists only on dev", "这个方框只在 dev 上出现"),
      T("no staging:bump elsewhere", "其他分支没有 staging:bump")),
-    ("needs:", '["image:build"]', T("Starts as soon as that job is green", "那个作业一变绿就开始"),
+    ("needs:", '["image:scan"]', T("Starts as soon as that job is green", "那个作业一变绿就开始"),
      T("and receives its artifacts", "并接收它的制品")),
 ]
 y = 46

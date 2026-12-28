@@ -9,8 +9,8 @@ the file that makes it happen.
 
 | File | Repo | Lines | What it does in one sentence |
 | --- | --- | --- | --- |
-| `repos/front/.gitlab-ci.yml` | front | 64 | Checks the code, builds the front image, and tells the deploy repo about it |
-| `repos/back/.gitlab-ci.yml` | back | 85 | The same, plus a test of the image against a real database and a real S3 storage |
+| `repos/front/.gitlab-ci.yml` | front | 80 | Checks the code, builds the front image, and tells the deploy repo about it |
+| `repos/back/.gitlab-ci.yml` | back | 101 | The same, plus a test of the image against a real database and a real S3 storage |
 | `repos/deploy/.gitlab-ci.yml` | deploy | 120 | Builds nothing: it updates the gateway, deploys staging and tests it |
 | `repos/deploy/ci/labo.yml` | deploy | 70 | The production buttons of one lab, included by the file above |
 
@@ -125,10 +125,10 @@ So: a pipeline for every branch and for tags `v…`, and none for anything else 
 ### 3.2 `stages`: the columns
 
 ```yaml
-stages: [quality, test, image, staging]
+stages: [quality, test, image, scan, staging]
 ```
 
-Four columns, in this order. A job says which column it belongs to with `stage:`. A column starts only when the column
+Five columns, in this order. A job says which column it belongs to with `stage:`. A column starts only when the column
 before it is all green. If `lint` (column `quality`) fails, the tests never run: no time is lost testing code that
 does not even parse.
 
@@ -153,19 +153,20 @@ deployment.
 ```yaml
 lint:
   stage: quality
-  image: node:20-alpine
+  image: node:24.24.0-alpine
   script:
     - npm run lint
 
 test:unit:
   stage: test
-  image: node:20-alpine
+  image: node:24.24.0-alpine
   script:
     - npm test
 ```
 
 This is a complete job: a **name** (`lint`), a **column** (`stage`), a **container** (`image`) and **commands**
-(`script`). `node:20-alpine` is the official Node 20 image, small version. `npm run lint` and `npm test` run what
+(`script`). `node:24.24.0-alpine` is the official Node 24 image, small version. The three numbers
+name one exact version: [why](UPDATES.md#step-1--pin-write-the-whole-version). `npm run lint` and `npm test` run what
 `package.json` defines, exactly as on your PC.
 
 > The colon in `test:unit` is only part of the name. GitLab does not give it any meaning; it is a habit to group
@@ -250,23 +251,42 @@ Cleaning up: remove the test container, whether the job passed or failed. `|| tr
 that `after_script` runs in a new shell: what `script` `export`ed is gone, but the values of `variables:` are still
 there.
 
-### 3.6 `staging:bump`: the bridge to the deploy repo
+### 3.6 `image:scan`: is there a known fault inside?
+
+```yaml
+image:scan:
+  stage: scan
+  image:
+    name: aquasec/trivy:0.77.0@sha256:…
+    entrypoint: [""]
+  variables: …
+  script:
+    - trivy image --exit-code 1 --severity CRITICAL --ignore-unfixed "$CI_REGISTRY_IMAGE:sha-$CI_COMMIT_SHORT_SHA"
+```
+
+[Trivy](https://trivy.dev/) lists the packages inside the image that was just pushed, and compares them with a public
+list of known faults. A **critical** fault that **already has a repair** turns the job red, and `staging:bump` does not
+start. Nearly always, the repair is a newer base image. [Know what you ship](UPDATES.md) explains each option, what to
+do when it is red, and the bot that proposes newer versions.
+
+### 3.7 `staging:bump`: the bridge to the deploy repo
 
 ```yaml
 staging:bump:
   stage: staging
-  image: alpine:3.20
+  image: alpine:3.20.10
   rules:
     - if: $CI_COMMIT_BRANCH == "dev"
-  needs: ["image:build"]
+  needs: ["image:scan"]
   script:
     - apk add --no-cache curl jq >/dev/null
     - sh scripts/staging-bump.sh
 ```
 
 - `rules` on a job: the job is **added to the pipeline only if** a rule matches. Here: only on the branch `dev`. On
-  any other branch the pipeline stops after `image:build`.
-- `needs: ["image:build"]`: start as soon as `image:build` is green, without waiting for the rest of its column.
+  any other branch the pipeline stops after `image:scan`.
+- `needs: ["image:scan"]`: start as soon as `image:scan` is green, without waiting for the rest of its column. If it
+  said `image:build`, staging would receive the image before the scan had an answer.
   The name is quoted because it holds a colon; quoting is the safe habit.
 - `apk add`: Alpine's package installer. The job container is fresh, so tools are installed at each run.
 - `scripts/staging-bump.sh` calls the GitLab API with the group variable `DEPLOY_REPO_TOKEN` and writes the new tag
@@ -276,12 +296,12 @@ Keeping the long logic in `scripts/` is a choice: the YAML says *when* and *wher
 can read and test a shell script on its own.
 
 **The front pipeline on one line:**
-`lint` → `test:unit` → `image:build` → `staging:bump` (on `dev` only).
+`lint` → `test:unit` → `image:build` → `image:scan` → `staging:bump` (on `dev` only).
 
 > **Cheatsheet — step 3**
 > - 🧱 **A job** = a name + `stage` + `image` + `script`
 > - 🏷️ **Image name:** `sha-${CI_COMMIT_SHORT_SHA}`, plus `v1.2.0` on a tag (the same image, not a rebuild)
-> - 🚦 **Only on dev:** `rules: - if: $CI_COMMIT_BRANCH == "dev"` · **start early:** `needs: ["image:build"]`
+> - 🚦 **Only on dev:** `rules: - if: $CI_COMMIT_BRANCH == "dev"` · **wait for the scan:** `needs: ["image:scan"]`
 > - ✅ **Remember:** the YAML says *when* and *where*, `scripts/` says *how*
 
 ---
@@ -293,7 +313,7 @@ Open `repos/back/.gitlab-ci.yml`. Lines 1 to 22 are the front file with other to
 | | front | back |
 | --- | --- | --- |
 | runner tag | `front-runner` | `back-runner` |
-| image of `lint` and `test:unit` | `node:20-alpine` | `php:8.3-cli-alpine` |
+| image of `lint` and `test:unit` | `node:24.24.0-alpine` | `php:8.3.38-cli-alpine` |
 | `lint` | `npm run lint` | `php -l` on every PHP file (a loop over `public/`, `src/`, `bin/`, `tests/`) |
 | `test:unit` | `npm test` | `php tests/run.php` |
 | `staging:bump` | writes `front:` | writes `back:` |
@@ -327,7 +347,7 @@ This is the same idea as the front, pushed further: **never publish an image you
 ![Log of the back's image:build: migrations, health check, push](../img/05-back-job-image-build.png)
 
 **The back pipeline on one line:**
-`lint` → `test:unit` → `image:build` (with MySQL + MinIO) → `staging:bump` (on `dev` only).
+`lint` → `test:unit` → `image:build` (with MySQL + MinIO) → `image:scan` → `staging:bump` (on `dev` only).
 
 > **Cheatsheet — step 4**
 > - 📍 **See it:** the log of `image:build` in a back pipeline
@@ -719,10 +739,10 @@ Each exercise takes a few minutes. Watch the result with `python status.py --wai
 | Keyword | Meaning | Example in the lab |
 | --- | --- | --- |
 | `workflow: rules` | Should this push get a pipeline at all? | All three files |
-| `stages` | The columns, in order | `[quality, test, image, staging]` |
+| `stages` | The columns, in order | `[quality, test, image, scan, staging]` |
 | `default` | Settings copied into every job | `tags: [front-runner]` |
 | `stage` | The column of a job | `stage: test` |
-| `image` | The container a job runs in | `node:20-alpine` |
+| `image` | The container a job runs in | `node:24.24.0-alpine` |
 | `image: entrypoint: [""]` | Cancel the image's own start command | Terraform jobs |
 | `tags` | Which runner may take the job | `deploy-runner` |
 | `variables` | Values given to the job | `IMAGE_SHA_TAG` |

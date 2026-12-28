@@ -103,6 +103,8 @@ GitLab 第一次启动需要 3 到 5 分钟：在此之前，这个地址没有�
 | `front` | 网站，用 Node 写成（[front 仓库指南](FRONT.zh.md)） |
 | `deploy` | 哪里运行什么，以及让它发生的作业（[deploy 仓库指南](DEPLOY.zh.md)） |
 
+第四个项目 `updates` 比这些图来得晚：它存放提议新版本的机器人（[知道你交付的是什么](UPDATES.zh.md)）。
+
 群组设置的东西适用于它的三个项目：它的**成员**（第 20 页）和它的 **CI/CD 变量**，比如 `DEPLOY_REPO_TOKEN`，back 和 front 用它往 deploy 仓库里写东西（第 18 页）。
 
 > **速查 — 第 4 页**

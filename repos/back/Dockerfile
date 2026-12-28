@@ -3,7 +3,7 @@
 # (DATABASE_URL, APP_ENV, BRAND_NAME, S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY, S3_SECRET_KEY). The same image also runs
 # the migrations (php bin/migrate.php) and a check of the documents API (php bin/smoke.php).
 # Build:  docker build --build-arg APP_VERSION=sha-12345678 -t back:sha-12345678 .
-FROM php:8.3-cli-alpine
+FROM php:8.3.38-cli-alpine
 
 # MySQL driver for PDO.
 RUN docker-php-ext-install pdo_mysql

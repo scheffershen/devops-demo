@@ -32,8 +32,8 @@ docker run --rm name:tag              # run it; --rm deletes the container when 
 | File | Makes | From | Stages | Size here |
 | --- | --- | --- | --- | --- |
 | `devops-lab/images/vm-template/Dockerfile` | a fake VM: Ubuntu, SSH, `deploy` | `ubuntu:24.04` | 1 | 205 MB |
-| `devops-lab/repos/back/Dockerfile` | the demo API | `php:8.3-cli-alpine` | 1 | 158 MB |
-| `devops-lab/repos/front/Dockerfile` | the demo pages | `node:20-alpine` | 1 | 193 MB |
+| `devops-lab/repos/back/Dockerfile` | the demo API | `php:8.3.38-cli-alpine` | 1 | 149 MB |
+| `devops-lab/repos/front/Dockerfile` | the demo pages | `node:24.24.0-alpine` | 1 | 244 MB |
 | `back/Dockerfile` | the real API, Symfony on FrankenPHP | `dunglas/frankenphp:1.13.5` | 4 | 1.81 GB |
 | `back/docker/php/Dockerfile` | an old dev image, no longer used | `php:8.2-fpm-alpine` | 1 | does not build as is |
 | `front/Dockerfile` | the real site, Nuxt | `node:20.20.2-alpine` | 2 | 260 MB |
@@ -103,8 +103,8 @@ COPY . .                                       # 5. the code, last
 | a real health check | demo back, front | `HEALTHCHECK --interval=10s --timeout=3s --retries=5 CMD wget -qO- http://127.0.0.1/api/v1/health \|\| exit 1` |
 | not root | demo front | `USER node` (port 3000 needs no privilege) |
 
-The demo back has no `USER`: it runs as root. `node:20-alpine` moves with each Node 20 release;
-`node:20.20.2-alpine` does not.
+The demo back has no `USER`: it runs as root. `node:24-alpine` moves with each Node 24 release;
+`node:24.24.0-alpine` does not.
 
 ## 6. `.dockerignore` ([Step 8](DOCKERFILES.md#step-8--dockerignore-what-docker-gets-to-see))
 

@@ -463,7 +463,7 @@ else:
 <h2 id="第-7-步--自己动手试试">第 7 步 — 自己动手试试</h2>
 <ol>
 <li><strong>读列表。</strong> 运行 <code>python status.py</code>。deploy 的哪条流水线运行了生产链？用 <code>git -C repos/deploy log --oneline -3</code> 查看它的提交，再在 📍 App Lab › deploy › Build › Pipelines 中找到同一个编号。</li>
-<li><strong>观察一次推送。</strong> 在 <code>repos/front/lib/render.js</code> 中改一个词，提交，推送到 <code>dev</code>，然后在 <code>devops-lab</code> 中运行 <code>python status.py --wait</code>。观察 <code>lint</code> → <code>test:unit</code> → <code>image:build</code> → <code>staging:bump</code>，然后 deploy 流水线出现。</li>
+<li><strong>观察一次推送。</strong> 在 <code>repos/front/lib/render.js</code> 中改一个词，提交，推送到 <code>dev</code>，然后在 <code>devops-lab</code> 中运行 <code>python status.py --wait</code>。观察 <code>lint</code> → <code>test:unit</code> → <code>image:build</code> → <code>image:scan</code> → <code>staging:bump</code>，然后 deploy 流水线出现。</li>
 <li><strong>读日志。</strong> <code>python status.py --log front image:build 150</code>。找到镜像回应 <code>/health</code> 的那一行：<code>{&quot;status&quot;:&quot;ok&quot;,&quot;version&quot;:&quot;sha-…&quot;}</code>。</li>
 <li><strong>过滤日志。</strong> <code>python status.py --log deploy e2e:staging 200 | Select-String &quot;ok |FAIL&quot;</code>。</li>
 <li><strong>故意犯个错。</strong> <code>python status.py --log back nothing</code>：读一读提示信息。然后运行 <code>python status.py --log back</code>（缺少作业名），读一读错误的最后几行。</li>

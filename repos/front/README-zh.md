@@ -2,7 +2,7 @@
 
 [English](README.md) · **中文**
 
-一个很小的 Node 20 服务器，在本地 DevOps 实验环境中代替真实的 front。没有框架，没有依赖。它生成 HTML 页面，自己不保存任何数据：它通过这组容器的私有网络，在 `API_BASE` 询问 back。
+一个很小的 Node 24 服务器，在本地 DevOps 实验环境中代替真实的 front。没有框架，没有依赖。它生成 HTML 页面，自己不保存任何数据：它通过这组容器的私有网络，在 `API_BASE` 询问 back。
 
 ## 路由
 
@@ -36,15 +36,15 @@
 
 ```powershell
 # lint（语法）和 23 个测试，不需要安装 Node：
-docker run --rm -v "${PWD}:/app" -w /app node:20-alpine sh -c "npm run lint && npm test"
+docker run --rm -v "${PWD}:/app" -w /app node:24.24.0-alpine sh -c "npm run lint && npm test"
 
 # 在 http://127.0.0.1:3000 运行 front（没有 back：页面会如实说明，而不是出错）：
-docker run -d --rm --name front-try -v "${PWD}:/app" -w /app -p 127.0.0.1:3000:3000 node:20-alpine node server.js
+docker run -d --rm --name front-try -v "${PWD}:/app" -w /app -p 127.0.0.1:3000:3000 node:24.24.0-alpine node server.js
 ```
 
 如果安装了 Node：`npm run lint`、`npm test`、`npm start`。测试让真实的服务器对接一个假的 back（`tests/documents.test.js`）：不需要浏览器，不需要数据库。
 
-流水线（`.gitlab-ci.yml`）依次运行 `lint` → `test:unit` → `image:build`（镜像在没有 back 的情况下也必须回应 `/health`）→ 在 `dev` 上运行 `staging:bump`，把新标签写进 deploy 仓库的 `staging.yml`。
+流水线（`.gitlab-ci.yml`）依次运行 `lint` → `test:unit` → `image:build`（镜像在没有 back 的情况下也必须回应 `/health`）→ `image:scan`（没有已知的、已有修复的严重漏洞）→ 在 `dev` 上运行 `staging:bump`，把新标签写进 deploy 仓库的 `staging.yml`。
 
 ## Claude Code 助手
 

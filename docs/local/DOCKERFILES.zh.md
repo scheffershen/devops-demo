@@ -77,8 +77,8 @@ docker run --rm my-image:1.0          # start a container; --rm: delete it when 
 | # | 文件 | 生成 | 起点 | 阶段 | 由谁构建 | 行数 |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | `devops-lab/images/vm-template/Dockerfile` | 一台假的“VM”：Ubuntu、SSH、一个用户 `deploy` | `ubuntu:24.04` | 1 | 实验环境里的 Terraform | 19 |
-| 2 | `devops-lab/repos/back/Dockerfile` | 实验环境的演示 API（PHP，无框架） | `php:8.3-cli-alpine` | 1 | 实验环境的 GitLab 流水线 | 26 |
-| 3 | `devops-lab/repos/front/Dockerfile` | 实验环境的演示页面（Node，无软件包） | `node:20-alpine` | 1 | 实验环境的 GitLab 流水线 | 15 |
+| 2 | `devops-lab/repos/back/Dockerfile` | 实验环境的演示 API（PHP，无框架） | `php:8.3.38-cli-alpine` | 1 | 实验环境的 GitLab 流水线 | 26 |
+| 3 | `devops-lab/repos/front/Dockerfile` | 实验环境的演示页面（Node，无软件包） | `node:24.24.0-alpine` | 1 | 实验环境的 GitLab 流水线 | 15 |
 | 4 | `back/Dockerfile` | 真实的 API：运行在 FrankenPHP 上的 Symfony | `dunglas/frankenphp` | 4 | back 的流水线（`.gitlab-ci.yml` 里的 `docker build`） | 93 |
 | 5 | `back/docker/php/Dockerfile` | 一个旧的开发镜像：PHP-FPM | `php:8.2-fpm-alpine` | 1 | 已经没人用了 | 52 |
 | 6 | `front/Dockerfile` | 真实的网站：Nuxt，由 Node 提供服务 | `node:20.20.2-alpine` | 2 | front 的流水线 | 77 |
@@ -320,7 +320,7 @@ passwordauthentication no
  3  # (DATABASE_URL, APP_ENV, BRAND_NAME, S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY, S3_SECRET_KEY). The same image also runs
  4  # the migrations (php bin/migrate.php) and a check of the documents API (php bin/smoke.php).
  5  # Build:  docker build --build-arg APP_VERSION=sha-12345678 -t back:sha-12345678 .
- 6  FROM php:8.3-cli-alpine
+ 6  FROM php:8.3.38-cli-alpine
  7
  8  # MySQL driver for PDO.
  9  RUN docker-php-ext-install pdo_mysql
@@ -346,7 +346,7 @@ passwordauthentication no
 | 行号 | 代码 | 含义 |
 | --- | --- | --- |
 | 1–5 | 注释 | 镜像的承诺：**一个镜像用于所有环境**，设置在启动时给出 |
-| 6 | `FROM php:8.3-cli-alpine` | 官方的 PHP 8.3 镜像，命令行版本，基于 **Alpine**，一个只有几 MB 的 Linux：整个镜像 158 MB |
+| 6 | `FROM php:8.3.38-cli-alpine` | 官方的 PHP 8.3 镜像，命令行版本，基于 **Alpine**，一个只有几 MB 的 Linux：整个镜像 149 MB |
 | 9 | `RUN docker-php-ext-install pdo_mysql` | 官方 PHP 镜像自带的一个辅助工具：编译并启用一个 PHP 扩展，这里是 MySQL 驱动 |
 | 11 | `ARG APP_VERSION=dev` | 一个构建参数：流水线给出 `--build-arg APP_VERSION=sha-…`；不给就是 `dev` |
 | 12 | `ENV APP_VERSION=${APP_VERSION}` | 把它复制到一个 `ENV` 里，让**运行中的**容器知道自己的版本（`/api/v1/health` 会显示它）。只有 `ARG` 的话，它就没了 |
@@ -408,7 +408,7 @@ back（第 11 步）和本页的每个 Node 镜像都以普通用户身份运行
 ```dockerfile
  1  # Production image of the demo front. Configuration (API_BASE, APP_ENV, BRAND_NAME) is read at start, never baked in.
  2  # Build:  docker build --build-arg APP_VERSION=sha-12345678 -t front:sha-12345678 .
- 3  FROM node:20-alpine
+ 3  FROM node:24.24.0-alpine
  4
  5  ARG APP_VERSION=dev
  6  ENV APP_VERSION=${APP_VERSION} NODE_ENV=production
@@ -425,7 +425,7 @@ back（第 11 步）和本页的每个 Node 镜像都以普通用户身份运行
 
 | 行号 | 代码 | 含义 |
 | --- | --- | --- |
-| 3 | `FROM node:20-alpine` | Alpine 上的 Node 20。`20` 是一个**会变的**标签：每次构建都取最新的 Node 20（真实的 front 固定在 `20.20.2`，第 13 步） |
+| 3 | `FROM node:24.24.0-alpine` | Alpine 上的 Node 24，**固定**版本：每次构建都取 24.24.0。像 `24-alpine` 这样的短标签是**会变的**：每次构建都取最新的 Node 24（真实的 front 也固定了版本，`20.20.2`，第 13 步） |
 | 5–6 | `ARG` · `ENV APP_VERSION=… NODE_ENV=production` | 版本号，和第 6 步一样；一个 `ENV` 可以设置多个变量。`NODE_ENV=production` 是常见的信号：“不要开发辅助工具” |
 | 9 | `COPY package.json server.js ./` | 两个文件复制到 `/app`（`./` = `WORKDIR`）；复制多个文件的 `COPY` 以一个文件夹和一个 `/` 结尾 |
 | 10 | `COPY lib lib` | 其余的代码。没有 `npm install`：这个 front 不用任何软件包 |
@@ -452,7 +452,7 @@ uid=1000(node) gid=1000(node) groups=1000(node)
 
 > **速查 — 第 7 步**
 > - 👤 `USER node` = 不用 root；高于 1024 的端口不需要特权
-> - 🎯 `20-alpine` 会变 · `20.20.2-alpine` 是固定的
+> - 🎯 `24-alpine` 会变 · `24.24.0-alpine` 是固定的
 > - ⚙️ `docker run` 时的 `-e NAME=value` = 一个环境的设置
 
 ---
@@ -1372,7 +1372,7 @@ Total: 4 tests in 1 file
 | 设置 | 启动时给密钥 | 启动时给环境变量 | 启动时给环境变量 | 环境变量 + 挂载的密钥 | `.env` 文件 | 启动时给环境变量 | compose | 启动时给环境变量 |
 | 版本（`APP_VERSION`） | – | ✓ | ✓ | ✓ | – | ✓ + `LABEL` | – | ✓ |
 | 检查下载 | – | – | – | `sha256sum -c` | – | – | – | – |
-| 这里的大小 | 205 MB | 158 MB | 193 MB | 1.81 GB | 212 MB* | 260 MB | 1.26 GB | 3.68 GB |
+| 这里的大小 | 205 MB | 149 MB | 244 MB | 1.81 GB | 212 MB* | 260 MB | 1.26 GB | 3.68 GB |
 | 构建 | 86 秒 | 几秒 | 几秒 | 567 秒 | 原样会失败 | 589 秒 | 211 秒 | 146 秒 |
 | 在这台电脑上启动 | ✓ | ✓ | ✓ | ✓ | – | ✓ | ✓ | CRLF 脚本 |
 

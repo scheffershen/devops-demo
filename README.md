@@ -96,6 +96,9 @@ back behind the gateway, then lets `autoscale.py` add and remove copies while `l
 ([中文](docs/local/AUTOSCALE.zh.md)), and [Load testing](docs/local/LOADTEST.md) shows how to run and read `loadtest.py`
 ([中文](docs/local/LOADTEST.zh.md)).
 
+**What is inside the image you ship?** [Know what you ship](docs/local/UPDATES.md) writes exact versions, scans each image
+for known faults before staging, and lets a bot propose newer versions ([中文](docs/local/UPDATES.zh.md)).
+
 **Need a command or a page fast?** [The cheatsheet](docs/local/CHEATSHEET.md) has the addresses, where each page is in
 GitLab, the commands, every job and what to do when something breaks ([中文](docs/local/CHEATSHEET.zh.md)).
 
@@ -227,6 +230,7 @@ devops-lab/
     ├── back/            demo API (PHP)      → app-lab/back
     ├── front/           demo site (Node)    → app-lab/front
     ├── deploy/          deployment only     → app-lab/deploy
+    ├── updates/         the update bot      → app-lab/updates
     ├── deploy-cloud/    the same, for vSphere → app-lab/deploy of the company GitLab
     └── docker-compose.yml  the dev environment: front and back from these folders (docs/local/DEV.md)
 ```
@@ -295,18 +299,20 @@ python status.py
 
 ![The whole delivery chain](docs/diagrams/00-whole-chain.svg)
 
-1. **You push on `dev`** in `repos/back` or `repos/front`. Pipeline: `lint` → `test:unit` → `image:build` → `staging:bump`.
+1. **You push on `dev`** in `repos/back` or `repos/front`. Pipeline: `lint` → `test:unit` → `image:build` → `image:scan` → `staging:bump`.
 
    📍 App Lab › *repo* › Build › Pipelines
 2. **`image:build`** builds the root `Dockerfile` once, tags the image `sha-<commit>` and pushes it to the registry
    (Deploy ▸ Container registry in the project).
 
    📍 App Lab › *repo* › Deploy › Container registry
-3. **`staging:bump`** writes that tag into `staging.yml` of `deploy` through the GitLab API. Look at the commits of
+3. **`image:scan`** looks for known faults in that image. A critical one that already has a repair turns the job red, and
+   staging does not move: [Know what you ship](docs/local/UPDATES.md).
+4. **`staging:bump`** writes that tag into `staging.yml` of `deploy` through the GitLab API. Look at the commits of
    `deploy`: they are signed by the bot `pipeline-bot`.
 
    📍 App Lab › deploy › Code › Commits
-4. **That commit starts the deploy pipeline**: `validate` → `prepare` (waits for both images) → `gateway:apply`
+5. **That commit starts the deploy pipeline**: `validate` → `prepare` (waits for both images) → `gateway:apply`
    (makes the gateway match the repo) → `storage:staging` (staging's bucket and database, each with its own user) → `deploy:staging`
    (`docker compose pull` and `up`) → `e2e:staging` (smoke checks through the gateway, shown in the pipeline's Tests
    tab).
@@ -314,7 +320,7 @@ python status.py
    failure: read the checks of the newer pipeline.
 
    📍 App Lab › deploy › Build › Pipelines › *#number* (and its Tests tab)
-5. **Production waits for you.** In the same pipeline, the `prod` column holds `demo:lancer`. Click ▸ and three jobs run
+6. **Production waits for you.** In the same pipeline, the `prod` column holds `demo:lancer`. Click ▸ and three jobs run
    by themselves: `demo:infra` (Terraform) → `demo:socle` (Ansible prepares the VM) → `demo:deployer` (Ansible deploys
    the release and checks it).
 
@@ -478,5 +484,5 @@ docker volume rm app-gateway-conf; docker network rm app-edge  # the gateway's c
 Then: `docker compose up -d gitlab minio mysql` (the shared MySQL `applab-mysql` is part of `compose.yml`, so a plain
 `docker compose up -d` starts it too), wait until http://localhost:8929 answers, create the admin token
 (`LAB_ROOT_TOKEN` of `.env`) with `gitlab-rails runner`, delete `secrets/runner_token`, run `python bootstrap.py`,
-register the runner with the new `secrets/runner_token`, build `images/vm-template`, and push the three repos again.
+register the runner with the new `secrets/runner_token`, build `images/vm-template`, and push the four repos again.
 The exact commands are in [Setting up GitLab](docs/local/BOOTSTRAP.md), Step 2.

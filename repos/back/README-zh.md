@@ -42,14 +42,14 @@
 
 ```powershell
 # 单元测试（没有数据库，没有存储），不需要安装 PHP：
-docker run --rm -v "${PWD}:/app" -w /app php:8.3-cli-alpine php tests/run.php
+docker run --rm -v "${PWD}:/app" -w /app php:8.3.38-cli-alpine php tests/run.php
 
 # 在 http://127.0.0.1:8000 运行 API（没有数据库：它会如实说明，而不是出错）：
-docker run -d --rm --name back-try -v "${PWD}:/app" -w /app -p 127.0.0.1:8000:8000 php:8.3-cli-alpine php -S 0.0.0.0:8000 public/index.php
+docker run -d --rm --name back-try -v "${PWD}:/app" -w /app -p 127.0.0.1:8000:8000 php:8.3.38-cli-alpine php -S 0.0.0.0:8000 public/index.php
 ```
 
 如果安装了 PHP：`php tests/run.php` 和 `php -S localhost:8000 public/index.php`。
 
-流水线（`.gitlab-ci.yml`）依次运行 `lint` → `test:unit` → `image:build`（让镜像对接一个临时的 MySQL 和 MinIO：执行两次迁移，然后 `bin/smoke.php` 走一遍文档 API）→ 在 `dev` 上运行 `staging:bump`，把新标签写进 deploy 仓库的 `staging.yml`。
+流水线（`.gitlab-ci.yml`）依次运行 `lint` → `test:unit` → `image:build`（让镜像对接一个临时的 MySQL 和 MinIO：执行两次迁移，然后 `bin/smoke.php` 走一遍文档 API）→ `image:scan`（没有已知的、已有修复的严重漏洞）→ 在 `dev` 上运行 `staging:bump`，把新标签写进 deploy 仓库的 `staging.yml`。
 
 在实验环境中，这个仓库的分步导览在 `devops-lab/docs/local/BACK.zh.md`。

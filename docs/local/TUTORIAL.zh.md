@@ -43,7 +43,7 @@
 
 **要点。** 流水线（pipeline）是 GitLab 针对一次提交运行的一组作业（job）。它由仓库根目录下的 `.gitlab-ci.yml` 文件描述，所以流水线和它所检查的代码一起受版本控制。想逐行读懂这个文件，请看[读懂流水线](GITLAB-CI.zh.md)。
 
-![back 和 front 流水线的四个阶段](../diagrams/01-app-pipeline.zh.svg)
+![back 和 front 流水线的五个阶段](../diagrams/01-app-pipeline.zh.svg)
 
 **看。** 打开 `back` 项目。`.gitlab-ci.yml` 和 `Dockerfile` 都在根目录，和代码放在一起。
 
@@ -57,11 +57,13 @@
 
 ![back 的流水线列表](../img/03-back-pipelines.png)
 
-点击某个流水线编号。back 有四个按顺序运行的阶段：`quality` → `test` → `image` → `staging`。某个作业变红后，它后面的阶段都不会运行。
+点击某个流水线编号。back 有五个按顺序运行的阶段：`quality` → `test` → `image` → `scan` → `staging`。某个作业变红后，它后面的阶段都不会运行。
 
 📍 **App Lab › back › Build › Pipelines › #20**
 
-![back 流水线的四个阶段](../img/04-back-pipeline.png)
+![back 的流水线，那时还没有扫描](../img/04-back-pipeline.png)
+
+这张图早于阶段 `scan`，它现在位于 `image` 和 `staging` 之间：[知道你交付的是什么](UPDATES.zh.md)。
 
 **动手。** 在 front 中改一处看得见的地方，并推送到 `dev`：
 

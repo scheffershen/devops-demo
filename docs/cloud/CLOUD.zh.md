@@ -470,7 +470,7 @@ sudo gitlab-runner list
 > **速查 — 第 8 步**
 > - 🎫 **令牌**：管理员的个人访问令牌，权限范围 `api`
 > - 🔐 **`applab` 上的 `.env`**：令牌和两个 S3 秘密密钥；然后 `ssh-keygen`
-> - ▶️ **`python3 bootstrap.py`**：群组、3 个项目、12 个变量、1 个 runner 条目；然后手工加 3 个变量
+> - ▶️ **`python3 bootstrap.py`**：群组、4 个项目、12 个变量、1 个 runner 条目；然后手工加 3 个变量
 > - 🏃 **`sudo gitlab-runner register`**，带上 `secrets/runner_token` 和 Docker 套接字
 
 ---
@@ -618,7 +618,7 @@ Git 会要求登录一次：你的 GitLab 用户名，并用第 8 步的**令牌
 
 | 流水线 | 它做什么 |
 | --- | --- |
-| `dev` 上的 `back`、`front` | `lint` → `test:unit` → `image:build` 把 `sha-<commit>` 推送到镜像仓库 → `staging:bump` 把这个标签写进 `staging.yml` |
+| `dev` 上的 `back`、`front` | `lint` → `test:unit` → `image:build` 把 `sha-<commit>` 推送到镜像仓库 → `image:scan` 查找已知的漏洞 → `staging:bump` 把这个标签写进 `staging.yml` |
 | `main` 上的 `deploy` | `validate`（拒绝仍含有示例值的 `site.env`）→ `prepare` 等待两个镜像 → `infra:staging` → `deploy:staging` → `e2e:staging` |
 
 头一批 `image:build` 作业的耗时可能超过 `prepare` 等待的十分钟。如果 `prepare` 变红并显示 `image … still missing`，就等两个 `image:build` 作业都变绿，然后在 `prepare` 上点击 **Retry**。

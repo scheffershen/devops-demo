@@ -6,8 +6,8 @@
 
 | 文件 | 仓库 | 行数 | 一句话说明它做什么 |
 | --- | --- | --- | --- |
-| `repos/front/.gitlab-ci.yml` | front | 64 | 检查代码，构建 front 镜像，并把它告诉 deploy 仓库 |
-| `repos/back/.gitlab-ci.yml` | back | 85 | 同上，另外还要让镜像连上真实的数据库和真实的 S3 存储进行测试 |
+| `repos/front/.gitlab-ci.yml` | front | 80 | 检查代码，构建 front 镜像，并把它告诉 deploy 仓库 |
+| `repos/back/.gitlab-ci.yml` | back | 101 | 同上，另外还要让镜像连上真实的数据库和真实的 S3 存储进行测试 |
 | `repos/deploy/.gitlab-ci.yml` | deploy | 120 | 什么都不构建：它更新网关、部署预发布环境并测试它 |
 | `repos/deploy/ci/labo.yml` | deploy | 70 | 一个实验室的生产按钮，被上面那个文件引入（include） |
 
@@ -109,10 +109,10 @@ workflow:
 ### 3.2 `stages`：各列
 
 ```yaml
-stages: [quality, test, image, staging]
+stages: [quality, test, image, scan, staging]
 ```
 
-四列，按这个顺序。作业用 `stage:` 说明自己属于哪一列。一列只有在它前面那一列全部变绿后才开始。如果 `lint`（`quality` 列）失败，测试根本不会运行：不会浪费时间去测试连语法都不对的代码。
+五列，按这个顺序。作业用 `stage:` 说明自己属于哪一列。一列只有在它前面那一列全部变绿后才开始。如果 `lint`（`quality` 列）失败，测试根本不会运行：不会浪费时间去测试连语法都不对的代码。
 
 ### 3.3 `default`：所有作业共用的设置
 
@@ -132,18 +132,18 @@ default:
 ```yaml
 lint:
   stage: quality
-  image: node:20-alpine
+  image: node:24.24.0-alpine
   script:
     - npm run lint
 
 test:unit:
   stage: test
-  image: node:20-alpine
+  image: node:24.24.0-alpine
   script:
     - npm test
 ```
 
-这就是一个完整的作业：一个**名字**（`lint`）、一个**列**（`stage`）、一个**容器**（`image`）和若干**命令**（`script`）。`node:20-alpine` 是官方的 Node 20 镜像（精简版）。`npm run lint` 和 `npm test` 运行的是 `package.json` 中定义的内容，和在你电脑上一模一样。
+这就是一个完整的作业：一个**名字**（`lint`）、一个**列**（`stage`）、一个**容器**（`image`）和若干**命令**（`script`）。`node:24.24.0-alpine` 是官方的 Node 24 镜像（精简版）。三个数字指明一个确切的版本：[为什么](UPDATES.zh.md#第-1-步--固定写出完整的版本)。`npm run lint` 和 `npm test` 运行的是 `package.json` 中定义的内容，和在你电脑上一模一样。
 
 > `test:unit` 中的冒号只是名字的一部分。GitLab 不会赋予它任何含义；这只是一种给名字分组的习惯（`test:unit`、`test:e2e`……）。
 
@@ -216,34 +216,49 @@ image:build:
 ```
 收尾清理：无论作业成功还是失败，都删除测试容器。`|| true` 表示“这里永远不要失败”。注意 `after_script` 运行在一个新的 shell 中：`script` 里 `export` 的值已经没有了，但 `variables:` 中的值还在。
 
-### 3.6 `staging:bump`：通往 deploy 仓库的桥
+### 3.6 `image:scan`：里面有没有已知的漏洞？
+
+```yaml
+image:scan:
+  stage: scan
+  image:
+    name: aquasec/trivy:0.77.0@sha256:…
+    entrypoint: [""]
+  variables: …
+  script:
+    - trivy image --exit-code 1 --severity CRITICAL --ignore-unfixed "$CI_REGISTRY_IMAGE:sha-$CI_COMMIT_SHORT_SHA"
+```
+
+[Trivy](https://trivy.dev/) 列出刚刚推送的镜像里的软件包，再和一份公开的已知漏洞清单比较。一个**严重的**、并且**已有修复的**漏洞会让作业变红，`staging:bump` 就不会开始。修复几乎总是换一个更新的基础镜像。[知道你交付的是什么](UPDATES.zh.md)讲解每个选项、变红时怎么办，以及提议新版本的机器人。
+
+### 3.7 `staging:bump`：通往 deploy 仓库的桥
 
 ```yaml
 staging:bump:
   stage: staging
-  image: alpine:3.20
+  image: alpine:3.20.10
   rules:
     - if: $CI_COMMIT_BRANCH == "dev"
-  needs: ["image:build"]
+  needs: ["image:scan"]
   script:
     - apk add --no-cache curl jq >/dev/null
     - sh scripts/staging-bump.sh
 ```
 
-- 作业上的 `rules`：**只有**某条规则匹配时，这个作业才会被加入流水线。这里是：只在 `dev` 分支上。在其他分支上，流水线在 `image:build` 之后就结束了。
-- `needs: ["image:build"]`：`image:build` 一变绿就开始，不用等它那一列的其他作业。名字加了引号，因为它含有冒号；加引号是稳妥的习惯。
+- 作业上的 `rules`：**只有**某条规则匹配时，这个作业才会被加入流水线。这里是：只在 `dev` 分支上。在其他分支上，流水线在 `image:scan` 之后就结束了。
+- `needs: ["image:scan"]`：`image:scan` 一变绿就开始，不用等它那一列的其他作业。如果写成 `image:build`，扫描还没有结果，预发布环境就已经收到镜像了。名字加了引号，因为它含有冒号；加引号是稳妥的习惯。
 - `apk add`：Alpine 的软件包安装器。作业容器是全新的，所以每次运行都要安装工具。
 - `scripts/staging-bump.sh` 使用群组变量 `DEPLOY_REPO_TOKEN` 调用 GitLab API，把新标签写到 **deploy 仓库**中 `staging.yml` 的 `front:` 那一行。这次提交会启动 deploy 流水线（第 5 步）。
 
 把长的逻辑放在 `scripts/` 里是一种选择：YAML 说明*什么时候*、*在哪里*，脚本说明*怎么做*，而且 shell 脚本可以单独阅读和测试。
 
 **一行概括 front 流水线：**
-`lint` → `test:unit` → `image:build` → `staging:bump`（仅在 `dev` 上）。
+`lint` → `test:unit` → `image:build` → `image:scan` → `staging:bump`（仅在 `dev` 上）。
 
 > **速查 — 第 3 步**
 > - 🧱 **一个作业** = 一个名字 + `stage` + `image` + `script`
 > - 🏷️ **镜像名：** `sha-${CI_COMMIT_SHORT_SHA}`，在标签上再加一个 `v1.2.0`（同一个镜像，不是重新构建）
-> - 🚦 **只在 dev 上：** `rules: - if: $CI_COMMIT_BRANCH == "dev"` · **提前开始：** `needs: ["image:build"]`
+> - 🚦 **只在 dev 上：** `rules: - if: $CI_COMMIT_BRANCH == "dev"` · **等扫描：** `needs: ["image:scan"]`
 > - ✅ **记住：** YAML 说明*什么时候*、*在哪里*，`scripts/` 说明*怎么做*
 
 ---
@@ -255,7 +270,7 @@ staging:bump:
 | | front | back |
 | --- | --- | --- |
 | runner 标签 | `front-runner` | `back-runner` |
-| `lint` 和 `test:unit` 的镜像 | `node:20-alpine` | `php:8.3-cli-alpine` |
+| `lint` 和 `test:unit` 的镜像 | `node:24.24.0-alpine` | `php:8.3.38-cli-alpine` |
 | `lint` | `npm run lint` | 对每个 PHP 文件执行 `php -l`（遍历 `public/`、`src/`、`bin/`、`tests/` 的循环） |
 | `test:unit` | `npm test` | `php tests/run.php` |
 | `staging:bump` | 写 `front:` | 写 `back:` |
@@ -284,7 +299,7 @@ staging:bump:
 ![back 的 image:build 日志：迁移、健康检查、推送](../img/05-back-job-image-build.png)
 
 **一行概括 back 流水线：**
-`lint` → `test:unit` → `image:build`（带 MySQL + MinIO）→ `staging:bump`（仅在 `dev` 上）。
+`lint` → `test:unit` → `image:build`（带 MySQL + MinIO）→ `image:scan` → `staging:bump`（仅在 `dev` 上）。
 
 > **速查 — 第 4 步**
 > - 📍 **在哪里看：** back 流水线中 `image:build` 的日志
@@ -624,10 +639,10 @@ front 和 back 的文件从不部署。deploy 的文件从不构建。**它们�
 | 关键字 | 含义 | 实验环境中的例子 |
 | --- | --- | --- |
 | `workflow: rules` | 这次推送到底要不要有流水线？ | 三个文件都有 |
-| `stages` | 各列，按顺序 | `[quality, test, image, staging]` |
+| `stages` | 各列，按顺序 | `[quality, test, image, scan, staging]` |
 | `default` | 复制到每个作业中的设置 | `tags: [front-runner]` |
 | `stage` | 作业所在的列 | `stage: test` |
-| `image` | 作业运行所在的容器 | `node:20-alpine` |
+| `image` | 作业运行所在的容器 | `node:24.24.0-alpine` |
 | `image: entrypoint: [""]` | 取消镜像自带的启动命令 | Terraform 作业 |
 | `tags` | 哪个 runner 可以接这个作业 | `deploy-runner` |
 | `variables` | 交给作业的值 | `IMAGE_SHA_TAG` |

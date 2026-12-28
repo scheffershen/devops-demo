@@ -31,8 +31,8 @@ docker run --rm name:tag              # run it; --rm deletes the container when 
 | 文件 | 做出 | 基于 | 阶段 | 这里的大小 |
 | --- | --- | --- | --- | --- |
 | `devops-lab/images/vm-template/Dockerfile` | 一个假的 VM：Ubuntu、SSH、`deploy` | `ubuntu:24.04` | 1 | 205 MB |
-| `devops-lab/repos/back/Dockerfile` | 演示 API | `php:8.3-cli-alpine` | 1 | 158 MB |
-| `devops-lab/repos/front/Dockerfile` | 演示页面 | `node:20-alpine` | 1 | 193 MB |
+| `devops-lab/repos/back/Dockerfile` | 演示 API | `php:8.3.38-cli-alpine` | 1 | 149 MB |
+| `devops-lab/repos/front/Dockerfile` | 演示页面 | `node:24.24.0-alpine` | 1 | 244 MB |
 | `back/Dockerfile` | 真实的 API，跑在 FrankenPHP 上的 Symfony | `dunglas/frankenphp:1.13.5` | 4 | 1.81 GB |
 | `back/docker/php/Dockerfile` | 旧的开发镜像，已不再使用 | `php:8.2-fpm-alpine` | 1 | 原样无法构建 |
 | `front/Dockerfile` | 真实的站点，Nuxt | `node:20.20.2-alpine` | 2 | 260 MB |
@@ -101,7 +101,7 @@ COPY . .                                       # 5. the code, last
 | 真正的健康检查 | 演示 back、front | `HEALTHCHECK --interval=10s --timeout=3s --retries=5 CMD wget -qO- http://127.0.0.1/api/v1/health \|\| exit 1` |
 | 不用 root | 演示 front | `USER node`（3000 端口不需要特权） |
 
-演示 back 没有 `USER`：它以 root 运行。`node:20-alpine` 会随着每个 Node 20 版本变化；`node:20.20.2-alpine` 不会。
+演示 back 没有 `USER`：它以 root 运行。`node:24-alpine` 会随着每个 Node 24 版本变化；`node:24.24.0-alpine` 不会。
 
 ## 6. `.dockerignore`（[第 8 步](DOCKERFILES.zh.md#第-8-步--dockerignoredocker-能看到什么)）
 

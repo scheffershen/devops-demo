@@ -348,7 +348,7 @@ When does the image need building again? Only when `back/Dockerfile` changes, fo
 
 ```yaml
   front:
-    image: node:20-alpine
+    image: node:24.24.0-alpine
     init: true
     working_dir: /app
     command:
@@ -372,7 +372,7 @@ When does the image need building again? Only when `back/Dockerfile` changes, fo
       - ./front:/app
 ```
 
-The front has no dependency to install, so it runs on the plain `node:20-alpine` image with your folder mounted at
+The front has no dependency to install, so it runs on the plain `node:24.24.0-alpine` image with your folder mounted at
 `/app`. Unlike PHP, Node reads `server.js` and `lib/render.js` **once**, at start: to see a change, the front has to
 restart.
 
@@ -461,11 +461,11 @@ Step 12, exercise 5). The back reads the real type, refuses it, and the front sh
 docker compose exec back php tests/run.php
 ```
 ```powershell
-docker compose exec front node --test tests/
+docker compose exec front node --test tests/*.test.js
 ```
 
 The back prints one line per check, each starting with `ok` (55 of them); the front ends with `# pass 23` and
-`# fail 0`. Node 20 runs in the container, so it works even if your PC has another Node, or none.
+`# fail 0`. Node 24 runs in the container, so it works even if your PC has another Node, or none.
 
 The back's **smoke test** walks through the whole documents API against the dev database and bucket, and cleans up
 after itself:
@@ -522,7 +522,7 @@ docker compose logs -f front back
 
 > **Cheatsheet — step 8**
 > - ✏️ **Change:** save → reload; commit on `dev` when it works
-> - 🧪 **Tests:** `docker compose exec back php tests/run.php` · `docker compose exec front node --test tests/`
+> - 🧪 **Tests:** `docker compose exec back php tests/run.php` · `docker compose exec front node --test tests/*.test.js`
 > - 🧱 **Migration:** new file in `back/migrations/` → `docker compose up -d`
 > - 🔎 **Data:** `docker exec -it applab-mysql mysql -u app_dev -p app_dev` for the rows ·
 >   `docker exec applab-minio mc ls --recursive local/app-dev-media` for the files
@@ -629,7 +629,7 @@ Run these in PowerShell, in `repos/`, with the stack started.
 | A change of `back/Dockerfile` does not show | The image is built once | `docker compose up -d --build` |
 | The documents you uploaded are gone | The dev data was reset (Step 9), or someone ran `docker compose down -v` in `devops-lab/`, which deletes the shared volumes | Expected after a reset; never `down -v` in `devops-lab/` |
 | http://localhost:9001 or a MinIO console does not answer | This MinIO build has no web console | `docker exec applab-minio mc ls --recursive local/app-dev-media` |
-| `npm test` fails on your PC, but not in the container | Your PC runs another Node (24) that reads `node --test tests/` differently | Run the tests in the container (Step 8) |
+| `npm test` fails on your PC, but not in the container | Your PC runs an older Node (20) that does not understand `tests/*.test.js` on Windows | Run the tests in the container (Step 8) |
 | The dev site shows staging's data | It cannot: the dev user opens only `app_dev`, the dev key only `app-dev-media` | Check the address: http://localhost:3000, not https://staging.localhost |
 
 ---
@@ -701,7 +701,7 @@ services:
   # It restarts by itself about a second after a .js file changes. `node --watch` would not see the change: Docker
   # Desktop does not pass the file events of a Windows folder into the container, so this loop compares file times.
   front:
-    image: node:20-alpine
+    image: node:24.24.0-alpine
     init: true
     working_dir: /app
     command:
@@ -761,7 +761,7 @@ networks:
 | Start the dev stack | `docker compose up -d` |
 | See what runs | `docker compose ps -a` |
 | Follow the logs | `docker compose logs -f front back` |
-| Run the tests | `docker compose exec back php tests/run.php` · `docker compose exec front node --test tests/` |
+| Run the tests | `docker compose exec back php tests/run.php` · `docker compose exec front node --test tests/*.test.js` |
 | Walk through the API | `docker compose exec back php bin/smoke.php` |
 | Apply a new migration | `docker compose up -d` (or `docker compose run --rm migrate`) |
 | Rebuild after a Dockerfile change | `docker compose up -d --build` |

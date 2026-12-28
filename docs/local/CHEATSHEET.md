@@ -120,7 +120,7 @@ python bootstrap.py dev                               # then, in devops-lab/: ap
 cd repos
 docker compose up -d                                  # front and back, database app_dev, bucket app-dev-media; http://localhost:3000
 docker compose exec back php tests/run.php            # the back's tests, in its container
-docker compose exec front node --test tests/          # the front's tests
+docker compose exec front node --test tests/*.test.js # the front's tests
 docker compose logs -f front back                     # follow the logs; Ctrl+C stops following
 docker compose down                                   # stop; the dev data stays in the shared MySQL and MinIO
 ```
@@ -195,9 +195,10 @@ python loadtest.py --workers 4 --seconds 60  # load on https://demo.localhost/do
 | `lint` | quality | Checks the syntax | the file and line named | fix that line, push again |
 | `test:unit` | test | Runs the unit tests | the test that failed | nothing after it runs: no image |
 | `image:build` | image | Builds the image, starts it with a throwaway database, migrates, calls it, then pushes `sha-<commit>` | `applied …`, `{"status":"ok","version":"sha-…"}`, `docker push` | the image is not pushed; staging keeps the old one |
+| `image:scan` | scan | Looks for known faults in that image ([guide](UPDATES.md)) | the table of faults: package, version, repaired version | staging keeps the old one; take a newer base image |
 | `staging:bump` | staging | Writes the new tag into `staging.yml` of `deploy`, as `pipeline-bot` | the commit it made | the deploy repo did not get the tag; rerun the job |
 
-![The four stages of the back and front pipelines](../diagrams/01-app-pipeline.svg)
+![The five stages of the back and front pipelines](../diagrams/01-app-pipeline.svg)
 
 What a green `image:build` log looks like:
 
