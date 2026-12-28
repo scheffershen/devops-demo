@@ -65,8 +65,9 @@ footer { margin-top: 3em; color: var(--muted); font-size: 13px; }
 <p><a href="../../local/UPDATES.md">English</a> · <strong>中文</strong> · 返回<a href="TUTORIAL.zh.html">教程</a></p>
 <blockquote>
 <p><strong>2026 年 12 月实际运行过的。</strong> front 的流水线和机器人在一个临时的小 GitLab 上运行过：扫描在 Node 20 上是红色，在 Node 24.24.0
-上是绿色，机器人打开了三个合并请求。back 的镜像是手动构建、测试和扫描的，用的就是作业里的那条命令：绿色。<strong>还没有运行过的：</strong>
-流水线里 back 的扫描、机器人处理 back，以及每周的定时计划。</p>
+上是绿色，机器人打开了三个合并请求。12 月 28 日，back 和 front 的流水线在本实验环境自己的 GitLab 上、在一个分支上运行过：
+两个扫描都是绿色。<strong>还没有运行过的：</strong> 在 <code>dev</code> 上的同样流程（预发布环境在那里等待扫描）、本实验环境自己的 GitLab 上的机器人，
+以及每周的定时计划。</p>
 </blockquote>
 <p>你的镜像里远不止你的代码：还有一个小小的 Linux、一门语言，以及它们的软件包。这些不是你写的，却是你交付的。本指南给实验环境
 加上三个习惯：</p>
@@ -166,7 +167,7 @@ image:scan:
 <li><code>--ignore-unfixed</code>：只看已经有修复的漏洞。其他的，你今天什么也做不了。</li>
 <li><code>TRIVY_CACHE_DIR</code>：漏洞清单放在哪里。runner 会把 <code>/cache</code> 文件夹从一个作业保留到下一个作业，所以只有第一次扫描要等下载。
 它为每个项目保留一个文件夹，受保护的分支又另有一个：每一个都有自己的第一次扫描和自己的清单。一份清单大约 2 GB：用 GitLab
-自己的 <code>cache:</code> 就太大了，它会在每个作业里压缩一次、解压一次。</li>
+自己的 <code>cache:</code> 就太大了，它会在每个作业里压缩一次、解压一次。在本实验环境的那次运行中，网络较慢，每个项目的第一次下载用了大约九分钟，扫描本身只要几秒。</li>
 <li><code>TRIVY_TIMEOUT</code>：Trivy 默认 5 分钟后就放弃，下载时间也算在内。网络慢的时候，作业会变红，却没有发现任何漏洞。</li>
 </ul>
 <h3 id="闸门needs">闸门：<code>needs</code></h3>

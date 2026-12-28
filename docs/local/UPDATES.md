@@ -3,9 +3,9 @@
 **English** · [中文](UPDATES.zh.md) · Back to [the tutorial](TUTORIAL.md)
 
 > **What was run, in December 2026.** The front's pipeline and the bot ran on a small throwaway GitLab: the scan was red
-> on Node 20, green on Node 24.24.0, and the bot opened three merge requests. The back's image was built, tested and
-> scanned by hand, with the command of the job: green. **Not run yet:** the back's scan inside a pipeline, the bot on the
-> back, and the weekly schedule.
+> on Node 20, green on Node 24.24.0, and the bot opened three merge requests. On 28 December, the pipelines of
+> the back and of the front ran on the lab's own GitLab, on a branch: both scans were green. **Not run yet:** the same on
+> `dev`, where staging waits for the scan; the bot on the lab's own GitLab; and the weekly schedule.
 
 Your image holds much more than your code: a small Linux, a language, their packages. You did not write them, but you
 ship them. This guide gives the lab three habits:
@@ -93,7 +93,8 @@ Each fault has a name, `CVE-` and two numbers.
 - `TRIVY_CACHE_DIR`: where the list of faults is kept. The runner keeps the folder `/cache` from one job to the next, so
   only the first scan waits for the download. It keeps one folder per project, and another for the protected branches:
   each has its own first scan and its own list. A list takes about 2 GB: too much for GitLab's own `cache:`, which
-  would zip it and unzip it in every job.
+  would zip it and unzip it in every job. In the lab's run, on a slow line, that first download took about nine minutes
+  for each project, and the scan itself a few seconds.
 - `TRIVY_TIMEOUT`: Trivy gives up after 5 minutes, and the download counts. On a slow line the job would turn red with
   no fault found.
 
